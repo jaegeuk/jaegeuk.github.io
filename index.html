@@ -1,72 +1,72 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jaegeuk Kim</title>
+  <meta name="description" content="Jaegeuk Kim — Linux kernel, F2FS.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Jaegeuk Kim</h1>
+      <p class="tagline">Linux kernel &middot; F2FS</p>
+      <nav class="contact" aria-label="Contact">
+        <a href="mailto:jaegeuk@kernel.org">jaegeuk@kernel.org</a>
+        <a href="https://github.com/jaegeuk">GitHub</a>
+        <a href="https://www.linkedin.com/in/jaegeuk-kim-4541a667">LinkedIn</a>
+      </nav>
+    </header>
 
-  <head>
-    <meta charset='utf-8'>
-    <meta http-equiv="X-UA-Compatible" content="chrome=1">
-    <meta name="description" content="Jaegeuk Kim Blog : ">
+    <section id="f2fs">
+      <h2>F2FS</h2>
+      <p class="lead">Flash-Friendly File System for NAND flash-based storage.</p>
 
-    <link rel="stylesheet" type="text/css" media="screen" href="stylesheets/stylesheet.css">
+      <h3>Read</h3>
+      <ul>
+        <li><a href="https://docs.kernel.org/filesystems/f2fs.html">Kernel documentation</a></li>
+        <li><a href="https://www.usenix.org/conference/fast15/technical-sessions/presentation/lee">F2FS: A New File System for Flash Storage</a> <span class="note">USENIX FAST '15</span></li>
+        <li><a href="https://en.wikipedia.org/wiki/F2FS">Wikipedia</a></li>
+        <li><a href="https://f2fs.wiki.kernel.org/">F2FS wiki</a> <span class="note">kernel.org, older material</span></li>
+      </ul>
 
-    <title>Jaegeuk Kim's Home</title>
-  </head>
+      <h3>Develop</h3>
+      <ul>
+        <li><a href="https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs.git/">f2fs.git</a></li>
+        <li><a href="https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-stable.git/">f2fs-stable.git</a></li>
+        <li><a href="https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-tools.git/">f2fs-tools.git</a></li>
+        <li><a href="https://lore.kernel.org/linux-f2fs-devel/">linux-f2fs-devel archive</a></li>
+      </ul>
+    </section>
 
-  <body>
+    <section id="links">
+      <h2>Links</h2>
 
-    <!-- HEADER -->
-    <div id="header_wrap" class="outer">
-        <header class="inner">
-          <a id="forkme_banner" href="https://github.com/jaegeuk">View on GitHub</a>
-
-          <h1 id="project_title">Jaegeuk Kim's Home</h1>
-          <h2 id="project_tagline"></h2>
-
-        </header>
-    </div>
-
-    <!-- MAIN CONTENT -->
-    <div id="main_content_wrap" class="outer">
-      <section id="main_content" class="inner">
-        <h3>
-	<a id="jaegeuk" class="anchor" href="#jaegeuk" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Who am I?</h3>
-	<li><a href="https://www.linkedin.com/in/jaegeuk-kim-4541a667">Linkedin</a></li>
-	<h3>
-        <h3>
-	<a id="f2fs_intro" class="anchor" href="#f2fs_intro" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>What is F2FS?</h3>
-	<ul>
-	  <li><a href="https://en.wikipedia.org/wiki/F2FS">F2FS Wikipage</a></li>
-	  <li><a href="https://f2fs.wiki.kernel.org/">F2FS Wikipage (hosted by kernel.org)</a></li>
-	  <li><a href="https://f2fs.wiki.kernel.org/perf">F2FS Performance Results</a></li>
-	  <li><a href="https://www.usenix.org/conference/fast15/technical-sessions/presentation/lee">USENIX FAST 2015</a></li>
-	  <li><a href="http://git.kernel.org/cgit/linux/kernel/git/jaegeuk/f2fs.git">Development - f2fs</a></li>
-	  <li><a href="http://git.kernel.org/cgit/linux/kernel/git/jaegeuk/f2fs-stable.git">Development - f2fs-stable</a></li>
-	  <li><a href="http://git.kernel.org/cgit/linux/kernel/git/jaegeuk/f2fs-tools.git">Development - f2fs-tools</a></li>
-	</ul>
-	<h3>
-        <h3>
-	<a id="links" class="anchor" href="#links" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Usual Links</h3>
-        <li><a href="https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git">Linux Kernel</a></li>
-        <li><a href="https://git.kernel.org/cgit/fs/xfs/xfstests-dev.git">xfstests</a></li>
-        <li><a href="https://git.kernel.org/cgit/fs/ext2/xfstests-bld.git">xfstests-bld</a></li>
-        <li><a href="http://www.spinics.net/lists/linux-ext4">EXT4 Mailing List</a></li>
-        <li><a href="http://repo.or.cz/w/ext4-patch-queue.git">EXT4 Patch Queue</a></li>
-        <li><a href="http://www.spinics.net/lists/linux-btrfs">BTRFS Mailing List</a></li>
-        <li><a href="https://www.mail-archive.com/ceph-users@lists.ceph.com">CEPH Mailing List</a></li>
+      <h3>Source and testing</h3>
+      <ul>
+        <li><a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/">Linux kernel</a></li>
+        <li><a href="https://git.kernel.org/pub/scm/fs/xfs/xfstests-dev.git/">xfstests</a></li>
+        <li><a href="https://git.kernel.org/pub/scm/fs/ext2/xfstests-bld.git/">xfstests-bld</a></li>
+        <li><a href="https://repo.or.cz/ext4-patch-queue.git">ext4 patch queue</a></li>
         <li><a href="https://bugzilla.kernel.org/">Kernel Bugzilla</a></li>
-        <li><a href="https://nvdimm.wiki.kernel.org">NVDIMM Wiki</a></li>
-	<h3>
+      </ul>
 
-      </section>
-    </div>
+      <h3>Mailing lists</h3>
+      <ul>
+        <li><a href="https://lore.kernel.org/linux-ext4/">linux-ext4</a></li>
+        <li><a href="https://lore.kernel.org/linux-btrfs/">linux-btrfs</a></li>
+      </ul>
 
-    <!-- FOOTER  -->
-    <div id="footer_wrap" class="outer">
-      <footer class="inner">
-        <p>Published by <a href="mailto:jaegeuk@kernel.org">Jaegeuk Kim</a> since 2016</p>
-      </footer>
-    </div>
+      <h3>Other</h3>
+      <ul>
+        <li><a href="https://nvdimm.wiki.kernel.org/">NVDIMM wiki</a></li>
+      </ul>
+    </section>
 
-    
-
-  </body>
+    <footer>
+      <p>&copy; 2016&ndash;2026 Jaegeuk Kim</p>
+    </footer>
+  </main>
+</body>
 </html>
