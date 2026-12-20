@@ -75,6 +75,7 @@
   }
 
   window.guitarPluck = pluck;
+  window.guitarAudio = { ctx: audio, out: function () { audio(); return master; } };
 
   /* ---------- tuning reference ---------- */
   (function () {
@@ -270,7 +271,7 @@
     ch.f.forEach(function (f, i) {
       var x = ox + i * gx;
       if (f < 0) { var t = el('text', { 'class': 'cd-mark', x: x, y: oy - 7 }, s); t.textContent = '×'; return; }
-      var isRoot = (LOW_TO_HIGH[i] + f) % 12 === ch.r;
+      var isRoot = (LOW_TO_HIGH[i] + f + (ch.capo || 0)) % 12 === ch.r;
       if (f === 0) {
         el('circle', { cx: x, cy: oy - 10, r: 4, fill: 'none', stroke: isRoot ? 'var(--c-kernel)' : 'var(--muted)', 'stroke-width': 1.4 }, s);
         return;
@@ -283,24 +284,28 @@
     var k = 0;
     ch.f.forEach(function (f, i) {
       if (f < 0) return;
-      pluck(LOW_TO_HIGH[i] + f, k * 0.03, 0.42);
+      pluck(LOW_TO_HIGH[i] + f + (ch.capo || 0), k * 0.03, 0.42);
       k++;
     });
   }
+  function chordCard(ch) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chord';
+    b.setAttribute('aria-label', ch.n + ' 코드 들어보기');
+    var title = document.createElement('b'); title.textContent = ch.n; b.appendChild(title);
+    var sm = document.createElement('small'); sm.textContent = ch.s || ''; b.appendChild(sm);
+    b.appendChild(chordSvg(ch));
+    b.addEventListener('click', function () { strum(ch); });
+    return b;
+  }
+  window.guitarChordCard = chordCard;
+  window.guitarChordSvg = chordSvg;
+  window.guitarStrum = strum;
   function renderChords(id, list) {
     var box = document.getElementById(id);
     if (!box) return;
-    list.forEach(function (ch) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chord';
-      b.setAttribute('aria-label', ch.n + ' 코드 들어보기');
-      var title = document.createElement('b'); title.textContent = ch.n; b.appendChild(title);
-      var sm = document.createElement('small'); sm.textContent = ch.s || ''; b.appendChild(sm);
-      b.appendChild(chordSvg(ch));
-      b.addEventListener('click', function () { strum(ch); });
-      box.appendChild(b);
-    });
+    list.forEach(function (ch) { box.appendChild(chordCard(ch)); });
   }
   renderChords('chords-open', OPEN_CHORDS);
   renderChords('chords-move', MOVE_CHORDS);

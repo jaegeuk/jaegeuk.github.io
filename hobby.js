@@ -98,6 +98,14 @@
     }
   }
 
+  /* song practice progress */
+  var songEl = document.getElementById('g-song');
+  if (songEl) {
+    var sg = load('song-naneun-nabi-v1', {});
+    var nDone = Object.keys(sg).length;
+    songEl.textContent = '7단계 중 ' + nDone + '단계 완료';
+  }
+
   /* progress: 84-day plan + roadmap stages (checked on guitar/#roadmap) */
   var stages = window.GUITAR_ROADMAP || [];
   var prog = document.getElementById('g-progress');
