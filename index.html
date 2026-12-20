@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="notes/explorer.css">
+  <link rel="stylesheet" href="hobby.css">
 </head>
 <body class="home">
   <div class="layout">
@@ -21,6 +22,7 @@
           <a href="#map" data-tab="map" title="Kernel map"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg><span>Kernel map</span></a>
           <a href="#notes" data-tab="notes" title="Notes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg><span>Notes</span></a>
           <a href="#f2fs" data-tab="f2fs" title="F2FS"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span>F2FS</span></a>
+          <a href="#hobbies" data-tab="hobbies" title="Hobbies"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6.5 6.5"/><path d="m18 2 4 4"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0c-.8.8-1 1.8-1.2 2.7-.2.8-.7 1.3-1.5 1.5-1 .3-1.8.9-2.3 1.8a3 3 0 0 0 4.9 3.3c.6-.6 1-1.4 1.1-2.2.1-.8.6-1.3 1.4-1.5.9-.2 1.9-.4 2.6-1.1a3.5 3.5 0 0 0 0-5Z"/><circle cx="9.5" cy="14.5" r="1"/></svg><span>Hobbies</span></a>
           <a href="#links" data-tab="links" title="Links"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span>Links</span></a>
       </nav>
       <div class="side-contact">
@@ -49,6 +51,11 @@
             <span class="card-kicker">File system</span>
             <strong>F2FS</strong>
             <span>Documentation, the FAST &rsquo;15 paper and the development trees.</span>
+          </a>
+          <a class="card" href="#hobbies">
+            <span class="card-kicker">Off hours</span>
+            <strong>Hobbies</strong>
+            <span>Learning electric guitar: practice log, roadmap and study notes.</span>
           </a>
           <a class="card" href="#links">
             <span class="card-kicker">Reference</span>
@@ -123,6 +130,64 @@
       </ul>
       </section>
 
+      <section id="hobbies" class="panel">
+        <h2>Hobbies</h2>
+        <p class="lead">Things I practice outside the kernel.</p>
+        <div class="h-tabs" role="tablist" aria-label="Hobby">
+          <button type="button" role="tab" id="tab-guitar" aria-controls="hobby-guitar" aria-selected="true">Guitar</button>
+        </div>
+
+        <div class="h-panel" role="tabpanel" id="hobby-guitar" aria-labelledby="tab-guitar">
+          <a class="card card-hero h-hero" href="guitar/">
+            <span class="card-kicker">Study notes · Korean</span>
+            <strong>일렉기타 공부 노트</strong>
+            <span>누르면 소리 나는 지판·코드표, 메트로놈, 톤, 단계별 로드맵</span>
+          </a>
+
+          <div class="h-grid">
+            <div class="h-box">
+              <h3>오늘 연습</h3>
+              <div class="h-streak">
+                <button type="button" id="g-done" aria-pressed="false">오늘 연습 완료</button>
+                <span id="g-streak" class="h-muted"></span>
+              </div>
+              <div class="h-week" id="g-week" aria-label="최근 7일 연습 기록"></div>
+              <h3>다음 할 일</h3>
+              <p id="g-next" class="h-next"><a href="guitar/#roadmap">로드맵 보기</a></p>
+            </div>
+
+            <div class="h-box">
+              <h3>진행도</h3>
+              <div id="g-progress" class="h-progress"></div>
+            </div>
+
+            <div class="h-box">
+              <h3>30분 루틴</h3>
+              <ol class="h-routine">
+                <li><span>5분</span> <a href="guitar/#rhythm">메트로놈</a> 켜고 크로매틱 몸풀기</li>
+                <li><span>7분</span> <a href="guitar/#technique">테크닉</a> 한 가지</li>
+                <li><span>8분</span> <a href="guitar/#fretboard">지판</a>: 펜타토닉 한 박스</li>
+                <li><span>8분</span> 곡 / 리프 카피</li>
+                <li><span>2분</span> 자유롭게 놀기</li>
+              </ol>
+            </div>
+
+            <div class="h-box">
+              <h3>바로가기</h3>
+              <ul class="h-links">
+                <li><a href="guitar/#gear">튜닝 기준음</a></li>
+                <li><a href="guitar/#tab">타브 읽기</a></li>
+                <li><a href="guitar/#fretboard">지판 탐색기</a></li>
+                <li><a href="guitar/#chords">코드표</a></li>
+                <li><a href="guitar/#theory">이론</a></li>
+                <li><a href="guitar/#tone">톤·이펙터</a></li>
+                <li><a href="guitar/#roadmap">로드맵 체크리스트</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="links" class="panel">
         <h2>Links</h2>
       <h3>Source and testing</h3>
@@ -153,5 +218,7 @@
   </div>
   <script src="site.js" defer></script>
   <script src="notes/explorer.js" defer></script>
+  <script src="guitar/roadmap.js" defer></script>
+  <script src="hobby.js" defer></script>
 </body>
 </html>

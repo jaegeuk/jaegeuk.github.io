@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>일렉기타 공부 노트 · Jaegeuk Kim</title>
+  <meta name="description" content="일렉기타를 처음부터 혼자 공부하기 위한 노트: 지판, 코드, 스케일, 리듬, 톤, 연습 루틴. 누르면 소리가 나는 지판과 메트로놈 포함.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../notes/notes.css">
+  <link rel="stylesheet" href="guitar.css">
+</head>
+<body>
+  <main>
+    <p class="crumb"><a href="../">&larr; Jaegeuk Kim</a></p>
+
+    <header>
+      <h1>일렉기타 공부 노트</h1>
+      <p class="tagline">지판, 코드, 스케일, 리듬, 톤 — 혼자 연습하며 정리하는 곳</p>
+    </header>
+
+    <div class="tldr">
+      <p><strong>한 줄 요약.</strong> 기타는 <em>지판 위 음의 위치</em>, <em>정확한 박자</em>, <em>매일 조금씩</em> 세 가지로 늡니다. 이 페이지의 지판과 코드표는 누르면 소리가 나고, 메트로놈도 바로 쓸 수 있습니다.</p>
+    </div>
+
+    <nav class="toc" aria-label="목차">
+      <h3>목차</h3>
+      <ol>
+        <li><a href="#gear">기타의 구조와 튜닝</a></li>
+        <li><a href="#tab">타브 악보 읽기</a></li>
+        <li><a href="#fretboard">지판 탐색기: 스케일과 코드</a></li>
+        <li><a href="#chords">첫 코드들</a></li>
+        <li><a href="#theory">이론 최소한: 음정과 코드 만들기</a></li>
+        <li><a href="#technique">왼손·오른손 테크닉</a></li>
+        <li><a href="#rhythm">리듬과 메트로놈</a></li>
+        <li><a href="#tone">톤: 앰프와 이펙터</a></li>
+        <li><a href="#roadmap">단계별 로드맵 (체크리스트)</a></li>
+        <li><a href="#routine">하루 30분 연습 루틴</a></li>
+      </ol>
+    </nav>
+
+    <!-- 1 -->
+    <section id="gear">
+      <h2>1. 기타의 구조와 튜닝</h2>
+      <p>일렉기타는 줄의 떨림을 <strong>픽업</strong>(자석과 코일)이 전기 신호로 바꾸고, 그 신호를 <strong>앰프</strong>가 키워서 소리를 냅니다. 그래서 같은 기타라도 앰프와 이펙터 설정에 따라 소리가 완전히 달라집니다.</p>
+      <ul class="dots">
+        <li><strong>픽업 셀렉터</strong> — 넥 쪽 픽업은 둥글고 따뜻한 소리(솔로, 재즈), 브릿지 쪽은 날카롭고 단단한 소리(리프, 록).</li>
+        <li><strong>싱글 코일 vs 험버커</strong> — 싱글은 밝고 쨍하지만 잡음이 있고, 험버커는 코일 두 개로 잡음을 지워 굵고 출력이 큽니다.</li>
+        <li><strong>볼륨·톤 노브</strong> — 기타 볼륨을 7 정도로 줄이면 드라이브가 걸린 앰프에서도 소리가 깨끗해집니다. 톤을 내리면 고음이 깎입니다.</li>
+      </ul>
+
+      <h3>표준 튜닝 (E A D G B E)</h3>
+      <p>굵은 줄(6번)부터 <strong>E A D G B E</strong>. 외우는 법: <em>"Eddie Ate Dynamite, Good Bye Eddie"</em>. 아래 버튼으로 기준음을 들으며 맞춰 보세요. 튜너가 있으면 그게 가장 정확합니다.</p>
+      <div class="panel">
+        <div class="strings" id="ref-strings"></div>
+        <p class="desc" style="font-size:0.88rem;color:var(--muted)">팁: 줄을 기준음보다 <em>살짝 낮게</em> 풀었다가 올리면서 맞추면 튜닝이 덜 풀립니다.</p>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section id="tab">
+      <h2>2. 타브 악보 읽기</h2>
+      <p>타브(TAB)는 오선보 대신 <strong>"몇 번 줄, 몇 번 프렛"</strong>을 그대로 적은 악보입니다. 줄 여섯 개가 위에서부터 <em>가장 가는 줄(1번, 높은 e)</em> → 아래로 <em>가장 굵은 줄(6번, 낮은 E)</em>입니다. 숫자는 누를 프렛, 0은 개방현입니다.</p>
+<pre><code>e|-----------------0-----|
+B|-------------1-------1-|   왼쪽에서 오른쪽으로 순서대로 칩니다.
+G|---------0-------------|   세로로 겹친 숫자는 동시에(코드).
+D|-----2-----------------|
+A|-3---------------------|
+E|-----------------------|   ← C 코드 아르페지오</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>기호</th><th>뜻</th><th>예</th></tr></thead>
+          <tbody>
+            <tr><td><code>h</code></td><td>해머온: 피킹 없이 왼손가락으로 때려서 높은 음</td><td><code>5h7</code></td></tr>
+            <tr><td><code>p</code></td><td>풀오프: 손가락을 튕기듯 떼서 낮은 음</td><td><code>7p5</code></td></tr>
+            <tr><td><code>b</code></td><td>벤딩: 줄을 밀어 올려 음을 올림 (괄호는 목표음)</td><td><code>7b(9)</code></td></tr>
+            <tr><td><code>r</code></td><td>릴리즈: 벤딩한 줄을 다시 내림</td><td><code>7b9r7</code></td></tr>
+            <tr><td><code>/</code> <code>\</code></td><td>슬라이드 위로 / 아래로</td><td><code>5/7</code></td></tr>
+            <tr><td><code>~</code></td><td>비브라토</td><td><code>7~~</code></td></tr>
+            <tr><td><code>x</code></td><td>뮤트된 줄 (소리 없이 "칙")</td><td><code>x</code></td></tr>
+            <tr><td><code>PM</code></td><td>팜 뮤트: 오른손 날로 브릿지 근처 줄을 살짝 눌러 "둥둥"</td><td><code>PM----|</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>타브의 약점은 <strong>박자가 안 적혀 있다는 것</strong>입니다. 원곡을 들으면서 리듬을 귀로 확인하는 습관을 들이세요.</p>
+    </section>
+
+    <!-- 3 -->
+    <section id="fretboard">
+      <h2>3. 지판 탐색기: 스케일과 코드</h2>
+      <p>근음(시작음)과 스케일·코드를 고르면 지판 위 모든 위치가 표시됩니다. <strong>점이나 아무 칸이나 누르면 그 음이 납니다.</strong> 위쪽이 1번 줄(높은 e)로, 타브와 같은 방향입니다.</p>
+      <div class="panel" id="explorer">
+        <div class="roots" role="group" aria-label="근음"></div>
+        <div class="controls">
+          <label>종류
+            <select id="fb-type"></select>
+          </label>
+          <label>표시
+            <select id="fb-label">
+              <option value="interval">도수 (1, b3, 5…)</option>
+              <option value="note">음이름 (C, D…)</option>
+            </select>
+          </label>
+          <button type="button" id="fb-play">▶ 들어보기</button>
+        </div>
+        <div class="fb-wrap"><svg id="fb" role="img" aria-label="기타 지판"></svg></div>
+        <div class="legend">
+          <span><i style="background:var(--c-kernel)"></i>근음 (1)</span>
+          <span><i style="background:var(--c-user)"></i>스케일/코드 구성음</span>
+          <span><i style="background:#8e44ad"></i>블루 노트 (b5)</span>
+        </div>
+        <p class="desc" id="fb-desc"></p>
+        <p class="formula" id="fb-formula"></p>
+      </div>
+      <div class="analogy">
+        <strong>지판이 외워지는 원리</strong>
+        한 프렛 = 반음. 12프렛에서 모든 게 한 옥타브 위로 반복됩니다. 그리고 각 줄은 바로 아래(굵은) 줄의 5프렛과 같은 음입니다. <em>단, G줄 → B줄만 4프렛</em>. 이 예외 하나 때문에 모양이 B줄에서 한 칸씩 어긋납니다.
+      </div>
+      <p>처음엔 <strong>A 마이너 펜타토닉</strong>을 5프렛 근처에서 고르고, 근음(주황) 위치를 먼저 손에 익히세요. 근음만 찾을 수 있으면 같은 모양을 옮겨서 어떤 키에서도 칠 수 있습니다.</p>
+    </section>
+
+    <!-- 4 -->
+    <section id="chords">
+      <h2>4. 첫 코드들</h2>
+      <p>세로선이 줄(왼쪽이 6번 굵은 줄), 가로선이 프렛입니다. <code>o</code>는 개방현, <code>x</code>는 치지 않는 줄, 주황 점은 근음. <strong>누르면 스트럼 소리가 납니다.</strong></p>
+      <div class="panel">
+        <h3 style="margin-top:0">오픈 코드</h3>
+        <div class="chords" id="chords-open"></div>
+        <h3>파워 코드와 바레 코드</h3>
+        <div class="chords" id="chords-move"></div>
+      </div>
+      <ul class="dots">
+        <li><strong>순서 추천</strong>: Em → E → Am → A → D → G → C. Em·Am는 손가락 두세 개라 쉽습니다.</li>
+        <li><strong>코드 전환 1분 챌린지</strong>: 두 코드를 오가며 1분에 몇 번 바꾸는지 세서 기록. 매일 숫자가 늘면 제대로 하는 겁니다.</li>
+        <li><strong>파워 코드(5)</strong>는 근음+5도 두 음뿐이라 장·단조 구분이 없고, 디스토션을 걸어도 지저분해지지 않습니다. 록 리프의 기본입니다. 모양 그대로 옮기면 어떤 근음이든 됩니다.</li>
+        <li><strong>F 바레 코드</strong>는 다들 한 번 막힙니다. 검지를 줄에 평평하게 놓기보다 <em>검지 옆면</em>을 쓰고, 팔 무게로 당기듯 누르세요.</li>
+      </ul>
+    </section>
+
+    <!-- 5 -->
+    <section id="theory">
+      <h2>5. 이론 최소한: 음정과 코드 만들기</h2>
+      <p>음은 12개뿐입니다: <code>C C# D D# E F F# G G# A A# B</code> 다음 다시 C. 그 사이 거리 하나가 반음 = 기타의 한 프렛입니다. <em>E–F, B–C 사이에는 #이 없다</em>는 것만 기억하면 됩니다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>도수</th><th>반음(프렛) 수</th><th>이름</th><th>느낌</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>0</td><td>근음</td><td>집, 기준점</td></tr>
+            <tr><td>b3</td><td>3</td><td>단3도</td><td>어둡고 슬픔 — 마이너의 핵심</td></tr>
+            <tr><td>3</td><td>4</td><td>장3도</td><td>밝고 안정 — 메이저의 핵심</td></tr>
+            <tr><td>4</td><td>5</td><td>완전4도</td><td>떠 있는 느낌, 3도로 내려가고 싶어함</td></tr>
+            <tr><td>b5</td><td>6</td><td>감5도</td><td>긴장, 블루스의 "블루 노트"</td></tr>
+            <tr><td>5</td><td>7</td><td>완전5도</td><td>단단함 — 파워 코드</td></tr>
+            <tr><td>b7</td><td>10</td><td>단7도</td><td>블루지, 도미넌트 7 코드</td></tr>
+            <tr><td>7</td><td>11</td><td>장7도</td><td>몽환적, 근음으로 가고 싶어함</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="dots">
+        <li><strong>메이저 코드</strong> = 1 + 3 + 5 &nbsp;·&nbsp; <strong>마이너 코드</strong> = 1 + b3 + 5 &nbsp;·&nbsp; <strong>7 코드</strong> = 1 + 3 + 5 + b7</li>
+        <li><strong>메이저 스케일</strong> = 온-온-반-온-온-온-반 (프렛으로 2-2-1-2-2-2-1)</li>
+        <li><strong>키 안의 코드</strong>: C 메이저 키라면 C, Dm, Em, F, G, Am. 많은 팝송이 이 중 네 개(C–G–Am–F)로 끝납니다.</li>
+        <li><strong>상대조</strong>: C 메이저 스케일과 A 마이너 스케일은 같은 음들. 그래서 A 마이너 펜타토닉을 C 메이저 곡 위에서도 칠 수 있습니다.</li>
+      </ul>
+      <p>위 지판 탐색기에서 "도수" 표시로 바꾸면 이 숫자들이 지판 위에 그대로 보입니다.</p>
+    </section>
+
+    <!-- 6 -->
+    <section id="technique">
+      <h2>6. 왼손·오른손 테크닉</h2>
+      <h3>오른손 (피킹)</h3>
+      <ul class="dots">
+        <li><strong>얼터네이트 피킹</strong>: 다운-업-다운-업을 무조건 번갈아. 속도의 기본은 이것입니다.</li>
+        <li><strong>뮤트가 반</strong>: 안 치는 줄은 오른손 손바닥과 왼손 남는 손가락으로 막습니다. 디스토션에서는 잡음이 실력 차이를 만듭니다.</li>
+        <li><strong>팜 뮤트</strong>: 손날을 브릿지 바로 앞 줄에 살짝 얹기. 너무 앞으로 가면 음정이 죽고, 뒤로 가면 효과가 없습니다.</li>
+        <li><strong>스트럼</strong>: 손목을 문 손잡이 돌리듯 털기. 팔 전체로 흔들면 금방 지칩니다. 박자에 맞춰 손은 계속 위아래로 움직이고, 칠 때만 줄에 닿게.</li>
+      </ul>
+      <h3>왼손</h3>
+      <ul class="dots">
+        <li><strong>손가락은 프렛 바로 뒤</strong>(프렛 금속선 쪽)를 누르면 힘을 덜 줘도 깨끗합니다.</li>
+        <li><strong>1프렛 1손가락</strong>: 검지·중지·약지·새끼가 연속된 네 프렛을 하나씩 맡습니다. 크로매틱 1-2-3-4 연습의 목적.</li>
+        <li><strong>벤딩</strong>: 손가락 하나로 밀지 말고 2~3개를 겹쳐서, 손목을 돌려서 밀어 올립니다. 목표음(보통 2프렛 위)을 먼저 쳐서 귀로 듣고, 벤딩으로 그 음에 정확히 도달하는지 비교하세요. <em>음정 안 맞는 벤딩이 초보 소리의 1순위</em>입니다.</li>
+        <li><strong>비브라토</strong>: 벤딩을 작게, 일정한 속도로 반복. 문을 노크하듯 손목에서.</li>
+        <li><strong>해머온/풀오프</strong>: 풀오프는 손가락을 그냥 떼는 게 아니라 줄을 살짝 아래로 튕기면서 떼야 소리가 납니다.</li>
+      </ul>
+    </section>
+
+    <!-- 7 -->
+    <section id="rhythm">
+      <h2>7. 리듬과 메트로놈</h2>
+      <p>밴드에서 가장 티 나는 실력은 속도가 아니라 <strong>박자</strong>입니다. 모든 연습은 메트로놈과 함께, <em>틀리지 않는 가장 빠른 속도</em>보다 10% 느리게 시작하세요.</p>
+      <div class="panel">
+        <div class="metro">
+          <button type="button" id="m-toggle" aria-pressed="false">▶ 시작</button>
+          <span class="bpm" id="m-bpm">80</span><span style="color:var(--muted)">BPM</span>
+          <input type="range" id="m-range" min="40" max="220" value="80" aria-label="BPM">
+          <button type="button" data-d="-5">−5</button>
+          <button type="button" data-d="5">+5</button>
+          <button type="button" id="m-tap">탭</button>
+          <label style="font-size:0.85rem;color:var(--muted)">박자
+            <select id="m-beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select>
+          </label>
+          <label style="font-size:0.85rem;color:var(--muted)">쪼개기
+            <select id="m-sub">
+              <option value="1">4분음표</option>
+              <option value="2">8분음표</option>
+              <option value="3">셋잇단</option>
+              <option value="4">16분음표</option>
+            </select>
+          </label>
+        </div>
+        <div class="beats" id="m-beat-dots"></div>
+      </div>
+      <ul class="dots">
+        <li><strong>다운 스트로크 8분음표</strong>: 클릭 하나에 두 번. 록 리프의 기초 체력.</li>
+        <li><strong>클릭을 2·4박으로 듣기</strong>: BPM을 절반으로 놓고 클릭을 2, 4박(스네어 자리)으로 생각하면 그루브가 생깁니다.</li>
+        <li><strong>속도 올리기</strong>: 깨끗하게 5번 연속 성공하면 +5 BPM. 실패하면 −10으로 내려와 다시.</li>
+        <li><strong>녹음</strong>: 휴대폰으로 녹음해서 들어보면 칠 때 안 들리던 박자 흔들림이 다 들립니다.</li>
+      </ul>
+    </section>
+
+    <!-- 8 -->
+    <section id="tone">
+      <h2>8. 톤: 앰프와 이펙터</h2>
+      <p>이펙터는 순서가 중요합니다. 일반적인 연결 순서:</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 720 120" role="img" aria-label="이펙터 연결 순서: 기타, 튜너, 컴프레서, 드라이브, 모듈레이션, 딜레이, 리버브, 앰프">
+            <defs>
+              <marker id="g-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+            </defs>
+            <g font-size="13" text-anchor="middle">
+              <rect x="4" y="34" width="70" height="44" rx="8" class="svg-box" stroke-width="1.5"/><text class="svg-text" x="39" y="61">기타</text>
+              <rect x="94" y="34" width="70" height="44" rx="8" class="svg-tint"/><text class="svg-text" x="129" y="61">튜너</text>
+              <rect x="184" y="34" width="70" height="44" rx="8" class="svg-tint"/><text class="svg-text" x="219" y="61">컴프</text>
+              <rect x="274" y="34" width="80" height="44" rx="8" fill="var(--c-kernel)" fill-opacity="0.22" stroke="var(--c-kernel)"/><text class="svg-text" x="314" y="55">드라이브</text><text class="svg-muted" x="314" y="70" font-size="10.5">OD·디스토션</text>
+              <rect x="374" y="34" width="80" height="44" rx="8" fill="var(--c-user)" fill-opacity="0.18" stroke="var(--c-user)"/><text class="svg-text" x="414" y="55">모듈레이션</text><text class="svg-muted" x="414" y="70" font-size="10.5">코러스·페이저</text>
+              <rect x="474" y="34" width="70" height="44" rx="8" fill="var(--c-vm)" fill-opacity="0.18" stroke="var(--c-vm)"/><text class="svg-text" x="509" y="61">딜레이</text>
+              <rect x="564" y="34" width="70" height="44" rx="8" fill="var(--c-vm)" fill-opacity="0.18" stroke="var(--c-vm)"/><text class="svg-text" x="599" y="61">리버브</text>
+              <rect x="654" y="30" width="62" height="52" rx="6" class="svg-box" stroke-width="2"/><text class="svg-text" x="685" y="61" font-weight="600">앰프</text>
+            </g>
+            <g class="svg-line" stroke-width="1.5" marker-end="url(#g-arrow)">
+              <line x1="74" y1="56" x2="92" y2="56"/><line x1="164" y1="56" x2="182" y2="56"/><line x1="254" y1="56" x2="272" y2="56"/>
+              <line x1="354" y1="56" x2="372" y2="56"/><line x1="454" y1="56" x2="472" y2="56"/><line x1="544" y1="56" x2="562" y2="56"/><line x1="634" y1="56" x2="652" y2="56"/>
+            </g>
+            <text class="svg-muted" x="360" y="106" text-anchor="middle" font-size="12">소리를 "만드는" 것 먼저 → 공간을 "입히는" 것 나중</text>
+          </svg>
+        </div>
+        <figcaption>딜레이·리버브 뒤에 디스토션을 걸면 울림까지 찌그러져 뭉개집니다. 그래서 공간계는 맨 뒤.</figcaption>
+      </figure>
+
+      <h3>앰프 노브 시작점</h3>
+      <p>숫자는 0–10 기준의 출발점일 뿐입니다. 여기서부터 귀로 조정하세요.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>소리</th><th>Gain</th><th>Bass</th><th>Mid</th><th>Treble</th><th>메모</th></tr></thead>
+          <tbody>
+            <tr><td>클린</td><td>2–3</td><td>5</td><td>5</td><td>6</td><td>리버브 살짝. 코드 연습용.</td></tr>
+            <tr><td>크런치</td><td>5–6</td><td>5</td><td>6</td><td>6</td><td>세게 치면 깨지고 약하게 치면 맑게. 블루스·클래식 록.</td></tr>
+            <tr><td>하이게인</td><td>7–8</td><td>6</td><td>4–6</td><td>6</td><td>게인은 생각보다 덜. 너무 많으면 뭉개지고 잡음이 큼.</td></tr>
+            <tr><td>리드(솔로)</td><td>6–7</td><td>5</td><td>7</td><td>6</td><td>미드를 올려야 밴드 속에서 들립니다. 딜레이 300–400ms.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="dots">
+        <li><strong>오버드라이브</strong>는 앰프를 살짝 더 밀어주는 느낌, <strong>디스토션</strong>은 소리 자체를 깎아내는 느낌, <strong>퍼즈</strong>는 털이 보송한 듯 지글지글.</li>
+        <li><strong>집에서 혼자 칠 때 좋던 톤이 밴드에서 묻히는 이유</strong>: 집에서는 베이스와 게인을 많이 올리게 되는데, 밴드에서는 그 자리를 베이스기타와 드럼이 차지합니다. 미드가 기타의 자리입니다.</li>
+      </ul>
+    </section>
+
+    <!-- 9 -->
+    <section id="roadmap">
+      <h2>9. 단계별 로드맵</h2>
+      <p>체크한 항목은 이 브라우저에 저장됩니다. 한 단계에 보통 3–6주. 서두르지 말고 다음 단계로 넘어가도 이전 단계 연습은 몸풀기로 계속하세요.</p>
+      <div class="panel" id="roadmap-list"></div>
+    </section>
+
+    <!-- 10 -->
+    <section id="routine">
+      <h2>10. 하루 30분 연습 루틴</h2>
+      <dl class="routine">
+        <dt>0–5분</dt><dd><strong>튜닝 + 몸풀기</strong>: 크로매틱 1-2-3-4 를 메트로놈에 맞춰 위아래로.</dd>
+        <dt>5–12분</dt><dd><strong>테크닉 한 가지</strong>: 오늘은 벤딩, 내일은 코드 전환… 하루 하나만.</dd>
+        <dt>12–20분</dt><dd><strong>스케일/지판</strong>: 펜타토닉 한 박스를 근음 위치 말하면서. 다음 박스로 연결.</dd>
+        <dt>20–28분</dt><dd><strong>곡</strong>: 좋아하는 곡의 리프나 한 구간. 원곡을 틀고 같이.</dd>
+        <dt>28–30분</dt><dd><strong>그냥 놀기</strong>: 백킹 트랙 위에서 배운 걸로 아무거나. 재미가 계속하게 만듭니다.</dd>
+      </dl>
+      <div class="analogy">
+        <strong>꾸준함이 이긴다</strong>
+        일주일에 한 번 3시간보다 매일 20분이 훨씬 빨리 늡니다. 손가락 굳은살도, 근육 기억도 자고 일어나는 사이에 만들어집니다.
+      </div>
+    </section>
+
+    <footer>
+      <p><a href="../">&larr; Jaegeuk Kim</a></p>
+    </footer>
+  </main>
+  <script src="roadmap.js" defer></script>
+  <script src="guitar.js" defer></script>
+</body>
+</html>
