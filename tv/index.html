@@ -230,8 +230,29 @@
           <span id="file-meta-info" class="file-meta-info"></span>
         </div>
 
-        <div id="file-preview-wrap" class="media-wrap" hidden>
-          <video id="sender-file-video" controls playsinline webkit-playsinline preload="metadata"></video>
+        <div class="file-stage-slot">
+          <div id="file-preview-wrap" class="media-wrap" hidden>
+            <video id="sender-file-video" controls playsinline webkit-playsinline preload="metadata"></video>
+          </div>
+          <div id="file-remote" class="cast-remote" hidden>
+            <div class="cast-remote-head">
+              <svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              <div class="cast-remote-text">
+                <strong id="file-remote-status"></strong>
+                <span id="file-remote-sub" class="cast-remote-sub"></span>
+              </div>
+            </div>
+            <div class="cast-seek-row">
+              <label for="file-seek" class="sr-only"><span class="l-en">Seek</span><span class="l-ko" lang="ko">재생 위치</span></label>
+              <input id="file-seek" class="cast-seek" type="range" min="0" max="1000" value="0" disabled>
+              <span id="file-remote-time" class="cast-remote-time">0:00 / 0:00</span>
+            </div>
+            <div class="cast-remote-controls">
+              <button type="button" id="file-ctl-rew" class="btn btn-sm btn-ghost">-10s</button>
+              <button type="button" id="file-ctl-play" class="btn btn-primary"><span id="file-ctl-play-label"></span></button>
+              <button type="button" id="file-ctl-ff" class="btn btn-sm btn-ghost">+10s</button>
+            </div>
+          </div>
         </div>
 
         <div class="seg-group" role="group" aria-label="Delivery mode">
@@ -253,16 +274,16 @@
             </div>
           </div>
           <p class="field-hint">
-            <span class="l-en">Streams instantly via WebRTC (H.264 preferred) and keeps your screen awake. iOS Safari falls back to Canvas capture automatically.</span>
-            <span class="l-ko" lang="ko">WebRTC(H.264 우선)로 바로 미러링하며 화면 꺼짐을 방지합니다. iOS Safari에서는 Canvas 모드로 자동 전환됩니다.</span>
+            <span class="l-en">Streams via WebRTC (H.264 preferred) with the phone video hidden and phone audio muted by default. Keep this tab open (iOS Safari uses Canvas fallback).</span>
+            <span class="l-ko" lang="ko">WebRTC(H.264 우선)로 전송하며 캐스팅 중 폰 화면은 숨기고 소리는 기본으로 끕니다. 이 탭은 켜 두세요(iOS Safari는 Canvas 자동 전환).</span>
           </p>
           <p id="file-capture-note" class="notice-line" hidden></p>
         </div>
 
         <div id="file-transfer-opts" class="opt-block" hidden>
           <p class="field-hint">
-            <span class="l-en">Sends the original MP4 directly to the TV over WebRTC DataChannel with no re-encoding, then keeps play, pause, and seek in sync.</span>
-            <span class="l-ko" lang="ko">250MB 이하 원본 MP4를 재인코딩 없이 DataChannel 청크로 TV에 전송한 뒤, 재생·일시정지·탐색을 양방향 동기화합니다.</span>
+            <span class="l-en">Sends the original MP4 directly to the TV over WebRTC DataChannel with no re-encoding. It plays on the TV only while your phone acts as the remote.</span>
+            <span class="l-ko" lang="ko">250MB 이하 원본 MP4를 재인코딩 없이 DataChannel 청크로 TV에 전송합니다. 영상은 TV에서만 재생되고 휴대폰은 리모컨으로 동작합니다.</span>
           </p>
           <p id="file-transfer-warn" class="notice-line is-warn" hidden></p>
           <div id="file-transfer-progress" class="transfer-box" hidden>
@@ -278,7 +299,7 @@
           </div>
         </div>
 
-        <div class="audio-toggle-row">
+        <div id="phone-mute-row" class="audio-toggle-row">
           <button type="button" id="phone-mute-btn" class="btn btn-toggle" aria-pressed="false">
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
             <span id="phone-mute-label">
@@ -292,9 +313,6 @@
         <div class="action-row">
           <button type="button" id="file-cast-btn" class="btn btn-primary" disabled>
             <span id="file-cast-label"><span class="l-en">Start mirroring to TV</span><span class="l-ko" lang="ko">TV로 미러링 시작</span></span>
-          </button>
-          <button type="button" id="file-sync-btn" class="btn btn-ghost" hidden>
-            <span class="l-en">Sync now</span><span class="l-ko" lang="ko">지금 동기화</span>
           </button>
           <button type="button" id="file-stop-btn" class="btn btn-danger" hidden>
             <span class="l-en">Stop</span><span class="l-ko" lang="ko">중지</span>
@@ -336,8 +354,14 @@
             </button>
           </div>
 
-          <div id="screen-preview-wrap" class="media-wrap" hidden>
-            <video id="sender-screen-video" muted playsinline autoplay></video>
+          <div id="screen-casting-card" class="cast-remote" hidden>
+            <div class="cast-remote-head">
+              <svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              <div class="cast-remote-text">
+                <strong><span class="l-en">Sharing to TV</span><span class="l-ko" lang="ko">TV로 공유 중</span></strong>
+                <span id="screen-casting-title" class="cast-remote-sub"></span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -374,7 +398,7 @@
           <input id="url-input" class="text-input" type="url" inputmode="url" placeholder="https://youtu.be/...  |  https://.../video.mp4" autocomplete="off">
           <div class="action-row">
             <button type="submit" id="url-open-btn" class="btn btn-primary">
-              <span class="l-en">Open &amp; sync on TV</span><span class="l-ko" lang="ko">TV와 함께 열기</span>
+              <span class="l-en">Play on TV</span><span class="l-ko" lang="ko">TV에서 재생</span>
             </button>
             <button type="button" id="url-stop-btn" class="btn btn-danger" hidden>
               <span class="l-en">Stop</span><span class="l-ko" lang="ko">중지</span>
@@ -382,21 +406,27 @@
           </div>
         </form>
         <p class="field-hint">
-          <span class="l-en">Supports YouTube links and direct <code>.mp4</code>, <code>.webm</code>, and <code>.m3u8</code> (HLS) streams. Play, pause, seek, and playback speed stay synced both ways.</span>
-          <span class="l-ko" lang="ko">유튜브 링크와 <code>.mp4</code>, <code>.webm</code>, <code>.m3u8</code>(HLS) 주소를 지원합니다. 재생·일시정지·탐색·배속이 폰과 TV 사이에 실시간 동기화됩니다.</span>
+          <span class="l-en">Supports YouTube links and direct <code>.mp4</code>, <code>.webm</code>, and <code>.m3u8</code> (HLS) streams. Video plays on the TV only; control playback from here.</span>
+          <span class="l-ko" lang="ko">유튜브 링크와 <code>.mp4</code>, <code>.webm</code>, <code>.m3u8</code>(HLS) 주소를 지원합니다. 영상은 TV에서만 재생되며 여기서 리모컨으로 제어합니다.</span>
         </p>
         <p id="url-note" class="notice-line" hidden></p>
 
-        <div id="url-player-wrap" class="url-player-wrap" hidden>
-          <div class="media-wrap">
-            <video id="sender-url-video" controls playsinline webkit-playsinline preload="metadata" hidden></video>
-            <div id="sender-yt-wrap" class="yt-box" hidden><div id="sender-yt-player"></div></div>
+        <div id="url-player-wrap" class="cast-remote" hidden>
+          <div class="cast-remote-head">
+            <svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <div class="cast-remote-text">
+              <strong id="url-remote-status"></strong>
+              <span id="url-remote-title" class="cast-remote-sub"></span>
+            </div>
           </div>
-          <div class="sync-bar">
+          <div class="cast-seek-row">
+            <label for="url-seek" class="sr-only"><span class="l-en">Seek</span><span class="l-ko" lang="ko">재생 위치</span></label>
+            <input id="url-seek" class="cast-seek" type="range" min="0" max="1000" value="0" disabled>
+            <span id="url-remote-time" class="cast-remote-time">0:00 / 0:00</span>
+          </div>
+          <div class="cast-remote-controls">
             <button type="button" id="url-ctl-rew" class="btn btn-sm btn-ghost">-10s</button>
-            <button type="button" id="url-ctl-play" class="btn btn-sm btn-primary">
-              <span class="l-en">Play / Pause</span><span class="l-ko" lang="ko">재생 / 일시정지</span>
-            </button>
+            <button type="button" id="url-ctl-play" class="btn btn-primary"><span id="url-ctl-play-label"></span></button>
             <button type="button" id="url-ctl-ff" class="btn btn-sm btn-ghost">+10s</button>
             <label class="rate-label" for="url-rate-select">
               <span class="sr-only"><span class="l-en">Speed</span><span class="l-ko" lang="ko">배속</span></span>
@@ -409,12 +439,6 @@
                 <option value="2">2&times;</option>
               </select>
             </label>
-            <button type="button" id="url-mute-btn" class="btn btn-sm btn-toggle" aria-pressed="false">
-              <span class="l-en">Mute phone</span><span class="l-ko" lang="ko">폰 음소거</span>
-            </button>
-            <button type="button" id="url-sync-btn" class="btn btn-sm btn-ghost">
-              <span class="l-en">Sync now</span><span class="l-ko" lang="ko">지금 동기화</span>
-            </button>
           </div>
         </div>
       </div>

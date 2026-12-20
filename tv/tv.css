@@ -1000,6 +1000,9 @@ html[data-lang="ko"] .l-en { display: none; }
   white-space: nowrap;
 }
 
+.file-stage-slot {
+  position: relative;
+}
 .media-wrap {
   margin-top: 14px;
   border-radius: 10px;
@@ -1012,21 +1015,91 @@ html[data-lang="ko"] .l-en { display: none; }
   max-height: 360px;
   background: #000000;
 }
-.yt-box {
-  position: relative;
-  width: 100%;
-  padding-top: 56.25%;
-  background: #000000;
-}
-.yt-box > div,
-.yt-box iframe {
+/* Keep <video> non-zero and rendered behind the remote card during live
+ * mirroring; display:none or opacity:0 can stall captureStream/drawImage
+ * on mobile Chrome and iOS Safari.
+ */
+.media-wrap.is-capture-only {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
+  z-index: 0;
+  width: 2px;
+  height: 2px;
+  margin: 0;
+  opacity: 0.01;
+  pointer-events: none;
 }
+.media-wrap.is-capture-only video {
+  width: 2px;
+  height: 2px;
+  max-height: none;
+}
+
+.cast-remote {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  padding: 18px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--tv-rule);
+  background: var(--tv-subtle);
+}
+.cast-remote-head {
+  display: flex;
+  align-items: center;
+}
+.cast-remote-head .ico-lg {
+  color: var(--tv-accent);
+  margin-right: 12px;
+}
+.cast-remote-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.cast-remote-text strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.cast-remote-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.83rem;
+  color: var(--tv-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cast-seek-row {
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+}
+.cast-seek {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 12px 0 0;
+  cursor: pointer;
+}
+.cast-seek[disabled] { opacity: 0.45; cursor: default; }
+.cast-seek:focus { outline: 2px solid var(--tv-accent); outline-offset: 2px; }
+.cast-remote-time {
+  flex: none;
+  font-size: 0.82rem;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cast-remote-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 14px -4px -4px;
+}
+.cast-remote-controls > * { margin: 4px; }
+.cast-remote-controls > .btn-primary { min-width: 96px; padding: 9px 14px; }
 
 .seg-group {
   display: grid;
@@ -1145,6 +1218,8 @@ html[data-lang="ko"] .l-en { display: none; }
 }
 .action-row > .btn { margin: 5px; }
 .action-row > .btn-primary { flex: 1 1 180px; }
+#file-stop-btn,
+#screen-stop-btn { flex: 1 1 180px; }
 
 .stack-form { margin-top: 12px; }
 .stack-form > .text-input + .text-input,
@@ -1167,14 +1242,6 @@ html[data-lang="ko"] .l-en { display: none; }
 .select-input { font-size: 0.86rem; padding: 6px 10px; border-radius: 8px; }
 .text-input:focus,
 .select-input:focus { outline: 2px solid var(--tv-accent); outline-offset: 1px; border-color: var(--tv-accent); }
-
-.sync-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  margin: 10px -4px -4px;
-}
-.sync-bar > * { margin: 4px; }
 
 .shortcut-list { margin-top: 14px; }
 .shortcut-btn {
@@ -1229,19 +1296,22 @@ html[data-lang="ko"] .l-en { display: none; }
 
 .phone-toast {
   position: fixed;
-  left: 50%;
-  bottom: 22px;
+  left: 16px;
+  right: 16px;
+  bottom: 20px;
   z-index: 70;
-  transform: translateX(-50%);
-  max-width: 90%;
-  padding: 10px 18px;
-  border-radius: 999px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  border-radius: 12px;
   background: #1d1f24;
   color: #f5f5f2;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 500;
+  line-height: 1.4;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   text-align: center;
+  pointer-events: none;
 }
 
 /* ==================== RESPONSIVE ==================== */

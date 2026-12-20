@@ -96,7 +96,12 @@
       canvasFallback: 'Using Canvas compatibility mode (iOS Safari / no video.captureStream). Keep this tab open.',
       captureFailed: 'Could not capture this video for mirroring. Try Original MP4 transfer if it is under 250 MB.',
       transferWaiting: 'Waiting for TV to accept…',
-      transferDone: 'Transfer complete — playback is synced with the TV.',
+      transferDone: 'Transfer complete — playing on TV only. Use the remote above.',
+      remotePlaying: 'Playing on TV',
+      remotePaused: 'Paused on TV',
+      remoteMirrorSub: 'Hidden on phone · keep this tab open',
+      remoteTvOnlySub: 'Playing on TV only · phone playback is off',
+      tvMediaErrHint: 'The TV could not play this video. Check the message on the TV screen.',
       transferCancelled: 'File transfer cancelled.',
       transferFailed: 'File transfer failed. Please try again.',
       transferProgress: '{pct}% · {done} / {total} · {speed}/s',
@@ -104,9 +109,6 @@
       screenCancelled: 'Screen sharing was cancelled.',
       screenFailed: 'Could not start screen sharing.',
       urlInvalid: 'Enter a valid http:// or https:// YouTube or video URL.',
-      urlHlsHint: 'This browser may not play .m3u8 locally, so use the controls below to drive the TV (LG webOS plays HLS natively).',
-      urlMixedHint: 'Playback failed. An http:// video URL may be blocked on an https:// page (mixed content).',
-      urlPlayErr: 'Could not play this video URL in this browser.',
       ytLoadFail: 'Could not load the YouTube player. Check your connection.',
       ytEmbedErr: 'This YouTube video cannot be embedded here (code {code}). Open it directly in the browser instead.',
       linkInvalid: 'Enter a valid http:// or https:// web address.',
@@ -116,11 +118,11 @@
       resend: 'Send',
       remove: 'Remove',
       activeFileMirror: 'Mirroring: {name} ({q}p)',
-      activeFileTransfer: 'Synced MP4: {name}',
+      activeFileTransfer: 'Playing MP4 on TV: {name}',
       activeFileSending: 'Sending MP4: {name}',
       activeScreen: 'Sharing screen / tab ({q}p)',
-      activeYoutube: 'Synced YouTube: {name}',
-      activeUrl: 'Synced video: {name}',
+      activeYoutube: 'YouTube on TV: {name}',
+      activeUrl: 'Video on TV: {name}',
       kindMirror: 'Live mirror',
       kindScreen: 'Screen / Tab',
       kindMp4: 'Original MP4',
@@ -132,7 +134,6 @@
       unmute: 'Unmute',
       toastPlay: 'Play',
       toastPause: 'Pause',
-      toastSynced: 'Synced with TV',
       toastScreenNoSeek: 'Control playback in the shared PC tab',
       tvStopped: 'Playback closed on TV.',
       mediaErrGeneric: 'The TV browser could not decode or load this video.',
@@ -183,7 +184,12 @@
       canvasFallback: 'Canvas 호환 모드로 미러링 중입니다(iOS Safari 등). 이 화면을 켜 둔 채 재생하세요.',
       captureFailed: '이 동영상을 미러링할 수 없습니다. 250MB 이하 MP4라면 원본 전송을 시도해 보세요.',
       transferWaiting: 'TV 응답 대기 중…',
-      transferDone: '전송 완료 — TV와 재생·일시정지·탐색이 동기화됩니다.',
+      transferDone: '전송 완료 — TV에서만 재생 중입니다. 위 리모컨으로 제어하세요.',
+      remotePlaying: 'TV에서 재생 중',
+      remotePaused: 'TV 일시정지됨',
+      remoteMirrorSub: '폰 화면 숨김 · 이 탭은 켜 두세요',
+      remoteTvOnlySub: 'TV에서만 재생 · 폰 재생 꺼짐',
+      tvMediaErrHint: 'TV에서 이 영상을 재생하지 못했습니다. TV 화면의 안내를 확인하세요.',
       transferCancelled: '파일 전송이 취소되었습니다.',
       transferFailed: '파일 전송에 실패했습니다. 다시 시도해 주세요.',
       transferProgress: '{pct}% · {done} / {total} · {speed}/s',
@@ -191,9 +197,6 @@
       screenCancelled: '화면 공유가 취소되었습니다.',
       screenFailed: '화면 공유를 시작할 수 없습니다.',
       urlInvalid: '올바른 http:// 또는 https:// 유튜브·영상 URL을 입력하세요.',
-      urlHlsHint: '이 브라우저는 .m3u8을 직접 재생하지 못할 수 있습니다. 아래 버튼으로 TV 재생을 제어하세요(LG webOS는 HLS를 기본 지원합니다).',
-      urlMixedHint: '재생에 실패했습니다. https:// 페이지에서는 http:// 영상 주소가 차단될 수 있습니다.',
-      urlPlayErr: '이 브라우저에서 해당 영상 URL을 재생할 수 없습니다.',
       ytLoadFail: '유튜브 플레이어를 불러오지 못했습니다. 네트워크를 확인하세요.',
       ytEmbedErr: '이 유튜브 영상은 외부 삽입 재생이 제한되어 있습니다(코드 {code}). 브라우저에서 직접 열어 주세요.',
       linkInvalid: '올바른 http:// 또는 https:// 웹 주소를 입력하세요.',
@@ -203,11 +206,11 @@
       resend: '보내기',
       remove: '삭제',
       activeFileMirror: '미러링 중: {name} ({q}p)',
-      activeFileTransfer: '원본 MP4 동기화: {name}',
+      activeFileTransfer: 'TV에서 MP4 재생 중: {name}',
       activeFileSending: 'MP4 전송 중: {name}',
       activeScreen: '화면·탭 공유 중 ({q}p)',
-      activeYoutube: '유튜브 동기화: {name}',
-      activeUrl: '영상 URL 동기화: {name}',
+      activeYoutube: 'TV에서 유튜브 재생 중: {name}',
+      activeUrl: 'TV에서 영상 재생 중: {name}',
       kindMirror: '실시간 미러링',
       kindScreen: '화면·탭',
       kindMp4: '원본 MP4',
@@ -219,7 +222,6 @@
       unmute: '소리 켜기',
       toastPlay: '재생',
       toastPause: '일시정지',
-      toastSynced: 'TV와 동기화했습니다',
       toastScreenNoSeek: '공유 중인 PC 탭에서 재생을 제어하세요',
       tvStopped: 'TV에서 재생 화면을 닫았습니다.',
       mediaErrGeneric: 'TV 브라우저에서 이 영상을 불러오거나 재생할 수 없습니다.',
@@ -785,6 +787,15 @@
     fileMetaInfo: byId('file-meta-info'),
     filePreviewWrap: byId('file-preview-wrap'),
     senderFileVideo: byId('sender-file-video'),
+    fileRemote: byId('file-remote'),
+    fileRemoteStatus: byId('file-remote-status'),
+    fileRemoteSub: byId('file-remote-sub'),
+    fileSeek: byId('file-seek'),
+    fileRemoteTime: byId('file-remote-time'),
+    fileCtlRew: byId('file-ctl-rew'),
+    fileCtlPlay: byId('file-ctl-play'),
+    fileCtlPlayLabel: byId('file-ctl-play-label'),
+    fileCtlFf: byId('file-ctl-ff'),
     fileModeMirror: byId('file-mode-mirror'),
     fileModeTransfer: byId('file-mode-transfer'),
     fileMirrorOpts: byId('file-mirror-opts'),
@@ -797,12 +808,12 @@
     fileTransferFill: byId('file-transfer-fill'),
     fileTransferMeta: byId('file-transfer-meta'),
     fileTransferCancelBtn: byId('file-transfer-cancel-btn'),
+    phoneMuteRow: byId('phone-mute-row'),
     phoneMuteBtn: byId('phone-mute-btn'),
     phoneMuteLabel: byId('phone-mute-label'),
     phoneMuteHint: byId('phone-mute-hint'),
     fileCastBtn: byId('file-cast-btn'),
     fileCastLabel: byId('file-cast-label'),
-    fileSyncBtn: byId('file-sync-btn'),
     fileStopBtn: byId('file-stop-btn'),
 
     screenSupported: byId('screen-supported'),
@@ -812,8 +823,8 @@
     screenAudioWarn: byId('screen-audio-warn'),
     screenStartBtn: byId('screen-start-btn'),
     screenStopBtn: byId('screen-stop-btn'),
-    screenPreviewWrap: byId('screen-preview-wrap'),
-    senderScreenVideo: byId('sender-screen-video'),
+    screenCastingCard: byId('screen-casting-card'),
+    screenCastingTitle: byId('screen-casting-title'),
 
     urlForm: byId('url-form'),
     urlInput: byId('url-input'),
@@ -821,14 +832,15 @@
     urlStopBtn: byId('url-stop-btn'),
     urlNote: byId('url-note'),
     urlPlayerWrap: byId('url-player-wrap'),
-    senderUrlVideo: byId('sender-url-video'),
-    senderYtWrap: byId('sender-yt-wrap'),
+    urlRemoteStatus: byId('url-remote-status'),
+    urlRemoteTitle: byId('url-remote-title'),
+    urlSeek: byId('url-seek'),
+    urlRemoteTime: byId('url-remote-time'),
     urlCtlRew: byId('url-ctl-rew'),
     urlCtlPlay: byId('url-ctl-play'),
+    urlCtlPlayLabel: byId('url-ctl-play-label'),
     urlCtlFf: byId('url-ctl-ff'),
     urlRateSelect: byId('url-rate-select'),
-    urlMuteBtn: byId('url-mute-btn'),
-    urlSyncBtn: byId('url-sync-btn'),
 
     linkForm: byId('link-form'),
     linkUrlInput: byId('link-url-input'),
@@ -887,6 +899,7 @@
   var tvYtLastTime = 0;
   var tvYtPollTimer = null;
   var tvSuppressSyncUntil = 0;
+  var tvLastStateSentAt = 0;
 
   /* Sender state */
   var phoneTargetRoom = '';
@@ -907,23 +920,19 @@
   var fileQuality = '720';
   var screenQuality = '1080';
   var phoneMuted = false;
+  var phoneMutedAuto = false;
   var fileAudioCtx = null;
   var fileAudioSource = null;
   var fileLocalGain = null;
   var fileAudioDest = null; /* Recreated on EVERY cast to prevent audio loss on file reselect. */
   var canvasFallback = null; /* { canvas, ctx, rafId, lastDraw, stream, stop } */
   var outgoingTransfer = null;
-  var senderSuppressSyncUntil = 0;
 
-  /* URL sender state */
+  /* Remote-control state for TV-only playback (file-transfer, url, youtube). */
   var senderUrlKind = ''; /* '' | 'url' | 'youtube' */
-  var senderUrlHref = '';
-  var senderUrlMuted = false;
-  var senderYtPlayer = null;
-  var senderYtReady = false;
-  var senderYtPending = null;
-  var senderYtLastTime = 0;
-  var senderYtPollTimer = null;
+  var remoteState = { scope: '', paused: false, time: 0, duration: 0, rate: 1, title: '' };
+  var fileSeeking = false;
+  var urlSeeking = false;
 
   /* YouTube IFrame API loader state */
   var ytApiLoading = false;
@@ -969,6 +978,7 @@
     renderTvUnlockBtn();
     renderPhoneMuteBtn();
     renderFileCastUi();
+    renderUrlRemote();
     renderActiveBar();
     renderTvOsdLabels();
     renderTvUnmuteText();
@@ -2146,6 +2156,7 @@
             } else if (st === 2) {
               showTvOsd(true);
             }
+            sendTvState(true);
             if (Date.now() < tvSuppressSyncUntil) return;
             var cur = getYtTime(tvYtPlayer);
             var rate = getYtRate(tvYtPlayer);
@@ -2154,6 +2165,7 @@
           },
           onPlaybackRateChange: function (ev) {
             if (mode !== 'tv' || tvStageKind !== 'youtube') return;
+            sendTvState(true);
             if (Date.now() < tvSuppressSyncUntil) return;
             sendCtrl({ type: 'sync', scope: 'youtube', action: 'rate', rate: normalizeRate(ev.data), time: getYtTime(tvYtPlayer) });
           },
@@ -2175,6 +2187,7 @@
       var diff = Math.abs(cur - tvYtLastTime);
       tvYtLastTime = cur;
       updateTvProgressUi();
+      sendTvState(false);
       if (diff > 2.8 && Date.now() >= tvSuppressSyncUntil) {
         sendCtrl({ type: 'sync', scope: 'youtube', action: 'seek', time: cur, rate: getYtRate(tvYtPlayer) });
       }
@@ -2264,7 +2277,41 @@
       } catch (e) { /* ignore */ }
       renderTvOsdLabels();
       updateTvProgressUi();
+      sendTvState(true);
     }
+  }
+
+  function sendTvState(force) {
+    if (mode !== 'tv' || !isConnected()) return;
+    if (tvStageKind !== 'file-transfer' && tvStageKind !== 'url' && tvStageKind !== 'youtube') return;
+    var now = Date.now();
+    if (!force && now - tvLastStateSentAt < 900) return;
+    tvLastStateSentAt = now;
+
+    if (tvStageKind === 'youtube') {
+      if (!tvYtPlayer || !tvYtReady) return;
+      var st = 2;
+      try { st = tvYtPlayer.getPlayerState(); } catch (e) { /* ignore */ }
+      sendCtrl({
+        type: 'tv-state',
+        scope: 'youtube',
+        paused: st !== 1,
+        time: getYtTime(tvYtPlayer),
+        duration: getYtDuration(tvYtPlayer),
+        rate: getYtRate(tvYtPlayer)
+      });
+      return;
+    }
+
+    var v = el.tvVideo;
+    sendCtrl({
+      type: 'tv-state',
+      scope: tvStageKind,
+      paused: !!v.paused,
+      time: isFiniteNum(v.currentTime) ? v.currentTime : 0,
+      duration: isFiniteNum(v.duration) ? v.duration : 0,
+      rate: normalizeRate(v.playbackRate)
+    });
   }
 
   /* ---- TV Stage, Autoplay Unmute Overlay, OSD ---- */
@@ -2434,6 +2481,9 @@
 
   function showTvMediaError(text, openUrl) {
     hideTvUnmuteOverlay();
+    if (tvStageKind === 'url' || tvStageKind === 'youtube') {
+      sendCtrl({ type: 'tv-error', scope: tvStageKind });
+    }
     el.tvMediaErrorText.textContent = text;
     var safe = sanitizeHttpUrl(openUrl || '', false);
     if (safe) {
@@ -3040,6 +3090,14 @@
       case 'sync':
         onSenderSync(msg);
         break;
+      case 'tv-state':
+        onSenderTvState(msg);
+        break;
+      case 'tv-error':
+        if ((msg.scope === 'url' || msg.scope === 'youtube') && msg.scope === activeCast) {
+          setNotice(el.urlNote, t('tvMediaErrHint'), 'warn');
+        }
+        break;
     }
   }
 
@@ -3067,48 +3125,84 @@
         v.currentTime = target;
       }
       sendFileMirrorMeta();
+      renderFileRemote();
     }
+  }
+
+  function onSenderTvState(msg) {
+    if (!msg.scope || msg.scope !== activeCast) return;
+    if (msg.scope !== 'file-transfer' && msg.scope !== 'url' && msg.scope !== 'youtube') return;
+    remoteState.scope = msg.scope;
+    if (typeof msg.paused === 'boolean') remoteState.paused = msg.paused;
+    if (isFiniteNum(msg.time) && msg.time >= 0) remoteState.time = msg.time;
+    if (isFiniteNum(msg.duration) && msg.duration >= 0) remoteState.duration = msg.duration;
+    if (msg.rate !== undefined) remoteState.rate = normalizeRate(msg.rate);
+    if (msg.scope === 'file-transfer') renderFileRemote();
+    else renderUrlRemote();
   }
 
   function onSenderSync(msg) {
-    var action = msg.action;
-    var time = isFiniteNum(msg.time) && msg.time >= 0 ? msg.time : null;
-    var rate = msg.rate !== undefined ? normalizeRate(msg.rate) : null;
+    if (!msg.scope || msg.scope !== activeCast) return;
+    if (msg.scope !== 'file-transfer' && msg.scope !== 'url' && msg.scope !== 'youtube') return;
+    if (msg.action === 'play') remoteState.paused = false;
+    else if (msg.action === 'pause') remoteState.paused = true;
+    if (isFiniteNum(msg.time) && msg.time >= 0) remoteState.time = msg.time;
+    if (msg.rate !== undefined) remoteState.rate = normalizeRate(msg.rate);
+    if (msg.scope === 'file-transfer') renderFileRemote();
+    else renderUrlRemote();
+  }
 
-    if (msg.scope === 'file-transfer' && activeCast === 'file-transfer') {
-      applySyncToVideo(el.senderFileVideo, action, time, rate);
-    } else if (msg.scope === 'url' && activeCast === 'url') {
-      applySyncToVideo(el.senderUrlVideo, action, time, rate);
-      if (rate !== null) el.urlRateSelect.value = String(rate);
-    } else if (msg.scope === 'youtube' && activeCast === 'youtube' && senderYtPlayer && senderYtReady) {
-      senderSuppressSyncUntil = Date.now() + 1200;
-      try {
-        if (rate !== null && Math.abs(getYtRate(senderYtPlayer) - rate) > 0.01) {
-          senderYtPlayer.setPlaybackRate(rate);
-          el.urlRateSelect.value = String(rate);
-        }
-        if (time !== null && (action === 'seek' || Math.abs(getYtTime(senderYtPlayer) - time) > 1.5)) {
-          senderYtPlayer.seekTo(time, true);
-          senderYtLastTime = time;
-        }
-        if (action === 'play') senderYtPlayer.playVideo();
-        else if (action === 'pause') senderYtPlayer.pauseVideo();
-      } catch (e) { /* ignore */ }
+  function updateSeekUi(seekEl, timeEl, cur, dur, isSeeking) {
+    var hasDur = isFiniteNum(dur) && dur > 0;
+    seekEl.disabled = !hasDur;
+    if (isSeeking) return;
+    if (hasDur) {
+      var clamped = Math.max(0, Math.min(dur, isFiniteNum(cur) ? cur : 0));
+      seekEl.value = String(Math.round((clamped / dur) * 1000));
+      timeEl.textContent = formatTime(clamped) + ' / ' + formatTime(dur);
+    } else {
+      seekEl.value = '0';
+      timeEl.textContent = formatTime(isFiniteNum(cur) ? cur : 0);
     }
   }
 
-  function applySyncToVideo(video, action, time, rate) {
-    senderSuppressSyncUntil = Date.now() + 900;
-    try {
-      if (rate !== null && Math.abs(video.playbackRate - rate) > 0.01) {
-        video.playbackRate = rate;
-      }
-      if (time !== null && (action === 'seek' || Math.abs(video.currentTime - time) > 0.8)) {
-        video.currentTime = time;
-      }
-      if (action === 'play') handlePromise(video.play());
-      else if (action === 'pause') video.pause();
-    } catch (e) { /* ignore */ }
+  function getFileRemoteDuration() {
+    var v = el.senderFileVideo;
+    if (activeCast === 'file-mirror') {
+      return isFiniteNum(v.duration) ? v.duration : 0;
+    }
+    if (activeCast === 'file-transfer') {
+      if (isFiniteNum(remoteState.duration) && remoteState.duration > 0) return remoteState.duration;
+      return isFiniteNum(v.duration) ? v.duration : 0;
+    }
+    return 0;
+  }
+
+  function renderFileRemote() {
+    var show = activeCast === 'file-mirror' || activeCast === 'file-transfer';
+    el.fileRemote.hidden = !show;
+    if (!show) return;
+    var isMirror = activeCast === 'file-mirror';
+    var v = el.senderFileVideo;
+    var paused = isMirror ? !!v.paused : !!remoteState.paused;
+    var cur = isMirror ? (v.currentTime || 0) : (remoteState.time || 0);
+    var dur = getFileRemoteDuration();
+    el.fileRemoteStatus.textContent = t(paused ? 'remotePaused' : 'remotePlaying');
+    el.fileRemoteSub.textContent = t(isMirror ? 'remoteMirrorSub' : 'remoteTvOnlySub');
+    el.fileCtlPlayLabel.textContent = t(paused ? 'play' : 'pause');
+    updateSeekUi(el.fileSeek, el.fileRemoteTime, cur, dur, fileSeeking);
+  }
+
+  function renderUrlRemote() {
+    var show = activeCast === 'url' || activeCast === 'youtube';
+    el.urlPlayerWrap.hidden = !show;
+    if (!show) return;
+    el.urlRemoteStatus.textContent = t(remoteState.paused ? 'remotePaused' : 'remotePlaying');
+    el.urlRemoteTitle.textContent = remoteState.title || t('remoteTvOnlySub');
+    el.urlCtlPlayLabel.textContent = t(remoteState.paused ? 'play' : 'pause');
+    var rateStr = String(remoteState.rate || 1);
+    if (el.urlRateSelect.value !== rateStr) el.urlRateSelect.value = rateStr;
+    updateSeekUi(el.urlSeek, el.urlRemoteTime, remoteState.time, remoteState.duration, urlSeeking);
   }
 
   /* ---- Sender tabs ---- */
@@ -3129,10 +3223,13 @@
     activeCastLabelVars = vars || null;
     renderActiveBar();
     renderFileCastUi();
+    renderUrlRemote();
     el.screenStartBtn.hidden = activeCast === 'screen';
     el.screenStopBtn.hidden = activeCast !== 'screen';
+    el.screenCastingCard.hidden = activeCast !== 'screen';
     el.urlStopBtn.hidden = !(activeCast === 'url' || activeCast === 'youtube');
-    updateWakeLock(!!activeCast);
+    /* Only keep the sender screen awake while actively streaming or uploading. */
+    updateWakeLock(activeCast === 'file-mirror' || activeCast === 'file-sending' || activeCast === 'screen');
   }
 
   function renderActiveBar() {
@@ -3180,18 +3277,23 @@
       }
       screenStream = null;
     }
-    el.senderScreenVideo.srcObject = null;
-    el.screenPreviewWrap.hidden = true;
+    el.screenCastingCard.hidden = true;
+    el.screenCastingTitle.textContent = '';
     setNotice(el.screenAudioWarn, '');
     setNotice(el.fileCaptureNote, '');
     setNotice(el.phoneMuteHint, '');
 
-    if (activeCast === 'url' || activeCast === 'youtube') {
-      try { el.senderUrlVideo.pause(); } catch (e) { /* ignore */ }
-      if (senderYtPlayer && senderYtReady) {
-        try { senderYtPlayer.pauseVideo(); } catch (e) { /* ignore */ }
-      }
+    if (activeCast === 'file-mirror' || activeCast === 'file-sending' || activeCast === 'file-transfer' ||
+        el.filePreviewWrap.className.indexOf('is-capture-only') >= 0) {
+      try { el.senderFileVideo.pause(); } catch (e) { /* ignore */ }
     }
+    restoreAutoPhoneMute();
+    if (activeCast === 'url' || activeCast === 'youtube') {
+      senderUrlKind = '';
+    }
+    fileSeeking = false;
+    urlSeeking = false;
+    remoteState = { scope: '', paused: false, time: 0, duration: 0, rate: 1, title: '' };
     setActiveCast('', null);
   }
 
@@ -3265,7 +3367,16 @@
     el.phoneMuteLabel.textContent = t(phoneMuted ? 'mutePhoneOn' : 'mutePhoneOff');
   }
 
+  function restoreAutoPhoneMute() {
+    if (!phoneMutedAuto) return;
+    phoneMutedAuto = false;
+    phoneMuted = false;
+    applyLocalGain();
+    renderPhoneMuteBtn();
+  }
+
   function togglePhoneMute() {
+    phoneMutedAuto = false;
     phoneMuted = !phoneMuted;
     if (selectedFile || fileAudioSource) {
       if (ensureFileAudioGraph()) {
@@ -3338,10 +3449,24 @@
     }
 
     var isFileActive = activeCast === 'file-mirror' || activeCast === 'file-transfer' || activeCast === 'file-sending';
+    if (!selectedFile || activeCast === 'file-sending' || activeCast === 'file-transfer') {
+      el.filePreviewWrap.hidden = true;
+      el.filePreviewWrap.className = 'media-wrap';
+      el.senderFileVideo.controls = true;
+    } else if (activeCast === 'file-mirror') {
+      el.filePreviewWrap.hidden = false;
+      el.filePreviewWrap.className = 'media-wrap is-capture-only';
+      el.senderFileVideo.controls = false;
+    } else {
+      el.filePreviewWrap.hidden = false;
+      el.filePreviewWrap.className = 'media-wrap';
+      el.senderFileVideo.controls = true;
+    }
+    el.phoneMuteRow.hidden = activeCast === 'file-sending' || activeCast === 'file-transfer' || (!isMirror && activeCast !== 'file-mirror');
     el.fileCastBtn.hidden = isFileActive;
     el.fileCastBtn.disabled = !selectedFile || (!isMirror && !!transferErr);
     el.fileStopBtn.hidden = !isFileActive;
-    el.fileSyncBtn.hidden = activeCast !== 'file-transfer';
+    renderFileRemote();
   }
 
   function stopCanvasFallback() {
@@ -3477,10 +3602,19 @@
     var preset = QUALITY_PRESETS[fileQuality] || QUALITY_PRESETS['720'];
 
     /* Keep <video> unmuted so MediaElementAudioSourceNode feeds audio to the TV;
-     * local phone silence is controlled independently by fileLocalGain.
+     * mute the phone speaker by default via fileLocalGain and tuck the <video>
+     * away immediately so it does not visibly play on the phone.
      */
+    if (!phoneMuted) {
+      phoneMuted = true;
+      phoneMutedAuto = true;
+      renderPhoneMuteBtn();
+    }
     v.muted = false;
     if (v.volume === 0) v.volume = 1;
+    v.controls = false;
+    el.filePreviewWrap.hidden = false;
+    el.filePreviewWrap.className = 'media-wrap is-capture-only';
     ensureFileAudioGraph();
 
     function beginCapture() {
@@ -3519,6 +3653,9 @@
       if (myToken !== castToken || !isConnected()) return;
       var cStream = createCanvasVideoStream(v);
       if (!cStream || !cStream.getVideoTracks().length) {
+        try { v.pause(); } catch (e) { /* ignore */ }
+        restoreAutoPhoneMute();
+        renderFileCastUi();
         setNotice(el.fileCaptureNote, t('captureFailed'), 'error');
         return;
       }
@@ -3533,6 +3670,9 @@
       var out = new MediaStream();
       var vTrack = videoSourceStream.getVideoTracks()[0];
       if (!vTrack) {
+        try { v.pause(); } catch (e) { /* ignore */ }
+        restoreAutoPhoneMute();
+        renderFileCastUi();
         setNotice(el.fileCaptureNote, t('captureFailed'), 'error');
         return;
       }
@@ -3752,19 +3892,27 @@
     }
     outgoingTransfer = null;
     el.fileTransferProgress.hidden = true;
+    var v = el.senderFileVideo;
+    var startPos = isFiniteNum(v.currentTime) ? v.currentTime : 0;
+    var dur = isFiniteNum(v.duration) ? v.duration : 0;
+    try { v.pause(); } catch (e) { /* ignore */ }
+    remoteState = {
+      scope: 'file-transfer',
+      paused: false,
+      time: startPos,
+      duration: dur,
+      rate: 1,
+      title: tr.file.name
+    };
     setActiveCast('file-transfer', { name: tr.file.name });
     setNotice(el.fileTransferWarn, t('transferDone'), 'ok');
-
-    var v = el.senderFileVideo;
-    senderSuppressSyncUntil = Date.now() + 900;
-    try { handlePromise(v.play()); } catch (e) { /* ignore */ }
     sendCtrl({
       type: 'sync',
       scope: 'file-transfer',
       action: 'sync',
-      time: v.currentTime || 0,
+      time: startPos,
       paused: false,
-      rate: v.playbackRate || 1
+      rate: 1
     });
   }
 
@@ -3813,10 +3961,8 @@
       if (wantAudio && stream.getAudioTracks().length === 0) {
         setNotice(el.screenAudioWarn, t('screenNoAudio'), 'warn');
       }
-      el.senderScreenVideo.srcObject = stream;
-      el.screenPreviewWrap.hidden = false;
-
       var title = (vTrack && vTrack.label) ? sanitizeText(vTrack.label, 120) : t('screenTitle');
+      el.screenCastingTitle.textContent = title;
       var call = peer.call(PEER_PREFIX + phoneTargetRoom, stream, {
         sdpTransform: preferH264Sdp,
         metadata: { kind: 'screen', title: title }
@@ -3875,23 +4021,6 @@
   }
 
   /* ==================== TAB 3: YOUTUBE / VIDEO URL ==================== */
-  function destroySenderYouTube() {
-    if (senderYtPollTimer) {
-      clearInterval(senderYtPollTimer);
-      senderYtPollTimer = null;
-    }
-    senderYtReady = false;
-    senderYtPending = null;
-    if (senderYtPlayer) {
-      try { senderYtPlayer.destroy(); } catch (e) { /* ignore */ }
-      senderYtPlayer = null;
-    }
-    clearNode(el.senderYtWrap);
-    var holder = doc.createElement('div');
-    holder.id = 'sender-yt-player';
-    el.senderYtWrap.appendChild(holder);
-  }
-
   function openSyncedUrl() {
     var info = sanitizeHttpUrl(el.urlInput.value, true);
     if (!info) {
@@ -3907,174 +4036,73 @@
     stopSenderCast(false);
     setNotice(el.urlNote, '');
     el.urlRateSelect.value = '1';
-    el.urlPlayerWrap.hidden = false;
-    senderUrlHref = info.href;
 
     var yt = parseYouTubeUrl(info);
     if (yt) {
       senderUrlKind = 'youtube';
-      el.senderUrlVideo.hidden = true;
-      try { el.senderUrlVideo.pause(); el.senderUrlVideo.removeAttribute('src'); } catch (e) { /* ignore */ }
-      el.senderYtWrap.hidden = false;
+      remoteState = { scope: 'youtube', paused: false, time: yt.start, duration: 0, rate: 1, title: 'YouTube · ' + yt.id };
       setActiveCast('youtube', { name: yt.id });
       sendCtrl({ type: 'open-url', kind: 'youtube', videoId: yt.id, start: yt.start });
-      startSenderYouTube(yt.id, yt.start);
       return;
     }
 
     senderUrlKind = 'url';
-    destroySenderYouTube();
-    el.senderYtWrap.hidden = true;
-    el.senderUrlVideo.hidden = false;
-    el.senderUrlVideo.muted = senderUrlMuted;
-    el.senderUrlVideo.src = info.href;
-    el.senderUrlVideo.load();
-    if (isHlsUrl(info) && !el.senderUrlVideo.canPlayType('application/vnd.apple.mpegurl')) {
-      setNotice(el.urlNote, t('urlHlsHint'), '');
-    }
+    remoteState = { scope: 'url', paused: false, time: 0, duration: 0, rate: 1, title: info.host + info.pathname };
     setActiveCast('url', { name: info.host });
     sendCtrl({ type: 'open-url', kind: 'url', url: info.href });
-    senderSuppressSyncUntil = Date.now() + 900;
-    try { handlePromise(el.senderUrlVideo.play()); } catch (e) { /* ignore */ }
   }
 
-  function startSenderYouTube(videoId, startSec) {
-    senderYtPending = { id: videoId, start: startSec };
-    loadYouTubeApi(function (err) {
-      if (mode !== 'phone' || senderUrlKind !== 'youtube') return;
-      if (senderYtPending) {
-        videoId = senderYtPending.id;
-        startSec = senderYtPending.start;
-      }
-      if (err) {
-        setNotice(el.urlNote, t('ytLoadFail'), 'error');
-        return;
-      }
-      if (senderYtPlayer && senderYtReady) {
-        senderSuppressSyncUntil = Date.now() + 1200;
-        senderYtPlayer.loadVideoById({ videoId: videoId, startSeconds: startSec });
-        return;
-      }
-      destroySenderYouTube();
-      senderYtPlayer = new window.YT.Player('sender-yt-player', {
-        videoId: videoId,
-        playerVars: {
-          autoplay: 1,
-          playsinline: 1,
-          rel: 0,
-          start: startSec,
-          enablejsapi: 1,
-          origin: window.location.origin || undefined
-        },
-        events: {
-          onReady: function (ev) {
-            if (mode !== 'phone' || senderUrlKind !== 'youtube') return;
-            senderYtReady = true;
-            if (senderUrlMuted) {
-              try { ev.target.mute(); } catch (e) { /* ignore */ }
-            }
-            if (senderYtPollTimer) clearInterval(senderYtPollTimer);
-            senderYtLastTime = getYtTime(senderYtPlayer);
-            senderYtPollTimer = setInterval(function () {
-              if (!senderYtPlayer || !senderYtReady || activeCast !== 'youtube') return;
-              var cur = getYtTime(senderYtPlayer);
-              var diff = Math.abs(cur - senderYtLastTime);
-              senderYtLastTime = cur;
-              if (diff > 2.8 && Date.now() >= senderSuppressSyncUntil) {
-                sendCtrl({ type: 'sync', scope: 'youtube', action: 'seek', time: cur, rate: getYtRate(senderYtPlayer) });
-              }
-            }, 1000);
-          },
-          onStateChange: function (ev) {
-            if (activeCast !== 'youtube' || Date.now() < senderSuppressSyncUntil) return;
-            var cur = getYtTime(senderYtPlayer);
-            var rate = getYtRate(senderYtPlayer);
-            if (ev.data === 1) sendCtrl({ type: 'sync', scope: 'youtube', action: 'play', time: cur, rate: rate });
-            else if (ev.data === 2) sendCtrl({ type: 'sync', scope: 'youtube', action: 'pause', time: cur, rate: rate });
-          },
-          onPlaybackRateChange: function (ev) {
-            var r = normalizeRate(ev.data);
-            el.urlRateSelect.value = String(r);
-            if (activeCast !== 'youtube' || Date.now() < senderSuppressSyncUntil) return;
-            sendCtrl({ type: 'sync', scope: 'youtube', action: 'rate', rate: r, time: getYtTime(senderYtPlayer) });
-          },
-          onError: function (ev) {
-            setNotice(el.urlNote, t('ytEmbedErr', { code: ev && ev.data ? ev.data : '?' }), 'warn');
-          }
-        }
-      });
-    });
-  }
-
-  function senderUrlControl(action, delta) {
-    if (senderUrlKind === 'youtube') {
-      if (senderYtPlayer && senderYtReady) {
-        try {
-          if (action === 'toggle') {
-            if (senderYtPlayer.getPlayerState() === 1) {
-              senderYtPlayer.pauseVideo();
-              sendCtrl({ type: 'sync', scope: 'youtube', action: 'pause', time: getYtTime(senderYtPlayer), rate: getYtRate(senderYtPlayer) });
-            } else {
-              senderYtPlayer.playVideo();
-              sendCtrl({ type: 'sync', scope: 'youtube', action: 'play', time: getYtTime(senderYtPlayer), rate: getYtRate(senderYtPlayer) });
-            }
-          } else if (action === 'seek-delta') {
-            var nt = Math.max(0, getYtTime(senderYtPlayer) + delta);
-            senderSuppressSyncUntil = Date.now() + 900;
-            senderYtPlayer.seekTo(nt, true);
-            senderYtLastTime = nt;
-            sendCtrl({ type: 'sync', scope: 'youtube', action: 'seek', time: nt, rate: getYtRate(senderYtPlayer) });
-          } else if (action === 'sync') {
-            sendCtrl({
-              type: 'sync',
-              scope: 'youtube',
-              action: 'sync',
-              time: getYtTime(senderYtPlayer),
-              paused: senderYtPlayer.getPlayerState() !== 1,
-              rate: getYtRate(senderYtPlayer)
-            });
-            showPhoneToast(t('toastSynced'));
-          }
-        } catch (e) { /* ignore */ }
-      } else {
-        sendCtrl({ type: 'sync', scope: 'youtube', action: action, delta: delta });
-      }
-      return;
+  function sendRemoteScopeControl(scope, action, val, dur) {
+    if (action === 'toggle') {
+      var nextPaused = !remoteState.paused;
+      remoteState.paused = nextPaused;
+      sendCtrl({ type: 'sync', scope: scope, action: nextPaused ? 'pause' : 'play' });
+    } else if (action === 'seek-delta' && isFiniteNum(val)) {
+      var nt = Math.max(0, (remoteState.time || 0) + val);
+      if (isFiniteNum(dur) && dur > 0) nt = Math.min(dur, nt);
+      remoteState.time = nt;
+      sendCtrl({ type: 'sync', scope: scope, action: 'seek-delta', delta: val });
+    } else if (action === 'seek' && isFiniteNum(val)) {
+      var target = Math.max(0, val);
+      if (isFiniteNum(dur) && dur > 0) target = Math.min(dur, target);
+      remoteState.time = target;
+      sendCtrl({ type: 'sync', scope: scope, action: 'seek', time: target });
+    } else if (action === 'rate') {
+      var r = normalizeRate(val);
+      remoteState.rate = r;
+      sendCtrl({ type: 'sync', scope: scope, action: 'rate', rate: r });
     }
+  }
 
-    if (senderUrlKind === 'url') {
-      var v = el.senderUrlVideo;
-      var localReady = v.readyState >= 1 && !v.error;
-      if (!localReady) {
-        /* e.g. .m3u8 on desktop Chrome: drive TV directly. */
-        sendCtrl({ type: 'sync', scope: 'url', action: action, delta: delta });
-        return;
-      }
+  function senderFileControl(action, val) {
+    if (activeCast === 'file-mirror') {
+      var v = el.senderFileVideo;
       if (action === 'toggle') {
-        if (v.paused) {
-          try { handlePromise(v.play()); } catch (e) { /* ignore */ }
-          sendCtrl({ type: 'sync', scope: 'url', action: 'play', time: v.currentTime, rate: v.playbackRate });
-        } else {
-          v.pause();
-          sendCtrl({ type: 'sync', scope: 'url', action: 'pause', time: v.currentTime, rate: v.playbackRate });
-        }
-      } else if (action === 'seek-delta') {
-        var target = Math.max(0, (v.currentTime || 0) + delta);
+        if (v.paused) { try { handlePromise(v.play()); } catch (e) { /* ignore */ } }
+        else v.pause();
+      } else if (action === 'seek-delta' && isFiniteNum(val)) {
+        var nt = Math.max(0, (v.currentTime || 0) + val);
+        if (isFiniteNum(v.duration) && v.duration > 0) nt = Math.min(v.duration, nt);
+        v.currentTime = nt;
+      } else if (action === 'seek' && isFiniteNum(val)) {
+        var target = Math.max(0, val);
         if (isFiniteNum(v.duration) && v.duration > 0) target = Math.min(v.duration, target);
         v.currentTime = target;
-        sendCtrl({ type: 'sync', scope: 'url', action: 'seek', time: target, rate: v.playbackRate });
-      } else if (action === 'sync') {
-        sendCtrl({
-          type: 'sync',
-          scope: 'url',
-          action: 'sync',
-          time: v.currentTime || 0,
-          paused: !!v.paused,
-          rate: v.playbackRate || 1
-        });
-        showPhoneToast(t('toastSynced'));
       }
+      sendFileMirrorMeta();
+      renderFileRemote();
+      return;
     }
+    if (activeCast === 'file-transfer') {
+      sendRemoteScopeControl('file-transfer', action, val, getFileRemoteDuration());
+      renderFileRemote();
+    }
+  }
+
+  function senderUrlControl(action, val) {
+    if (senderUrlKind !== 'youtube' && senderUrlKind !== 'url') return;
+    sendRemoteScopeControl(senderUrlKind, action, val, remoteState.duration);
+    renderUrlRemote();
   }
 
   /* ==================== TAB 4: SEND WEB LINK ==================== */
@@ -4105,7 +4133,6 @@
     abortTvIncomingTransfer(false);
     closeTvStage(false);
     el.tvLinkOverlay.hidden = true;
-    destroySenderYouTube();
     stopStatsLoop();
     destroyPeer();
     hideBanner();
@@ -4227,6 +4254,7 @@
     el.tvVideo.addEventListener('play', function () {
       renderTvOsdLabels();
       showTvOsd();
+      sendTvState(true);
       if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
         sendCtrl({ type: 'sync', scope: tvStageKind, action: 'play', time: el.tvVideo.currentTime, rate: el.tvVideo.playbackRate });
       }
@@ -4234,27 +4262,34 @@
     el.tvVideo.addEventListener('pause', function () {
       renderTvOsdLabels();
       if (tvStageKind) showTvOsd(true);
+      sendTvState(true);
       if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
         sendCtrl({ type: 'sync', scope: tvStageKind, action: 'pause', time: el.tvVideo.currentTime, rate: el.tvVideo.playbackRate });
       }
     });
     el.tvVideo.addEventListener('seeked', function () {
       updateTvProgressUi();
+      sendTvState(true);
       if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
         sendCtrl({ type: 'sync', scope: tvStageKind, action: 'seek', time: el.tvVideo.currentTime, rate: el.tvVideo.playbackRate });
       }
     });
     el.tvVideo.addEventListener('ratechange', function () {
+      sendTvState(true);
       if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
         sendCtrl({ type: 'sync', scope: tvStageKind, action: 'rate', rate: normalizeRate(el.tvVideo.playbackRate), time: el.tvVideo.currentTime });
       }
     });
-    el.tvVideo.addEventListener('timeupdate', updateTvProgressUi);
+    el.tvVideo.addEventListener('timeupdate', function () {
+      updateTvProgressUi();
+      sendTvState(false);
+    });
     el.tvVideo.addEventListener('loadedmetadata', function () {
       if (el.tvVideo.videoWidth > 0 && el.tvVideo.videoHeight > 0) {
         setChip(el.tvStatRes, el.tvVideo.videoWidth + '×' + el.tvVideo.videoHeight, false);
       }
       updateTvProgressUi();
+      sendTvState(true);
     });
     el.tvVideo.addEventListener('error', function () {
       if (tvStageKind !== 'url' && tvStageKind !== 'file-transfer') return;
@@ -4338,18 +4373,21 @@
       cancelOutgoingTransfer(true);
       setNotice(el.fileTransferWarn, t('transferCancelled'), 'warn');
     });
-    el.fileSyncBtn.addEventListener('click', function () {
-      if (activeCast !== 'file-transfer') return;
-      var v = el.senderFileVideo;
-      sendCtrl({
-        type: 'sync',
-        scope: 'file-transfer',
-        action: 'sync',
-        time: v.currentTime || 0,
-        paused: !!v.paused,
-        rate: v.playbackRate || 1
-      });
-      showPhoneToast(t('toastSynced'));
+    el.fileCtlRew.addEventListener('click', function () { senderFileControl('seek-delta', -10); });
+    el.fileCtlPlay.addEventListener('click', function () { senderFileControl('toggle'); });
+    el.fileCtlFf.addEventListener('click', function () { senderFileControl('seek-delta', 10); });
+    el.fileSeek.addEventListener('input', function () {
+      var dur = getFileRemoteDuration();
+      if (!(dur > 0)) return;
+      fileSeeking = true;
+      var preview = (parseFloat(el.fileSeek.value) / 1000) * dur;
+      el.fileRemoteTime.textContent = formatTime(preview) + ' / ' + formatTime(dur);
+    });
+    el.fileSeek.addEventListener('change', function () {
+      var dur = getFileRemoteDuration();
+      fileSeeking = false;
+      if (!(dur > 0)) return;
+      senderFileControl('seek', (parseFloat(el.fileSeek.value) / 1000) * dur);
     });
 
     var lastMirrorMetaAt = 0;
@@ -4363,6 +4401,7 @@
         parts.push(formatTime(el.senderFileVideo.duration));
       }
       el.fileMetaInfo.textContent = parts.join(' · ');
+      renderFileRemote();
     });
     el.senderFileVideo.addEventListener('play', function () {
       if (phoneMuted && !fileAudioSource) {
@@ -4370,30 +4409,26 @@
       } else if (fileAudioCtx && fileAudioCtx.state === 'suspended') {
         handlePromise(fileAudioCtx.resume());
       }
-      if (activeCast === 'file-mirror') sendFileMirrorMeta();
-      else if (activeCast === 'file-transfer' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'play', time: el.senderFileVideo.currentTime, rate: el.senderFileVideo.playbackRate });
+      if (activeCast === 'file-mirror') {
+        sendFileMirrorMeta();
+        renderFileRemote();
       }
     });
     el.senderFileVideo.addEventListener('pause', function () {
-      if (activeCast === 'file-mirror') sendFileMirrorMeta();
-      else if (activeCast === 'file-transfer' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'pause', time: el.senderFileVideo.currentTime, rate: el.senderFileVideo.playbackRate });
+      if (activeCast === 'file-mirror') {
+        sendFileMirrorMeta();
+        renderFileRemote();
       }
     });
     el.senderFileVideo.addEventListener('seeked', function () {
-      if (activeCast === 'file-mirror') sendFileMirrorMeta();
-      else if (activeCast === 'file-transfer' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'seek', time: el.senderFileVideo.currentTime, rate: el.senderFileVideo.playbackRate });
-      }
-    });
-    el.senderFileVideo.addEventListener('ratechange', function () {
-      if (activeCast === 'file-transfer' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'rate', rate: normalizeRate(el.senderFileVideo.playbackRate), time: el.senderFileVideo.currentTime });
+      if (activeCast === 'file-mirror') {
+        sendFileMirrorMeta();
+        renderFileRemote();
       }
     });
     el.senderFileVideo.addEventListener('timeupdate', function () {
       if (activeCast !== 'file-mirror') return;
+      renderFileRemote();
       var now = Date.now();
       if (now - lastMirrorMetaAt >= 1000) {
         lastMirrorMetaAt = now;
@@ -4425,61 +4460,21 @@
     el.urlCtlRew.addEventListener('click', function () { senderUrlControl('seek-delta', -10); });
     el.urlCtlPlay.addEventListener('click', function () { senderUrlControl('toggle'); });
     el.urlCtlFf.addEventListener('click', function () { senderUrlControl('seek-delta', 10); });
-    el.urlSyncBtn.addEventListener('click', function () { senderUrlControl('sync'); });
     el.urlRateSelect.addEventListener('change', function () {
-      var r = normalizeRate(el.urlRateSelect.value);
-      if (senderUrlKind === 'youtube') {
-        if (senderYtPlayer && senderYtReady) {
-          try { senderYtPlayer.setPlaybackRate(r); } catch (e) { /* ignore */ }
-        }
-        sendCtrl({ type: 'sync', scope: 'youtube', action: 'rate', rate: r });
-      } else if (senderUrlKind === 'url') {
-        try { el.senderUrlVideo.playbackRate = r; } catch (e) { /* ignore */ }
-        sendCtrl({ type: 'sync', scope: 'url', action: 'rate', rate: r });
-      }
+      senderUrlControl('rate', el.urlRateSelect.value);
     });
-    el.urlMuteBtn.addEventListener('click', function () {
-      senderUrlMuted = !senderUrlMuted;
-      el.urlMuteBtn.setAttribute('aria-pressed', senderUrlMuted ? 'true' : 'false');
-      el.senderUrlVideo.muted = senderUrlMuted;
-      if (senderYtPlayer && senderYtReady) {
-        try {
-          if (senderUrlMuted) senderYtPlayer.mute();
-          else senderYtPlayer.unMute();
-        } catch (e) { /* ignore */ }
-      }
+    el.urlSeek.addEventListener('input', function () {
+      var dur = remoteState.duration;
+      if (!(dur > 0)) return;
+      urlSeeking = true;
+      var preview = (parseFloat(el.urlSeek.value) / 1000) * dur;
+      el.urlRemoteTime.textContent = formatTime(preview) + ' / ' + formatTime(dur);
     });
-    el.senderUrlVideo.addEventListener('play', function () {
-      if (activeCast === 'url' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'url', action: 'play', time: el.senderUrlVideo.currentTime, rate: el.senderUrlVideo.playbackRate });
-      }
-    });
-    el.senderUrlVideo.addEventListener('pause', function () {
-      if (activeCast === 'url' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'url', action: 'pause', time: el.senderUrlVideo.currentTime, rate: el.senderUrlVideo.playbackRate });
-      }
-    });
-    el.senderUrlVideo.addEventListener('seeked', function () {
-      if (activeCast === 'url' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'url', action: 'seek', time: el.senderUrlVideo.currentTime, rate: el.senderUrlVideo.playbackRate });
-      }
-    });
-    el.senderUrlVideo.addEventListener('ratechange', function () {
-      var r = normalizeRate(el.senderUrlVideo.playbackRate);
-      el.urlRateSelect.value = String(r);
-      if (activeCast === 'url' && Date.now() >= senderSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'url', action: 'rate', rate: r, time: el.senderUrlVideo.currentTime });
-      }
-    });
-    el.senderUrlVideo.addEventListener('error', function () {
-      if (senderUrlKind !== 'url') return;
-      var info = sanitizeHttpUrl(senderUrlHref, false);
-      if (info && isHlsUrl(info) && !el.senderUrlVideo.canPlayType('application/vnd.apple.mpegurl')) {
-        setNotice(el.urlNote, t('urlHlsHint'), '');
-        return;
-      }
-      var mixed = window.location.protocol === 'https:' && senderUrlHref.indexOf('http://') === 0;
-      setNotice(el.urlNote, t(mixed ? 'urlMixedHint' : 'urlPlayErr'), 'warn');
+    el.urlSeek.addEventListener('change', function () {
+      var dur = remoteState.duration;
+      urlSeeking = false;
+      if (!(dur > 0)) return;
+      senderUrlControl('seek', (parseFloat(el.urlSeek.value) / 1000) * dur);
     });
 
     /* Tab 4: Web link */
