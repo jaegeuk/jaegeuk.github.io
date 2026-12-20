@@ -235,7 +235,264 @@
     box.appendChild(ol);
   }
 
+
+  /* ---------- play along with the record (YouTube link or a local audio file) ---------- */
+  function buildAlong() {
+    var root = document.getElementById('along');
+    if (!root) return;
+    var KEY = 'song-' + S.id + '-along-v1';
+    var st = load(KEY, {});
+    st.marks = st.marks || {};
+    st.bpm = st.bpm || S.bpm;
+    var src = null;          // { kind, key, play, pause, time, seek, rate, playing }
+    var loopAB = { a: null, b: null, on: false };
+    var rate = 1;
+
+    function fmt(t) { if (t == null || isNaN(t)) return '–'; var m = Math.floor(t / 60), x = t - m * 60; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); }
+    function ytId(u) {
+      u = (u || '').trim();
+      if (/^[\w-]{11}$/.test(u)) return u;
+      var m = u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    /* source picker */
+    var pick = h('div', 'al-pick');
+    var urlIn = h('input', 'al-url'); urlIn.type = 'url'; urlIn.placeholder = 'YouTube 링크 붙여넣기 (공식 MV·오디오)';
+    urlIn.value = st.yt || '';
+    var loadBtn = h('button', null, '불러오기'); loadBtn.type = 'button';
+    var find = h('a', 'al-find', 'YouTube에서 찾기 ↗');
+    find.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(S.search || S.id);
+    find.target = '_blank'; find.rel = 'noopener';
+    var fileLab = h('label', 'al-file', '또는 내 음원 파일 ');
+    var fileIn = h('input'); fileIn.type = 'file'; fileIn.accept = 'audio/*,video/*';
+    fileLab.appendChild(fileIn);
+    pick.appendChild(urlIn); pick.appendChild(loadBtn); pick.appendChild(find); pick.appendChild(fileLab);
+    root.appendChild(pick);
+    var msg = h('p', 'al-msg h-muted', '링크나 파일을 불러오면 여기에서 재생됩니다. 링크는 이 브라우저에 기억됩니다.');
+    root.appendChild(msg);
+
+    var media = h('div', 'al-media');
+    root.appendChild(media);
+
+    /* transport */
+    var tr = h('div', 'metro al-tr');
+    function btn(label, fn, title) { var b = h('button', null, label); b.type = 'button'; if (title) b.title = title; b.onclick = fn; tr.appendChild(b); return b; }
+    var playBtn = btn('▶ 재생', function () { if (!src) return; src.playing() ? src.pause() : src.play(); });
+    btn('−5초', function () { if (src) src.seek(Math.max(0, src.time() - 5)); });
+    btn('+5초', function () { if (src) src.seek(src.time() + 5); });
+    var timeEl = h('span', 'al-time', '0:00.0'); tr.appendChild(timeEl);
+    var rateL = h('label', 'h-muted', '속도 ');
+    var rateSel = h('select');
+    [[0.5, '0.5×'], [0.75, '0.75×'], [0.9, '0.9×'], [1, '1× 원곡']].forEach(function (r) { var o = h('option', null, r[1]); o.value = r[0]; if (r[0] === 1) o.selected = true; rateSel.appendChild(o); });
+    rateSel.onchange = function () { rate = +rateSel.value; if (src) src.rate(rate); };
+    rateL.appendChild(rateSel); tr.appendChild(rateL);
+    root.appendChild(tr);
+
+    var ab = h('div', 'metro al-ab');
+    function abBtn(label, fn) { var b = h('button', null, label); b.type = 'button'; b.onclick = fn; ab.appendChild(b); return b; }
+    var aBtn = abBtn('A 지점', function () { if (src) { loopAB.a = src.time(); drawAB(); } });
+    var bBtn = abBtn('B 지점', function () { if (src) { loopAB.b = src.time(); if (loopAB.a != null && loopAB.b > loopAB.a) loopAB.on = true; drawAB(); } });
+    var onBtn = abBtn('구간 반복', function () { loopAB.on = !loopAB.on && loopAB.a != null && loopAB.b != null; drawAB(); });
+    var abInfo = h('span', 'h-muted'); ab.appendChild(abInfo);
+    function drawAB() {
+      onBtn.setAttribute('aria-pressed', loopAB.on ? 'true' : 'false');
+      onBtn.textContent = loopAB.on ? '■ 반복 중' : '구간 반복';
+      abInfo.textContent = 'A ' + fmt(loopAB.a) + ' → B ' + fmt(loopAB.b);
+    }
+    drawAB();
+    root.appendChild(ab);
+
+    /* chord follow */
+    var stage = h('div', 'sp-stage');
+    var left = h('div', 'sp-now-wrap');
+    var nowEl = h('div', 'sp-now', '–');
+    var subEl = h('div', 'sp-now-sub', '구간 시작을 표시하면 코드가 노래를 따라갑니다');
+    var nextEl = h('div', 'sp-next', '');
+    var dots = h('div', 'beats');
+    for (var k = 0; k < 4; k++) dots.appendChild(h('span'));
+    left.appendChild(nowEl); left.appendChild(subEl); left.appendChild(nextEl); left.appendChild(dots);
+    var dia = h('div', 'sp-dia');
+    stage.appendChild(left); stage.appendChild(dia);
+    root.appendChild(stage);
+
+    root.appendChild(h('h3', null, '구간 시작 표시'));
+    root.appendChild(h('p', 'al-help', '노래를 들으면서 각 구간의 첫 박(1박)에 해당 버튼을 누르세요. 한 번 표시하면 저장되고, 그다음부터는 코드 표시가 노래를 따라갑니다. 같은 구간이 두 번 나오면 두 번 다 누르면 됩니다. 버튼은 보통 조금 늦게 눌리므로 0.15초 당겨서 저장합니다. 코드가 노래보다 빠르거나 늦으면 ±로 0.1초씩 고치세요.'));
+    var markBtns = h('div', 'roots al-markbtns');
+    S.sections.forEach(function (sec) {
+      if (sec.parts) return;
+      var b = h('button', null, '+ ' + sec.name); b.type = 'button';
+      b.onclick = function () {
+        if (!src) return;
+        var lag = src.playing() ? 0.15 : 0; // people press a little late
+        var m = marks(); m.push({ id: sec.id, t: +Math.max(0, src.time() - lag).toFixed(2) });
+        m.sort(function (x, y) { return x.t - y.t; });
+        persist(); drawMarks();
+      };
+      markBtns.appendChild(b);
+    });
+    root.appendChild(markBtns);
+    var markList = h('ol', 'al-marks');
+    root.appendChild(markList);
+
+    var bpmRow = h('div', 'controls');
+    var bpmL = h('label', null, '원곡 템포 ');
+    var bpmIn = h('input'); bpmIn.type = 'number'; bpmIn.min = 100; bpmIn.max = 150; bpmIn.step = 0.5; bpmIn.value = st.bpm;
+    bpmIn.onchange = function () { st.bpm = +bpmIn.value || S.bpm; persist(); };
+    bpmL.appendChild(bpmIn); bpmL.appendChild(document.createTextNode(' BPM'));
+    bpmRow.appendChild(bpmL);
+    bpmRow.appendChild(h('span', 'h-muted', '구간 안에서 코드가 점점 밀리면 0.5씩 고치세요.'));
+    root.appendChild(bpmRow);
+
+    function marks() { if (!src) return []; return (st.marks[src.key] = st.marks[src.key] || []); }
+    function persist() { save(KEY, st); }
+    function secById(id) { return S.sections.filter(function (x) { return x.id === id; })[0]; }
+    function drawMarks() {
+      markList.innerHTML = '';
+      var m = marks();
+      if (!m.length) { markList.appendChild(h('li', 'h-muted', src ? '아직 표시한 구간이 없습니다.' : '먼저 노래를 불러오세요.')); return; }
+      m.forEach(function (mk, i) {
+        var li = h('li');
+        var go = h('button', 'al-go', secById(mk.id).name + ' · ' + fmt(mk.t)); go.type = 'button';
+        go.title = '여기로 이동';
+        go.onclick = function () { src.seek(mk.t); };
+        li.appendChild(go);
+        [['−', -0.1], ['+', 0.1]].forEach(function (d) {
+          var b = h('button', 'al-nudge', d[0]); b.type = 'button';
+          b.onclick = function () { mk.t = Math.max(0, +(mk.t + d[1]).toFixed(2)); persist(); drawMarks(); };
+          li.appendChild(b);
+        });
+        var loop = h('button', 'al-nudge', '이 구간 반복'); loop.type = 'button';
+        loop.onclick = function () {
+          loopAB.a = mk.t; loopAB.b = m[i + 1] ? m[i + 1].t : null; loopAB.on = loopAB.b != null; drawAB(); src.seek(mk.t); src.play();
+        };
+        li.appendChild(loop);
+        var del = h('button', 'al-nudge', '삭제'); del.type = 'button';
+        del.onclick = function () { m.splice(i, 1); persist(); drawMarks(); };
+        li.appendChild(del);
+        markList.appendChild(li);
+      });
+    }
+
+    var lastBar = null;
+    function follow() {
+      if (!src) return;
+      var t = src.time();
+      timeEl.textContent = fmt(t);
+      playBtn.textContent = src.playing() ? '❚❚ 일시정지' : '▶ 재생';
+      if (loopAB.on && loopAB.b != null && t >= loopAB.b) src.seek(loopAB.a || 0);
+      var m = marks(), cur = null;
+      for (var i = 0; i < m.length; i++) if (m[i].t <= t + 0.02) cur = m[i];
+      if (!cur) { if (lastBar !== 'none') { nowEl.textContent = '–'; subEl.textContent = m.length ? '첫 표시 전' : '구간 시작을 표시하면 코드가 노래를 따라갑니다'; nextEl.textContent = ''; dia.innerHTML = ''; lastBar = 'none'; } return; }
+      var sec = secById(cur.id);
+      var list = [];
+      for (var r = 0; r < (sec.repeat || 1); r++) list = list.concat(sec.chords);
+      var beats = (t - cur.t) * st.bpm / 60;
+      var bar = Math.floor(beats / 4), beat = Math.floor(beats) % 4;
+      var idx = bar % list.length;
+      var nextSym = list[(idx + 1) % list.length];
+      var keyNow = cur.t + ':' + bar;
+      if (keyNow !== lastBar) {
+        var v = voicing(list[idx]);
+        nowEl.textContent = list[idx];
+        subEl.textContent = v.n + (opt.voicing === 'open' ? ' (카포 4)' : '') + ' · ' + sec.name + ' ' + (idx + 1) + '/' + list.length + '마디';
+        nextEl.textContent = '다음 ' + nextSym;
+        dia.innerHTML = '';
+        if (window.guitarChordSvg) dia.appendChild(window.guitarChordSvg(v));
+        lastBar = keyNow;
+      }
+      dots.querySelectorAll('span').forEach(function (s, k) { s.className = k === beat ? 'on' + (k === 0 ? ' accent' : '') : ''; });
+    }
+    setInterval(follow, 40);
+
+    /* sources */
+    function useAudioEl(el, key, label) {
+      src = {
+        key: key,
+        play: function () { el.play(); },
+        pause: function () { el.pause(); },
+        time: function () { return el.currentTime || 0; },
+        seek: function (t) { el.currentTime = t; },
+        rate: function (r) { el.playbackRate = r; if ('preservesPitch' in el) el.preservesPitch = true; },
+        playing: function () { return !el.paused; }
+      };
+      src.rate(rate);
+      msg.textContent = label;
+      lastBar = null; drawMarks();
+    }
+    fileIn.onchange = function () {
+      var f = fileIn.files && fileIn.files[0];
+      if (!f) return;
+      media.innerHTML = '';
+      var el = h(f.type.indexOf('video') === 0 ? 'video' : 'audio');
+      el.src = URL.createObjectURL(f); el.controls = true; el.preload = 'auto'; el.className = 'al-el';
+      media.appendChild(el);
+      useAudioEl(el, 'file:' + f.name + ':' + f.size, '파일: ' + f.name + ' (구간 표시는 같은 파일이면 다음에도 유지됩니다)');
+    };
+
+    var ytReady = null;
+    function ytApi() {
+      if (ytReady) return ytReady;
+      ytReady = new Promise(function (res, rej) {
+        if (window.YT && window.YT.Player) return res(window.YT);
+        var prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () { if (prev) prev(); res(window.YT); };
+        var sc = document.createElement('script');
+        sc.src = 'https://www.youtube.com/iframe_api';
+        sc.onerror = function () { ytReady = null; rej(new Error('load')); };
+        document.head.appendChild(sc);
+      });
+      return ytReady;
+    }
+    function loadYt(u, auto) {
+      var id = ytId(u);
+      if (!id) { if (!auto) msg.textContent = 'YouTube 링크를 알아볼 수 없습니다. 주소창의 링크를 그대로 붙여넣어 주세요.'; return; }
+      st.yt = u; persist();
+      msg.textContent = 'YouTube 불러오는 중…';
+      ytApi().then(function (YT) {
+        media.innerHTML = '';
+        var holder = h('div', 'al-yt'); var inner = h('div'); holder.appendChild(inner); media.appendChild(holder);
+        var p = new YT.Player(inner, {
+          videoId: id,
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+          events: {
+            onReady: function () {
+              src = {
+                key: 'yt:' + id,
+                play: function () { p.playVideo(); },
+                pause: function () { p.pauseVideo(); },
+                time: function () { return p.getCurrentTime ? p.getCurrentTime() || 0 : 0; },
+                seek: function (t) { p.seekTo(t, true); },
+                rate: function (r) { p.setPlaybackRate(r); },
+                playing: function () { return p.getPlayerState && p.getPlayerState() === 1; }
+              };
+              src.rate(rate);
+              msg.textContent = 'YouTube 영상을 불러왔습니다. 구간 표시는 이 영상에 저장됩니다.';
+              lastBar = null; drawMarks();
+            },
+            onError: function (e) {
+              msg.textContent = (e.data === 101 || e.data === 150)
+                ? '이 영상은 다른 사이트에서 재생이 막혀 있습니다. 다른 링크(공식 오디오 등)나 내 음원 파일을 써 보세요.'
+                : '영상을 재생할 수 없습니다 (오류 ' + e.data + '). 다른 링크를 써 보세요.';
+            }
+          }
+        });
+      }).catch(function () { msg.textContent = 'YouTube에 연결할 수 없습니다. 내 음원 파일을 써 보세요.'; });
+    }
+    loadBtn.onclick = function () { loadYt(urlIn.value, false); };
+    urlIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') loadYt(urlIn.value, false); });
+    if (st.yt) loadYt(st.yt, true);
+    drawMarks();
+
+    // keyboard: space = play/pause while not typing
+    document.addEventListener('keydown', function (e) {
+      if (!src || e.target.closest('input, select, textarea, button')) return;
+      if (e.key === ' ') { e.preventDefault(); src.playing() ? src.pause() : src.play(); }
+    });
+  }
+
   renderCards();
   buildPlayer();
+  buildAlong();
   buildSteps();
 })();
