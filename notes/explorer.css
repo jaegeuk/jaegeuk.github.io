@@ -45,3 +45,34 @@
   text-transform: uppercase; color: var(--muted);
 }
 .explorer .x-note { color: var(--muted); font-size: 0.88rem; margin: 10px 0 6px; }
+
+/* Side by side: overview on the left, detail on the right */
+@media (min-width: 1280px) {
+  .explorer {
+    width: min(1400px, calc(100vw - 48px));
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .explorer .x-tabs,
+  .explorer .x-hint { max-width: 592px; margin-left: auto; margin-right: auto; }
+  .explorer .x-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .explorer .x-overview {
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .explorer .x-detail {
+    margin-top: 0;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+  .explorer svg { min-width: 0; }
+}
