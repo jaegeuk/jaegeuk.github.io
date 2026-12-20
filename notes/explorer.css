@@ -87,3 +87,50 @@
   font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer;
 }
 .explorer .x-crumbs button:hover { text-decoration: underline; }
+
+/* ---------- polish ---------- */
+.explorer .x-tabs {
+  display: inline-flex; gap: 2px; padding: 3px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  border-radius: 999px;
+}
+.explorer .x-tabs-wrap { text-align: left; }
+.explorer .x-tabs button {
+  border: 0; padding: 6px 18px; font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.explorer .x-tabs button[aria-selected="true"] {
+  background: var(--bg); color: var(--link);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px color-mix(in srgb, var(--link) 35%, transparent);
+}
+.explorer .x-overview {
+  background-color: var(--bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 13%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+.explorer .x-detail {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--link) 5%, var(--bg)) 0, var(--bg) 120px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+.explorer .x-overview { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05); }
+.explorer svg .x-hit { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.06)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.05)); }
+@media (prefers-color-scheme: dark) {
+  .explorer svg .x-hit { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
+  .explorer .x-detail, .explorer .x-overview { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+}
+.explorer .x-node, .explorer .x-sub {
+  transform-box: fill-box; transform-origin: center;
+  transition: transform 0.15s ease;
+}
+.explorer .x-node:hover, .explorer .x-sub:hover { transform: translateY(-1.5px); }
+.explorer .x-node.active .x-hit { stroke: var(--link); stroke-width: 2.5; stroke-opacity: 1; }
+.explorer .x-flow { stroke-dasharray: 9 5; animation: x-flow 1.6s linear infinite; }
+@keyframes x-flow { to { stroke-dashoffset: -28; } }
+.explorer .x-detail svg { animation: x-in 0.28s ease both; }
+@keyframes x-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .explorer .x-flow { animation: none; stroke-dasharray: none; }
+  .explorer .x-detail svg { animation: none; }
+  .explorer .x-node, .explorer .x-sub { transition: none; }
+  .explorer .x-node:hover, .explorer .x-sub:hover { transform: none; }
+}

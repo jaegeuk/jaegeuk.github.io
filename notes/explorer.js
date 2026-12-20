@@ -38,6 +38,91 @@
         { a: 'lru', b: 'wb', t: 'dirty file', k: 'file' }
       ],
       details: {
+        tlbmiss: {
+          title: 'TLB misses',
+          issue: {
+            symptom: 'Code is slow even though the data is in RAM: the CPU keeps walking page tables',
+            desc: 'Each TLB miss costs a page walk; with large or scattered working sets they add up.',
+            causes: [
+              { n: 'Working set > TLB reach', s: 'more distinct pages than the TLB can hold' },
+              { n: 'Random or scattered access', s: 'every load on another page' },
+              { go: 'shootdown', n: 'Flushes', s: 'context switches, TLB shootdowns' }
+            ],
+            visual: function (y, id) { return tlbVisual(y, id); },
+            fixes: [
+              { go: 'hugepage', t: 'Huge pages (THP)', p: 'reach ×512, shorter page walks, automatic for anonymous memory', c: 'needs free 2 MB blocks (compaction stalls), can bloat memory use' },
+              { t: 'hugetlbfs · 1 GB pages', p: 'guaranteed and the biggest reach; no compaction at run time', c: 'reserved up front, the app must opt in, not reclaimable' },
+              { t: 'Pack hot data together', p: 'fewer distinct pages; the CPU caches benefit too', c: 'needs code and data-structure changes' },
+              { t: 'Blocking · tiling loops', p: 'the working set fits inside the reach', c: 'algorithm changes; not always possible' },
+              { t: 'PCID / ASID (kernel)', p: 'TLB entries survive context switches', c: 'limited tag count; processes still compete for entries' },
+              { go: 'shootdown', t: 'Fewer shootdowns', p: 'reuse memory and batch unmaps: fewer IPIs and lost entries', c: 'memory is held longer (higher RSS)' }
+            ]
+          },
+          note: 'Reach figures are rough numbers for recent x86 cores and vary by CPU. Measure with perf stat -e dTLB-load-misses,iTLB-load-misses.',
+          anchor: '#size'
+        },
+        frag: {
+          title: 'Memory fragmentation',
+          issue: {
+            symptom: 'A large contiguous allocation fails although plenty of memory is free',
+            desc: 'Free memory exists only as scattered 4 KB pages; buddy cannot build an order-4 or order-9 block.',
+            causes: [
+              { n: 'Long uptime, mixed use', s: 'pages allocated and freed in random order' },
+              { n: 'Unmovable pages everywhere', s: 'kernel objects pin a page inside many 2 MB blocks' },
+              { go: 'buddy', n: 'Buddies cannot merge', s: 'high-order free lists stay empty' }
+            ],
+            fixes: [
+              { t: 'Compaction', p: 'moves movable pages to rebuild contiguous blocks', c: 'CPU time and allocation stalls; cannot move pinned pages' },
+              { t: 'kvmalloc / vmalloc fallback', p: 'large buffers succeed from any scattered pages', c: 'slower setup, more TLB pressure, not usable for DMA' },
+              { t: 'CMA region', p: 'big contiguous buffers guaranteed for devices', c: 'region reserved at boot; allocating it may wait for migration' },
+              { t: 'Migratetype grouping · ZONE_MOVABLE', p: 'keeps unmovable pages together so most blocks stay mergeable', c: 'static sizing; ZONE_MOVABLE cannot hold kernel objects' }
+            ]
+          },
+          note: '/proc/buddyinfo shows free blocks per order; empty right-hand columns mean fragmentation.',
+          anchor: '#buddy'
+        },
+        pressure: {
+          title: 'Memory pressure and thrashing',
+          issue: {
+            symptom: 'Latency spikes, disk or swap I/O storms, then OOM kills',
+            desc: 'The working set no longer fits in RAM, so reclaim keeps evicting pages that are needed again soon.',
+            causes: [
+              { n: 'Working set > RAM (or cgroup limit)', s: 'more hot pages than memory' },
+              { go: 'lru-anon', n: 'Reclaim evicts soon-needed pages', s: 'swap-out and drop of hot data' },
+              { n: 'Refault loop', s: 'pages come back, push others out, repeat' }
+            ],
+            fixes: [
+              { t: 'cgroup memory.high / memory.max', p: 'throttles one workload before the whole system suffers', c: 'limits need tuning; too tight causes the very thrashing it tries to avoid' },
+              { go: 'swap', t: 'zram / zswap', p: 'cheap compressed swap keeps more in RAM', c: 'CPU time for compression; compressed pages still use RAM' },
+              { t: 'Tune vm.swappiness', p: 'balances evicting anonymous vs file pages for the workload', c: 'workload-specific; wrong values hurt the other side' },
+              { t: 'PSI-based userspace OOM (systemd-oomd, lmkd)', p: 'acts on pressure early, before the system grinds', c: 'may kill sooner than the kernel would' },
+              { t: 'MGLRU', p: 'better age tracking, fewer wrong evictions', c: 'newer; behavior differs from the classic two lists' },
+              { t: 'Add RAM · shrink the working set', p: 'removes the root cause', c: 'costs money or engineering time' }
+            ]
+          },
+          note: 'Watch /proc/pressure/memory (PSI) and the workingset_refault counters in /proc/vmstat.',
+          anchor: '#big-picture'
+        },
+        mmaplock: {
+          title: 'mmap_lock contention',
+          issue: {
+            symptom: 'A many-threaded process stalls on page faults and mmap calls',
+            desc: 'Every thread of a process shares one address space, protected by one lock.',
+            causes: [
+              { n: 'One mmap_lock per process', s: 'a read-write semaphore on the mm_struct' },
+              { go: 'fault', n: 'Page faults take it for reading', s: 'many threads, many faults' },
+              { n: 'mmap / munmap take it for writing', s: 'one writer blocks every fault' }
+            ],
+            fixes: [
+              { t: 'Per-VMA locks (Linux 6.4)', p: 'most faults lock only the VMA they touch', c: 'complex cases still fall back to mmap_lock' },
+              { t: 'Fewer mmap / munmap calls', p: 'allocators that cache and reuse mappings need fewer write locks', c: 'memory is held longer' },
+              { t: 'Prefault (MAP_POPULATE, madvise)', p: 'faults happen once, up front, not under load', c: 'start-up cost and higher RSS' },
+              { t: 'Split work across processes', p: 'separate address spaces, separate locks', c: 'sharing data needs explicit shared memory' }
+            ]
+          },
+          note: 'perf lock and off-CPU profiles show time spent waiting on mmap_lock.',
+          anchor: '#mmap'
+        },
         proc: {
           title: 'How a process address space is built',
           steps: [
@@ -127,7 +212,8 @@
             { alt: [
               { n: 'Without PCID / ASID', s: 'user TLB entries flushed', k: 'warn' },
               { n: 'With PCID (x86) / ASID (ARM)', s: 'entries tagged per address space and kept', k: 'hw' }
-            ] }
+            ] },
+            { go: 'tlbmiss', n: 'How often does it miss?', s: 'distinct pages touched vs TLB reach, and the access pattern' }
           ],
           note: 'Levels: small L1 instruction and data TLBs, a larger shared L2 TLB, plus caches of upper page-table levels.',
           anchor: '#size'
@@ -413,10 +499,10 @@
       title: 'Locks',
       link: 'notes/lock/',
       nodes: [
-        { key: 'data', row: 0, col: 0, span: 2, n: 'Shared data (critical section)', s: 'breaks if several CPUs change it at once' },
-        { key: 'spin', row: 1, col: 0, n: 'spinlock', s: 'busy-wait · keep it short · never sleep' },
-        { key: 'mutex', row: 1, col: 1, n: 'mutex · rwsem', s: 'sleep while waiting · may be long' },
-        { key: 'irq', row: 2, col: 0, n: '_bh · _irq · _irqsave', s: 'when interrupts on this CPU share the data' },
+        { key: 'data', row: 0, col: 0, span: 2, n: 'Shared data (critical section)', s: 'breaks if several CPUs change it at once', issues: [{ key: 'contention', label: 'contention' }] },
+        { key: 'spin', row: 1, col: 0, n: 'spinlock', s: 'busy-wait · keep it short · never sleep', issues: [{ key: 'latency', label: 'latency' }] },
+        { key: 'mutex', row: 1, col: 1, n: 'mutex · rwsem', s: 'sleep while waiting · may be long', issues: [{ key: 'prioinv', label: 'priority inversion' }] },
+        { key: 'irq', row: 2, col: 0, n: '_bh · _irq · _irqsave', s: 'when interrupts on this CPU share the data', issues: [{ key: 'deadlock', label: 'deadlock' }] },
         { key: 'rcu', row: 2, col: 1, n: 'RCU · seqlock', s: 'when reads vastly outnumber writes' },
         { key: 'qspin', row: 3, col: 0, n: 'qspinlock (MCS queue)', s: 'how waiters line up' },
         { key: 'rt', row: 3, col: 1, n: 'PREEMPT_RT', s: 'the rules change in a real-time kernel' },
@@ -434,6 +520,86 @@
         { a: 'cache', b: 'barrier', t: 'same hardware' }
       ],
       details: {
+        contention: {
+          title: 'Lock contention',
+          issue: {
+            symptom: 'Adding CPUs makes things slower: everyone waits on one lock',
+            desc: 'Time goes to spinning and to moving the lock’s cache line between cores.',
+            causes: [
+              { n: 'Many CPUs, one lock', s: 'a single hot critical section' },
+              { go: 'cache', n: 'Cache line ping-pong', s: 'every acquire moves the line' },
+              { n: 'Waiters burn time', s: 'spinning or sleeping instead of working' }
+            ],
+            fixes: [
+              { t: 'Finer-grained locks', p: 'independent data, independent locks: real parallelism', c: 'more locks to order; deadlock risk grows' },
+              { go: 'rcu', t: 'RCU for read-mostly data', p: 'readers take no lock at all', c: 'writers copy and wait; frees are delayed' },
+              { t: 'Per-CPU data', p: 'no sharing, no lock on the fast path', c: 'combining results costs; CPU hotplug handling' },
+              { t: 'Atomics · lock-free structures', p: 'no lock holder to wait for', c: 'subtle memory ordering; the cache line still bounces' }
+            ]
+          },
+          note: 'perf lock contention and lockstat (CONFIG_LOCK_STAT) show which locks are hot.',
+          anchor: '#cache'
+        },
+        latency: {
+          title: 'Latency from spinlocks',
+          issue: {
+            symptom: 'Occasional multi-millisecond stalls: interrupts or the scheduler cannot run',
+            desc: 'While a spinlock is held, preemption is off; with _irqsave, local interrupts are off too.',
+            causes: [
+              { go: 'irq', n: 'Long irq-off or preempt-off section', s: 'too much work under the lock' },
+              { n: 'Nothing else can run on that CPU', s: 'urgent tasks and interrupts wait' },
+              { n: 'Tail latency', s: 'rare but long stalls' }
+            ],
+            fixes: [
+              { t: 'Shorten the critical section', p: 'move allocation, I/O and heavy work outside the lock', c: 'restructuring code; care with what the lock really protects' },
+              { t: 'Threaded IRQs · workqueues', p: 'heavy work runs in a schedulable thread', c: 'extra context switch, slightly higher average latency' },
+              { go: 'rt', t: 'PREEMPT_RT', p: 'bounded latency: spinlocks become preemptible', c: 'lower throughput; locking rules change' },
+              { go: 'mutex', t: 'Use a mutex for long sections', p: 'waiters sleep and the CPU stays useful', c: 'not usable in interrupt context' }
+            ]
+          },
+          note: 'The irqsoff and preemptoff tracers (ftrace) find the longest sections.',
+          anchor: '#irq'
+        },
+        prioinv: {
+          title: 'Priority inversion',
+          issue: {
+            symptom: 'A high-priority task waits on a low-priority one for a long time',
+            desc: 'A medium-priority task keeps the lock holder from running.',
+            causes: [
+              { n: 'Low-priority task holds a lock', s: '' },
+              { n: 'High-priority task blocks on it', s: '' },
+              { n: 'Medium-priority task preempts the holder', s: 'the lock is not released' }
+            ],
+            fixes: [
+              { t: 'Priority inheritance (rt_mutex)', p: 'the holder temporarily runs at the waiter’s priority', c: 'extra bookkeeping on every contended lock' },
+              { go: 'rt', t: 'PREEMPT_RT', p: 'spinlocks and many locks get priority inheritance', c: 'throughput cost; RT tuning needed' },
+              { t: 'Do not share locks across priorities', p: 'removes the inversion entirely', c: 'design constraint; extra copies or queues' },
+              { t: 'Priority ceiling', p: 'holder runs at a fixed high priority', c: 'must know every user of the lock in advance' }
+            ]
+          },
+          note: 'The classic example is the 1997 Mars Pathfinder resets, fixed by turning on priority inheritance.',
+          anchor: '#mutex'
+        },
+        deadlock: {
+          title: 'Deadlocks',
+          issue: {
+            symptom: 'CPUs or tasks hang forever; soft or hard lockup warnings appear',
+            desc: 'Two or more holders each wait for something the other holds.',
+            causes: [
+              { n: 'ABBA ordering', s: 'CPU 0: A then B · CPU 1: B then A' },
+              { go: 'irq', n: 'Same-CPU interrupt', s: 'handler wants a lock its CPU already holds' },
+              { n: 'Sleeping while atomic', s: 'scheduled away with a spinlock held' }
+            ],
+            fixes: [
+              { t: 'Fixed lock order + lockdep', p: 'lockdep proves the ordering on every path it sees', c: 'debug-kernel overhead; only paths that actually run are checked' },
+              { go: 'irq', t: 'Right lock variant', p: '_irqsave or _bh removes same-CPU recursion', c: 'longer irq-off time' },
+              { t: 'trylock + back off', p: 'breaks the cycle without a global order', c: 'retry logic; risk of livelock' },
+              { t: 'Fewer nested locks', p: 'no nesting, no ordering problem', c: 'coarser locking or restructured data' }
+            ]
+          },
+          note: 'CONFIG_PROVE_LOCKING turns on lockdep; it reports possible deadlocks before they happen.',
+          anchor: '#bugs'
+        },
         data: {
           title: 'Why locks exist',
           steps: [
@@ -582,11 +748,11 @@
       link: 'notes/counter/',
       nodes: [
         { key: 'race', row: 0, col: 0, span: 2, n: 'Counting one number (count++)', s: 'can go wrong with more than one CPU' },
-        { key: 'atomic', row: 1, col: 0, n: 'atomic_t', s: 'one indivisible op · exact · slow with many CPUs' },
+        { key: 'atomic', row: 1, col: 0, n: 'atomic_t', s: 'one indivisible op · exact · slow with many CPUs', issues: [{ key: 'hotcounter', label: 'hot counter' }] },
         { key: 'percpu', row: 1, col: 1, n: 'Per-CPU counters', s: 'one slot per CPU · fast · totals approximate' },
         { key: 'refcount', row: 2, col: 0, n: 'refcount_t', s: 'object lifetime · no resurrection, no overflow' },
-        { key: 'false', row: 2, col: 1, n: 'False sharing', s: 'slowed down by someone else’s counter', k: 'hw' },
-        { key: 'time', row: 3, col: 0, n: 'Time: jiffies · clocks', s: 'the oldest monotonic counter' },
+        { key: 'false', row: 2, col: 1, n: 'False sharing', s: 'slowed down by someone else’s counter', k: 'hw', issues: [{ key: 'sharingfix', label: 'fixes' }] },
+        { key: 'time', row: 3, col: 0, n: 'Time: jiffies · clocks', s: 'the oldest monotonic counter', issues: [{ key: 'wrap', label: 'wraparound' }] },
         { key: 'seq', row: 3, col: 1, n: 'seqcount', s: 'consistent read of several values' }
       ],
       edges: [
@@ -598,6 +764,66 @@
         { a: 'time', b: 'seq', t: 'reading time' }
       ],
       details: {
+        hotcounter: {
+          title: 'Shared counter bottleneck',
+          issue: {
+            symptom: 'A statistics counter shows up at the top of the profile on a many-core machine',
+            desc: 'Every increment from every CPU goes to one cache line.',
+            causes: [
+              { n: 'One atomic_t for everyone', s: 'incremented on every packet, I/O or call' },
+              { go: 'false', n: 'The cache line ping-pongs', s: 'tens to hundreds of cycles per hand-off' },
+              { n: 'Throughput flattens', s: 'more CPUs, no more work done' }
+            ],
+            fixes: [
+              { go: 'percpu', t: 'Per-CPU counters', p: 'increments touch only a local line', c: 'reading means summing every CPU; approximate while it changes' },
+              { t: 'percpu_counter', p: 'fast approximate reads, exact reads on demand', c: 'error up to batch × CPUs; exact read is slow' },
+              { t: 'Batch locally, publish rarely', p: 'one shared update per N events', c: 'readers see stale values' },
+              { t: 'Drop the counter', p: 'nothing is cheaper than not counting', c: 'lose the statistic, or sample instead' }
+            ]
+          },
+          note: 'perf c2c shows contended cache lines and which code touches them.',
+          anchor: '#percpu'
+        },
+        sharingfix: {
+          title: 'False sharing',
+          issue: {
+            symptom: 'Two threads updating unrelated variables slow each other down',
+            desc: 'The variables happen to sit in the same 64-byte cache line.',
+            causes: [
+              { n: 'a and b share a cache line', s: 'neighbours in a struct or array' },
+              { n: 'Different CPUs write them', s: '' },
+              { go: 'cache', n: 'Line moves on every write', s: 'correct code, slow code' }
+            ],
+            fixes: [
+              { t: 'Align or pad (____cacheline_aligned_in_smp)', p: 'simple; each hot field gets its own line', c: 'wastes memory; padding can grow hot structs' },
+              { go: 'percpu', t: 'Per-CPU data', p: 'each CPU’s copy is elsewhere by design', c: 'needs combining logic' },
+              { t: 'Regroup struct fields', p: 'read-mostly together, write-hot apart: no extra memory', c: 'requires knowing access patterns; easy to regress' },
+              { t: 'Measure with perf c2c', p: 'finds the exact line and fields', c: 'only finds what the benchmark exercises' }
+            ]
+          },
+          note: 'pahole shows where struct fields fall on cache lines.',
+          anchor: '#false'
+        },
+        wrap: {
+          title: 'Wraparound and overflow',
+          issue: {
+            symptom: 'Timeouts fire early or never; an object is freed while still in use',
+            desc: 'Fixed-width counters eventually run out of bits.',
+            causes: [
+              { n: 'Fixed-width counter', s: '32-bit jiffies wraps in about 49.7 days at HZ=1000' },
+              { n: 'Naive comparison', s: 'if (jiffies > timeout) flips after a wrap' },
+              { go: 'refcount', n: 'Reference count overflow', s: 'wraps to 0 → use-after-free' }
+            ],
+            fixes: [
+              { go: 'time', t: 'time_after() / time_before()', p: 'signed difference stays correct across a wrap', c: 'only valid for gaps under half the range' },
+              { t: '64-bit counters (jiffies_64, atomic64_t)', p: 'wrap is centuries away', c: 'slower or locked on some 32-bit CPUs' },
+              { go: 'refcount', t: 'refcount_t', p: 'saturates instead of wrapping; refuses 0 → 1', c: 'a saturated object leaks' },
+              { t: 'Start near the wrap (INITIAL_JIFFIES)', p: 'bugs show up minutes after boot, not weeks later', c: 'only a test aid, not a fix' }
+            ]
+          },
+          note: 'The kernel starts jiffies about five minutes before it wraps, on purpose.',
+          anchor: '#time'
+        },
         race: {
           title: 'How count++ goes wrong',
           steps: [
@@ -781,9 +1007,12 @@
   function boxSvg(x, y, w, h, item, lay, extra) {
     var col = COLORS[item.k || 'none'];
     var tinted = item.k && item.k !== 'none';
-    var out = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" ' +
-      'fill="' + (tinted ? col : 'var(--x-card)') + '" fill-opacity="' + (tinted ? 0.13 : 1) + '" ' +
-      'stroke="' + col + '" stroke-width="' + (tinted ? 1.75 : 1.25) + '"' + (extra || '') + '/>';
+    var out = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="var(--x-card)" ' +
+      'stroke="' + col + '" stroke-opacity="' + (tinted ? 0.95 : 0.7) + '" stroke-width="' + (tinted ? 1.6 : 1.2) + '"' + (extra || '') + '/>';
+    if (tinted) {
+      out += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="' + col + '" fill-opacity="0.11" pointer-events="none"/>';
+      out += '<rect x="' + (x + 5) + '" y="' + (y + 8) + '" width="3.5" height="' + Math.max(h - 16, 8) + '" rx="1.75" fill="' + col + '" pointer-events="none"/>';
+    }
     var cx = x + w / 2, ty = y + 14 + 13;
     lay.nameL.forEach(function (ln) {
       out += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" font-size="13" font-weight="600" fill="var(--x-fg)">' + esc(ln) + '</text>';
@@ -805,7 +1034,7 @@
   }
   function arrow(id, x1, y1, x2, y2, k, dashed) {
     var col = COLORS[k || 'none'];
-    return '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" fill="none" stroke="' + col + '" stroke-width="' + (k && k !== 'none' ? 1.75 : 1.25) + '"' +
+    return '<path' + (k === 'anon' || k === 'file' ? ' class="x-flow"' : '') + ' d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" fill="none" stroke="' + col + '" stroke-width="' + (k && k !== 'none' ? 1.75 : 1.25) + '"' +
       (dashed ? ' stroke-dasharray="4 4"' : '') + ' marker-end="url(#' + id + '-' + (k || 'none') + ')"/>';
   }
 
@@ -820,8 +1049,11 @@
     }
     function rect(x, y, w, h, k, extra) {
       var col = COLORS[k || 'none'], tinted = k && k !== 'none';
-      return '<rect class="x-hit" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + (tinted ? col : 'var(--x-card)') +
-        '" fill-opacity="' + (tinted ? 0.16 : 1) + '" stroke="' + col + '" stroke-width="' + (tinted ? 1.6 : 1.25) + '"' + (extra || '') + '/>';
+      var r = '<rect class="x-hit" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="var(--x-card)" stroke="' + col +
+        '" stroke-opacity="' + (tinted ? 0.95 : 0.7) + '" stroke-width="' + (tinted ? 1.6 : 1.25) + '"' + (extra || '') + '/>';
+      if (tinted) r += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + col + '" fill-opacity="0.13" pointer-events="none"/>';
+      if (tinted && h >= 34) r += '<rect x="' + (x + 5) + '" y="' + (y + 7) + '" width="3.5" height="' + (h - 14) + '" rx="1.75" fill="' + col + '" pointer-events="none"/>';
+      return r;
     }
     function txt(x, y, s, o) {
       o = o || {};
@@ -838,7 +1070,12 @@
       regions.forEach(function (r) {
         if (r.empty) {
           o += '<rect x="' + bx + '" y="' + r.y + '" width="' + bw + '" height="' + r.h + '" fill="none" stroke="var(--x-muted)" stroke-dasharray="3 4"/>';
-          o += txt(bx + bw / 2, r.y + r.h / 2 + 4, r.label, { fs: 11, c: 'var(--x-muted-text)' });
+          if (r.pill) {
+            o += txt(bx + 10, r.y + r.h / 2 + 4, r.label, { a: 'start', fs: 11, c: 'var(--x-muted-text)' });
+            o += issuePill(r.pill[0], r.pill[1], bx + bw - 8, r.y + (r.h - 22) / 2, 'end');
+          } else {
+            o += txt(bx + bw / 2, r.y + r.h / 2 + 4, r.label, { fs: 11, c: 'var(--x-muted-text)' });
+          }
           return;
         }
         o += g(r.key, rect(bx, r.y, bw, r.h, r.k) + txt(bx + bw / 2, r.y + r.h / 2 + 4.5, r.label, { fs: 12 }), r.label);
@@ -851,7 +1088,7 @@
         { key: 'r-stack', y: 52, h: 28, k: 'anon', label: 'stack ↓ · local variables', addr: p.stack },
         { key: 'r-lib', y: 92, h: 28, k: 'file', label: 'libc.so · code shared', addr: p.lib },
         p.map,
-        { empty: true, y: 156, h: 40, label: 'unused · no page tables' },
+        { empty: true, y: 156, h: 40, label: 'unused', pill: p.pill },
         { key: 'r-heap', y: 200, h: 26, k: 'anon', label: 'heap ↑ (brk) · malloc', addr: p.heap },
         { key: 'r-bss', y: 230, h: 24, k: 'anon', label: '.bss · static int b;' },
         { key: 'r-data', y: 258, h: 24, k: 'file', label: '.data · static int a = 5;' },
@@ -860,15 +1097,16 @@
       ];
     }
     out += process(20, 'Process A', regionsFor({ stack: '0x7ffd…', lib: '0x7f3a…', heap: '0x5556…', text: '0x5555…',
-      map: { key: 'r-anonmap', y: 124, h: 28, k: 'anon', label: 'anon mmap · big malloc', addr: '0x7f2c…' } }));
+      map: { key: 'r-anonmap', y: 124, h: 28, k: 'anon', label: 'anon mmap · big malloc', addr: '0x7f2c…' }, pill: ['mmaplock', 'mmap_lock contention'] }));
     out += process(380, 'Process B', regionsFor({ stack: '0x7ffc…', lib: '0x7f91…', heap: '0x55d2…', text: '0x55d1…',
       map: { key: 'r-filemap', y: 124, h: 28, k: 'file', label: 'data.db · MAP_SHARED', addr: '0x7f80…' } }));
 
     // address space -> CPU (MMU + TLB) -> page tables
     out += arrow(id, 225, 338, 225, 352) + arrow(id, 590, 338, 590, 352);
     out += g('tlb', rect(20, 352, 680, 56, 'hw') +
-      txt(36, 375, 'CPU core: MMU + TLB (hardware cache, per core)', { a: 'start', b: true, fs: 13 }) +
-      txt(36, 394, 'hit → physical page at once · miss → walk the table in CR3', { a: 'start', fs: 11, c: 'var(--x-muted-text)' }), 'MMU and TLB');
+      txt(36, 375, 'CPU core: MMU + TLB', { a: 'start', b: true, fs: 13 }) +
+      txt(36, 394, 'hit → physical page · miss → page walk via CR3', { a: 'start', fs: 11, c: 'var(--x-muted-text)' }), 'MMU and TLB');
+    out += issuePill('tlbmiss', 'TLB misses', 196, 360, 'start');
     out += box('hugepage', 418, 360, 128, 40, 'hw', 'huge pages', '');
     out += box('shootdown', 558, 360, 130, 40, 'warn', 'TLB shootdown', '');
     out += arrow(id, 225, 408, 225, 296 + D) + arrow(id, 590, 408, 590, 296 + D);
@@ -881,7 +1119,7 @@
     out += arrow(id, 430, 348 + D, 250, 384 + D, 'anon') + arrow(id, 620, 348 + D, 620, 384 + D, 'file');
     out += box('anon', 20, 384 + D, 270, 60, 'anon', 'Anonymous pages', 'stack · heap · bss · COW copies');
     out += box('buddy', 306, 392 + D, 108, 44, 'none', 'buddy', '');
-    out += txt(360, 456 + D, 'fresh pages', { fs: 10.5, c: 'var(--x-muted-text)' });
+    out += issuePill('frag', 'fragmentation', 360 - (textW('⚠ fragmentation', 11) + 22) / 2, 446 + D, 'start');
     out += arrow(id, 306, 414 + D, 292, 414 + D) + arrow(id, 414, 414 + D, 428, 414 + D);
     out += box('pc', 430, 384 + D, 270, 60, 'file', 'Page cache', 'code · libc (A + B share) · data.db');
 
@@ -903,9 +1141,181 @@
       return o;
     }
     out += txt(20, 474 + D, 'LRU', { a: 'start', fs: 11, b: true, c: 'var(--x-muted-text)' });
+    out += issuePill('pressure', 'memory pressure', 360 - (textW('⚠ memory pressure', 11) + 22) / 2, 478 + D, 'start');
     out += loop(20, 'anon', 'lru-anon', 'inactive_anon', 'active_anon', 'swap', 'swap', 'zswap · zram · disk', 'refault');
     out += loop(380, 'file', 'lru-file', 'inactive_file', 'active_file', 'wb', 'drop / writeback', 'clean: drop · dirty: write first', 'refault');
     return out + '</svg>';
+  }
+
+
+  /* ---------------- issue pages: issue → why → fixes (pros / cons) ---------------- */
+
+  function T(x, y, s, o) {
+    o = o || {};
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'start') + '" font-size="' + (o.fs || 12) + '"' +
+      (o.b ? ' font-weight="600"' : '') + ' fill="' + (o.c || 'var(--x-fg)') + '">' + esc(s) + '</text>';
+  }
+  function sectionHead(y, label) {
+    return '<line x1="' + M + '" x2="' + (W - M) + '" y1="' + (y - 16) + '" y2="' + (y - 16) + '" stroke="var(--x-muted)" stroke-opacity="0.35"/>' +
+      T(M, y, label, { b: true, fs: 12.5, c: 'var(--x-muted-text)' });
+  }
+  function prosCons(cards, y) {
+    var G = COLORS.hw, R = COLORS.warn, o = '';
+    var cw = (W - 2 * M - 16) / 2;
+    for (var r = 0; r < cards.length; r += 2) {
+      var pair = cards.slice(r, r + 2);
+      var lays = pair.map(function (c) {
+        return { t: wrap(c.t, 13, cw - 50), p: wrap(c.p, 11.5, cw - 52), c: wrap(c.c, 11.5, cw - 52) };
+      });
+      var ch = Math.max.apply(null, lays.map(function (l) { return 28 + l.t.length * 17 + (l.p.length + l.c.length) * 16 + 18; }));
+      pair.forEach(function (c, k) {
+        var x = M + k * (cw + 16), l = lays[k], inner = '';
+        inner += '<rect class="x-hit" x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="10" fill="var(--x-card)" stroke="var(--x-muted)" stroke-width="1.25"/>';
+        var ty = y + 24;
+        l.t.forEach(function (ln) { inner += T(x + 14, ty, ln, { b: true, fs: 13 }); ty += 17; });
+        var ly = ty + 6;
+        inner += '<circle cx="' + (x + 22) + '" cy="' + (ly - 4) + '" r="8" fill="' + G + '" fill-opacity="0.2"/>' + T(x + 22, ly, '+', { a: 'middle', b: true, fs: 13, c: G });
+        l.p.forEach(function (ln) { inner += T(x + 38, ly, ln, { fs: 11.5 }); ly += 16; });
+        ly += 2;
+        inner += '<circle cx="' + (x + 22) + '" cy="' + (ly - 4) + '" r="8" fill="' + R + '" fill-opacity="0.2"/>' + T(x + 22, ly, '−', { a: 'middle', b: true, fs: 13, c: R });
+        l.c.forEach(function (ln) { inner += T(x + 38, ly, ln, { fs: 11.5, c: 'var(--x-muted-text)' }); ly += 16; });
+        if (c.go) {
+          inner += T(x + cw - 14, y + 26, '›', { a: 'middle', b: true, fs: 17, c: 'var(--link)' });
+          o += '<g class="x-sub" data-go="' + c.go + '" tabindex="0" role="button" aria-label="' + esc(c.t) + ': open deeper diagram">' + inner + '</g>';
+        } else {
+          o += inner;
+        }
+      });
+      y += ch + 14;
+    }
+    return { o: o, y: y };
+  }
+  function renderIssue(d, id) {
+    var is = d.issue, R = COLORS.warn, o = markers(id), y = 8;
+    // issue card
+    var sym = wrap(is.symptom, 14.5, W - 2 * M - 40), desc = wrap(is.desc || '', 12, W - 2 * M - 40);
+    var h = 34 + sym.length * 19 + desc.length * 16 + 10;
+    o += '<rect x="' + M + '" y="' + y + '" width="' + (W - 2 * M) + '" height="' + h + '" rx="12" fill="' + R + '" fill-opacity="0.1" stroke="' + R + '" stroke-width="1.75"/>';
+    o += T(M + 18, y + 22, '⚠ ISSUE', { b: true, fs: 11, c: R });
+    var ty = y + 42;
+    sym.forEach(function (ln) { o += T(M + 18, ty, ln, { b: true, fs: 14.5 }); ty += 19; });
+    desc.forEach(function (ln) { o += T(M + 18, ty, ln, { fs: 12, c: 'var(--x-muted-text)' }); ty += 16; });
+    y += h + 34;
+    // why: cause chain left to right
+    o += sectionHead(y, 'Why it happens');
+    y += 14;
+    var n = is.causes.length, gap = 30, cw = (W - 2 * M - gap * (n - 1)) / n;
+    var lays = is.causes.map(function (c) { return boxLayout(c, cw); });
+    var ch = Math.max.apply(null, lays.map(function (l) { return l.h; }));
+    is.causes.forEach(function (c, i) {
+      var x = M + i * (cw + gap);
+      var it = { n: c.n, s: c.s, k: c.k || (i === n - 1 ? 'warn' : 'none'), go: c.go };
+      var box = boxSvg(x, y, cw, ch, it, lays[i], c.go ? ' class="x-hit"' : '');
+      if (c.go) {
+        o += '<g class="x-sub" data-go="' + c.go + '" tabindex="0" role="button" aria-label="' + esc(c.n) + ': open deeper diagram">' + box +
+          T(x + cw - 10, y + 18, '›', { a: 'middle', b: true, fs: 15, c: 'var(--link)' }) + '</g>';
+      } else {
+        o += box;
+      }
+      if (i < n - 1) o += arrow(id, x + cw + 2, y + ch / 2, x + cw + gap - 2, y + ch / 2, 'warn');
+    });
+    y += ch + 34;
+    // optional visual
+    if (is.visual) { var v = is.visual(y, id); o += v.o; y = v.y + 18; }
+    // fixes
+    o += sectionHead(y, 'Fixes · pros and cons');
+    y += 14;
+    var pc = prosCons(is.fixes, y);
+    o += pc.o; y = pc.y;
+    return '<svg viewBox="0 0 ' + W + ' ' + (y + 2) + '" role="img" aria-label="' + esc(d.title) + '">' + o + '</svg>';
+  }
+
+  /* TLB miss visual: reach chart + access patterns */
+  function tlbVisual(y, id) {
+    var G = COLORS.hw, R = COLORS.warn, B = COLORS.anon, o = '';
+    o += sectionHead(y, 'TLB reach = entries × page size');
+    var X0 = 210, X1 = 690, L0 = 16, L1 = 36;
+    function px(v) { return X0 + (v - L0) / (L1 - L0) * (X1 - X0); }
+    var top = y + 14;
+    y = top;
+    [{ name: 'L1 data TLB · 4 KB pages', v: 18, lab: '≈ 256 KB' },
+     { name: 'L2 TLB · 4 KB pages', v: 23, lab: '≈ 8 MB' },
+     { name: 'L2 TLB · 2 MB pages', v: 32, lab: '≈ 4 GB' }].forEach(function (b) {
+      o += T(X0 - 10, y + 13, b.name, { a: 'end', fs: 11.5 });
+      o += '<rect x="' + X0 + '" y="' + y + '" width="' + (px(b.v) - X0) + '" height="18" rx="4" fill="' + G + '" fill-opacity="0.22" stroke="' + G + '" stroke-width="1.25"/>';
+      o += T(px(b.v) + 6, y + 13, b.lab, { fs: 11, b: true, c: G });
+      y += 26;
+    });
+    var axisY = y + 6;
+    o += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + axisY + '" y2="' + axisY + '" stroke="var(--x-muted)"/>';
+    [[16, '64 KB'], [20, '1 MB'], [24, '16 MB'], [28, '256 MB'], [32, '4 GB'], [36, '64 GB']].forEach(function (tk) {
+      o += '<line x1="' + px(tk[0]) + '" x2="' + px(tk[0]) + '" y1="' + axisY + '" y2="' + (axisY + 5) + '" stroke="var(--x-muted)"/>';
+      o += T(px(tk[0]), axisY + 18, tk[1], { a: 'middle', fs: 10.5, c: 'var(--x-muted-text)' });
+    });
+    var marks = [
+      { v: 16.6, n: '1', lab: '100 KB hot loop buffer', sub: 'fits everywhere: hits', c: G },
+      { v: 30, n: '2', lab: '1 GB random-access table', sub: 'misses with 4 KB pages, fits with 2 MB', c: B },
+      { v: 35.5, n: '3', lab: '48 GB in-memory database', sub: 'misses even with 2 MB pages', c: R }
+    ];
+    marks.forEach(function (m) {
+      var x = px(m.v);
+      o += '<line x1="' + x + '" x2="' + x + '" y1="' + (top - 4) + '" y2="' + axisY + '" stroke="' + m.c + '" stroke-width="1.5" stroke-dasharray="4 3"/>';
+      o += '<circle cx="' + x + '" cy="' + (top - 12) + '" r="8" fill="' + m.c + '"/>' + T(x, top - 8, m.n, { a: 'middle', b: true, fs: 10.5, c: 'var(--x-card)' });
+    });
+    y = axisY + 36;
+    marks.forEach(function (m, i) {
+      var x = M + i * ((W - 2 * M) / 3);
+      o += '<circle cx="' + (x + 8) + '" cy="' + (y - 4) + '" r="8" fill="' + m.c + '"/>' + T(x + 8, y, m.n, { a: 'middle', b: true, fs: 10.5, c: 'var(--x-card)' });
+      o += T(x + 22, y, m.lab, { fs: 11.5, b: true, c: m.c });
+      o += T(x + 22, y + 15, m.sub, { fs: 10.5, c: 'var(--x-muted-text)' });
+    });
+    y += 50;
+    o += sectionHead(y, 'Same range, different patterns');
+    y += 6;
+    var pw = (W - 2 * M - 20) / 3;
+    [{ t: 'Sequential scan', good: true, l1: '1 miss per page, then 511 hits', l2: '(8-byte loads on 4 KB pages)' },
+     { t: 'Random access', good: false, l1: 'almost every load lands on', l2: 'another page: miss after miss' },
+     { t: 'Scattered small objects', good: false, l1: '8 pages touched for 8 tiny', l2: 'objects: reach used up fast' }].forEach(function (p, i) {
+      var x = M + i * (pw + 10), yy = y + 10, col = p.good ? G : R;
+      o += '<rect x="' + x + '" y="' + yy + '" width="' + pw + '" height="164" rx="10" fill="var(--x-card)" stroke="' + col + '" stroke-width="1.5"/>';
+      o += T(x + 14, yy + 24, p.t, { b: true, fs: 13 });
+      var sx = x + 12, sy = yy + 38, sz = 22, sg = (pw - 24 - 8 * sz) / 7;
+      for (var k = 0; k < 8; k++) {
+        var bx = sx + k * (sz + sg);
+        o += '<rect x="' + bx + '" y="' + sy + '" width="' + sz + '" height="' + sz + '" rx="3" fill="none" stroke="var(--x-muted)"/>';
+        if (i === 0) {
+          o += '<circle cx="' + (bx + 5) + '" cy="' + (sy + 11) + '" r="2.6" fill="' + R + '"/><circle cx="' + (bx + 11) + '" cy="' + (sy + 11) + '" r="2.2" fill="' + G + '"/><circle cx="' + (bx + 17) + '" cy="' + (sy + 11) + '" r="2.2" fill="' + G + '"/>';
+        } else if (i === 1) {
+          if (k % 2 === 0) o += '<circle cx="' + (bx + 11) + '" cy="' + (sy + 11) + '" r="2.8" fill="' + R + '"/>';
+        } else {
+          o += '<rect x="' + (bx + 3 + (k % 3) * 4) + '" y="' + (sy + 8) + '" width="6" height="6" rx="1" fill="' + B + '"/>';
+        }
+      }
+      if (i === 0) {
+        o += '<path d="M' + sx + ' ' + (sy + 32) + 'H' + (x + pw - 12) + '" stroke="' + G + '" stroke-width="1.5" fill="none" marker-end="url(#' + id + '-hw)"/>';
+      } else if (i === 1) {
+        [[6, 2], [2, 7], [7, 0], [0, 4]].forEach(function (h) {
+          var a = sx + h[0] * (sz + sg) + 11, b2 = sx + h[1] * (sz + sg) + 11;
+          o += '<path d="M' + a + ' ' + (sy + sz + 2) + 'Q' + ((a + b2) / 2) + ' ' + (sy + sz + 22) + ' ' + b2 + ' ' + (sy + sz + 4) + '" stroke="' + R + '" stroke-width="1.1" fill="none" marker-end="url(#' + id + '-warn)"/>';
+        });
+      } else {
+        o += T(sx, sy + 38, 'each square = one 4 KB page', { fs: 10, c: 'var(--x-muted-text)' });
+      }
+      o += T(x + 14, yy + 104, p.l1, { fs: 11.5 });
+      o += T(x + 14, yy + 120, p.l2, { fs: 11.5, c: 'var(--x-muted-text)' });
+      var badge = p.good ? '✓ TLB-friendly' : '✗ TLB-hostile';
+      o += '<rect x="' + (x + 14) + '" y="' + (yy + 132) + '" width="' + (textW(badge, 11.5) + 20) + '" height="22" rx="11" fill="' + col + '" fill-opacity="0.18" stroke="' + col + '"/>';
+      o += T(x + 24, yy + 147, badge, { fs: 11.5, b: true, c: col });
+    });
+    return { o: o, y: y + 180 };
+  }
+
+  function issuePill(key, label, x, y, anchor) {
+    var txt = '⚠ ' + label, w = textW(txt, 11) + 22, x0 = anchor === 'end' ? x - w : x;
+    return '<g class="x-node x-issue" data-key="' + key + '" tabindex="0" role="button" aria-pressed="false" aria-label="Issue: ' + esc(label) + '">' +
+      '<rect class="x-hit" x="' + x0 + '" y="' + y + '" width="' + w + '" height="22" rx="11" fill="var(--x-card)" stroke="' + COLORS.warn + '" stroke-width="1.5"/>' +
+      '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="22" rx="11" fill="' + COLORS.warn + '" fill-opacity="0.12"/>' +
+      '<text x="' + (x0 + 11) + '" y="' + (y + 15) + '" font-size="11" font-weight="600" fill="' + COLORS.warn + '">' + esc(txt) + '</text></g>';
   }
 
   /* ---------------- overview ---------------- */
@@ -967,6 +1377,13 @@
       svg += '<g class="x-node" data-key="' + nd.key + '" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(nd.n) + ': show details">' +
         boxSvg(nd._x, nd._y, nd._w, nd._h, nd, nd._lay, ' class="x-hit"') + '</g>';
     });
+    t.nodes.forEach(function (nd) {
+      var rx = nd._x + nd._w - 8;
+      (nd.issues || []).slice().reverse().forEach(function (is) {
+        svg += issuePill(is.key, is.label, rx, nd._y - 11, 'end');
+        rx -= textW('⚠ ' + is.label, 11) + 30;
+      });
+    });
     return svg + '</svg>';
   }
 
@@ -974,16 +1391,18 @@
 
   function renderDetail(topicKey, key) {
     var d = TOPICS[topicKey].details[key];
+    if (d.custom) return d.custom();
+    if (d.issue) return renderIssue(d, 'xd-' + topicKey + '-' + key);
     var id = 'xd-' + topicKey + '-' + key;
-    var full = W - 2 * M, GAPX = 14, ROWGAP = 26;
-    var y = 10, rowsOut = [];
+    var full = W - 2 * M - 8, GAPX = 14, ROWGAP = 26;
+    var y = 12, rowsOut = [];
     d.steps.forEach(function (st) {
       var items = st.alt ? st.alt : [st];
       var n = items.length, w = (full - GAPX * (n - 1)) / n;
       var lays = items.map(function (it) { return boxLayout(it, it.go ? w - 22 : w); });
       var h = Math.max.apply(null, lays.map(function (l) { return l.h; }));
       var boxes = items.map(function (it, i) {
-        return { it: it, lay: lays[i], x: M + i * (w + GAPX), y: y, w: w, h: h };
+        return { it: it, lay: lays[i], x: M + 8 + i * (w + GAPX), y: y, w: w, h: h };
       });
       rowsOut.push(boxes);
       y += h + ROWGAP;
@@ -1007,14 +1426,18 @@
         svg += arrow(id, x1, a.y + a.h, x2, b.y - 1, k);
       });
     }
-    rowsOut.forEach(function (boxes) {
-      boxes.forEach(function (b) {
+    rowsOut.forEach(function (boxes, ri) {
+      boxes.forEach(function (b, bi) {
         if (b.it.go) {
           svg += '<g class="x-sub" data-go="' + b.it.go + '" tabindex="0" role="button" aria-label="' + esc(b.it.n) + ': open deeper diagram">' +
             boxSvg(b.x, b.y, b.w, b.h, b.it, b.lay, ' class="x-hit"') +
             '<text x="' + (b.x + b.w - 12) + '" y="' + (b.y + b.h / 2 + 6) + '" text-anchor="middle" font-size="17" font-weight="600" fill="var(--link)">›</text></g>';
         } else {
           svg += boxSvg(b.x, b.y, b.w, b.h, b.it, b.lay);
+        }
+        if (bi === 0 && rowsOut.length > 1) {
+          svg += '<circle cx="' + (b.x + 2) + '" cy="' + (b.y + 2) + '" r="9.5" fill="var(--x-card)" stroke="var(--x-muted)" stroke-width="1"/>' +
+            '<text x="' + (b.x + 2) + '" y="' + (b.y + 6) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--x-muted-text)">' + (ri + 1) + '</text>';
         }
       });
     });
