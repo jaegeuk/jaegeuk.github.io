@@ -60,7 +60,7 @@
           <a class="card" href="#tv">
             <span class="card-kicker"><span class="l-en">Living room</span><span class="l-ko" lang="ko">거실 도구</span></span>
             <strong><span class="l-en">TV Cast</span><span class="l-ko" lang="ko">TV 연결</span></strong>
-            <span class="desc"><span class="l-en">Watch videos from a phone or PC on an LG Smart TV browser using a QR code and 4-digit room code.</span><span class="l-ko" lang="ko">QR 코드와 4자리 방 코드로 휴대폰·PC 동영상을 LG 스마트 TV 브라우저에서 함께 봅니다.</span></span>
+            <span class="desc"><span class="l-en">Play video files from a phone or PC on an LG Smart TV browser using a QR code and 4-digit room code.</span><span class="l-ko" lang="ko">QR 코드와 4자리 방 코드로 휴대폰·PC 동영상 파일을 LG 스마트 TV 브라우저에서 재생합니다.</span></span>
           </a>
           <a class="card" href="#links">
             <span class="card-kicker"><span class="l-en">Reference</span><span class="l-ko" lang="ko">참고</span></span>
@@ -268,7 +268,7 @@
 
       <section id="tv" class="panel">
         <h2><span class="l-en">TV Cast</span><span class="l-ko" lang="ko">TV 연결</span></h2>
-        <p class="lead"><span class="l-en">Watch videos from your phone or PC on an LG Smart TV (webOS browser) at the same time. No app install or dedicated backend: pair over WebRTC with a QR code or a 4-digit room code.</span><span class="l-ko" lang="ko">휴대폰이나 PC에서 재생하는 동영상을 LG 스마트 TV(webOS 브라우저)에서 동시에 봅니다. 앱 설치나 별도 서버 없이 QR 코드나 4자리 방 코드로 WebRTC 연결합니다.</span></p>
+        <p class="lead"><span class="l-en">Play video files saved on your phone or PC on an LG Smart TV (webOS browser). No app install or dedicated backend: pair over WebRTC with a QR code or a 4-digit room code.</span><span class="l-ko" lang="ko">휴대폰이나 PC에 저장된 동영상 파일을 LG 스마트 TV(webOS 브라우저)에서 재생합니다. 앱 설치나 별도 서버 없이 QR 코드나 4자리 방 코드로 WebRTC 연결합니다.</span></p>
 
         <div class="cards cards-notes h-hero">
           <a class="card card-hero" href="/tv/">
@@ -284,7 +284,7 @@
           <a class="card" href="/tv/?mode=phone">
             <span class="card-kicker"><span class="l-en">Sender</span><span class="l-ko" lang="ko">송신</span> &middot; <span style="text-transform:none;letter-spacing:0.01em">/tv/?mode=phone</span></span>
             <strong><span class="l-en">Phone / PC mode</span><span class="l-ko" lang="ko">휴대폰 · PC 모드</span></strong>
-            <span class="desc"><span class="l-en">Enter the 4-digit code shown on the TV to mirror video files, share a Chrome tab, sync URLs, or send links.</span><span class="l-ko" lang="ko">TV에 뜬 4자리 코드를 입력해 동영상 파일, 크롬 탭, 영상 URL, 웹 링크를 보냅니다.</span></span>
+            <span class="desc"><span class="l-en">Enter the 4-digit code shown on the TV to mirror a video file or send an original MP4, and control it as a remote.</span><span class="l-ko" lang="ko">TV에 뜬 4자리 코드를 입력해 동영상 파일을 미러링하거나 원본 MP4를 보내고 리모컨으로 제어합니다.</span></span>
           </a>
         </div>
 
@@ -298,12 +298,11 @@
             </ul>
           </div>
           <div class="h-box">
-            <h3><span class="l-en">Four ways to cast</span><span class="l-ko" lang="ko">지원하는 4가지 모드</span></h3>
+            <h3><span class="l-en">Playback options</span><span class="l-ko" lang="ko">재생 방식</span></h3>
             <ul>
-              <li><span class="l-en"><strong>Video file</strong> &mdash; live H.264 mirror, TV-only audio, or MP4 transfer (&le;250 MB)</span><span class="l-ko" lang="ko"><strong>동영상 파일</strong> &mdash; 실시간 H.264 미러링, 폰 소리 끄기, 250MB 이하 MP4 원본 전송</span></li>
-              <li><span class="l-en"><strong>Screen / tab</strong> &mdash; mirror a PC Chrome tab with tab audio</span><span class="l-ko" lang="ko"><strong>화면·탭 미러링</strong> &mdash; PC Chrome 탭과 탭 오디오를 그대로 전송</span></li>
-              <li><span class="l-en"><strong>YouTube / URL</strong> &mdash; synced play, pause, seek, and speed</span><span class="l-ko" lang="ko"><strong>유튜브 / 영상 URL</strong> &mdash; 재생·일시정지·탐색·배속 실시간 동기화</span></li>
-              <li><span class="l-en"><strong>Web link</strong> &mdash; push an episode URL to open with one remote click</span><span class="l-ko" lang="ko"><strong>웹 링크 보내기</strong> &mdash; 에피소드 URL을 보내 리모컨 확인 한 번으로 열기</span></li>
+              <li><span class="l-en"><strong>Live mirror</strong> &mdash; instant H.264 stream (1080p/720p/480p) with iOS Safari Canvas fallback</span><span class="l-ko" lang="ko"><strong>실시간 미러링</strong> &mdash; H.264 우선 즉시 전송(1080p/720p/480p), iOS Safari Canvas 폴백</span></li>
+              <li><span class="l-en"><strong>Original MP4</strong> &mdash; send files up to 250 MB directly with no re-encoding</span><span class="l-ko" lang="ko"><strong>원본 MP4 전송</strong> &mdash; 250MB 이하 MP4를 재인코딩 없이 직접 전송</span></li>
+              <li><span class="l-en"><strong>Phone as remote</strong> &mdash; video stays off on the phone while casting; TV-only audio by default</span><span class="l-ko" lang="ko"><strong>폰 리모컨</strong> &mdash; 캐스팅 중 폰 화면·소리는 끄고 재생·탐색만 제어</span></li>
             </ul>
           </div>
         </div>

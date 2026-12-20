@@ -35,22 +35,16 @@
     '480':  { w: 854,  h: 480,  bitrate: 1500000, fps: 30 }
   };
 
-  var ALLOWED_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
   var OSD_HIDE_MS = 4000;
   var STATS_INTERVAL_MS = 1500;
-  var MAX_RECENT_LINKS = 10;
-  var MAX_URL_LEN = 2048;
 
   /* TODO(security): 4-digit room codes on the public PeerJS broker favor quick
-   * home-LAN pairing over strong authentication. The TV never auto-navigates to
-   * received web links; the user must press OK on the remote to open them.
+   * home-LAN pairing over strong authentication.
    */
   var STORAGE_KEYS = {
     lang: 'lang',
     tvRoom: 'tvcast_room',
-    lastRoom: 'tvcast_last_room',
-    phoneLinks: 'tvcast_recent_links',
-    tvLinks: 'tvcast_tv_links'
+    lastRoom: 'tvcast_last_room'
   };
 
   /* ==================== I18N ==================== */
@@ -101,47 +95,25 @@
       remotePaused: 'Paused on TV',
       remoteMirrorSub: 'Hidden on phone · keep this tab open',
       remoteTvOnlySub: 'Playing on TV only · phone playback is off',
-      tvMediaErrHint: 'The TV could not play this video. Check the message on the TV screen.',
       transferCancelled: 'File transfer cancelled.',
       transferFailed: 'File transfer failed. Please try again.',
       transferProgress: '{pct}% · {done} / {total} · {speed}/s',
-      screenNoAudio: 'No audio track was captured. To share sound, stop and pick a Chrome Tab with "Also share tab audio" checked.',
-      screenCancelled: 'Screen sharing was cancelled.',
-      screenFailed: 'Could not start screen sharing.',
-      urlInvalid: 'Enter a valid http:// or https:// YouTube or video URL.',
-      ytLoadFail: 'Could not load the YouTube player. Check your connection.',
-      ytEmbedErr: 'This YouTube video cannot be embedded here (code {code}). Open it directly in the browser instead.',
-      linkInvalid: 'Enter a valid http:// or https:// web address.',
-      linkSent: 'Sent to TV. Press OK on the TV remote to open it.',
-      linkSavedOffline: 'Saved to recent links. Connect to your TV to send it.',
-      pasteFailed: 'Clipboard access was blocked. Paste directly into the box.',
-      resend: 'Send',
-      remove: 'Remove',
       activeFileMirror: 'Mirroring: {name} ({q}p)',
       activeFileTransfer: 'Playing MP4 on TV: {name}',
       activeFileSending: 'Sending MP4: {name}',
-      activeScreen: 'Sharing screen / tab ({q}p)',
-      activeYoutube: 'YouTube on TV: {name}',
-      activeUrl: 'Video on TV: {name}',
       kindMirror: 'Live mirror',
-      kindScreen: 'Screen / Tab',
       kindMp4: 'Original MP4',
-      kindYoutube: 'YouTube',
-      kindUrl: 'Video URL',
       play: 'Play',
       pause: 'Pause',
       mute: 'Mute',
       unmute: 'Unmute',
       toastPlay: 'Play',
       toastPause: 'Pause',
-      toastScreenNoSeek: 'Control playback in the shared PC tab',
       tvStopped: 'Playback closed on TV.',
       mediaErrGeneric: 'The TV browser could not decode or load this video.',
-      mediaErrMixed: 'This http:// video URL may be blocked on an https:// page. Try an https:// link or open it directly.',
       netLan: 'LAN P2P',
       netDirect: 'Direct P2P',
-      netRelay: 'Relay',
-      screenTitle: 'Shared screen / tab'
+      netRelay: 'Relay'
     },
     ko: {
       pageTitle: 'TV 연결 · Jaegeuk Kim',
@@ -189,47 +161,25 @@
       remotePaused: 'TV 일시정지됨',
       remoteMirrorSub: '폰 화면 숨김 · 이 탭은 켜 두세요',
       remoteTvOnlySub: 'TV에서만 재생 · 폰 재생 꺼짐',
-      tvMediaErrHint: 'TV에서 이 영상을 재생하지 못했습니다. TV 화면의 안내를 확인하세요.',
       transferCancelled: '파일 전송이 취소되었습니다.',
       transferFailed: '파일 전송에 실패했습니다. 다시 시도해 주세요.',
       transferProgress: '{pct}% · {done} / {total} · {speed}/s',
-      screenNoAudio: '오디오 트랙이 포함되지 않았습니다. 소리를 보내려면 중지 후 Chrome 탭을 고르고 "탭 오디오도 공유"를 체크하세요.',
-      screenCancelled: '화면 공유가 취소되었습니다.',
-      screenFailed: '화면 공유를 시작할 수 없습니다.',
-      urlInvalid: '올바른 http:// 또는 https:// 유튜브·영상 URL을 입력하세요.',
-      ytLoadFail: '유튜브 플레이어를 불러오지 못했습니다. 네트워크를 확인하세요.',
-      ytEmbedErr: '이 유튜브 영상은 외부 삽입 재생이 제한되어 있습니다(코드 {code}). 브라우저에서 직접 열어 주세요.',
-      linkInvalid: '올바른 http:// 또는 https:// 웹 주소를 입력하세요.',
-      linkSent: 'TV로 보냈습니다. TV 리모컨에서 확인 버튼을 누르면 바로 열립니다.',
-      linkSavedOffline: '최근 링크에 저장했습니다. TV에 연결한 뒤 보내세요.',
-      pasteFailed: '클립보드 읽기가 차단되었습니다. 입력창에 직접 붙여넣어 주세요.',
-      resend: '보내기',
-      remove: '삭제',
       activeFileMirror: '미러링 중: {name} ({q}p)',
       activeFileTransfer: 'TV에서 MP4 재생 중: {name}',
       activeFileSending: 'MP4 전송 중: {name}',
-      activeScreen: '화면·탭 공유 중 ({q}p)',
-      activeYoutube: 'TV에서 유튜브 재생 중: {name}',
-      activeUrl: 'TV에서 영상 재생 중: {name}',
       kindMirror: '실시간 미러링',
-      kindScreen: '화면·탭',
       kindMp4: '원본 MP4',
-      kindYoutube: '유튜브',
-      kindUrl: '영상 URL',
       play: '재생',
       pause: '일시정지',
       mute: '음소거',
       unmute: '소리 켜기',
       toastPlay: '재생',
       toastPause: '일시정지',
-      toastScreenNoSeek: '공유 중인 PC 탭에서 재생을 제어하세요',
       tvStopped: 'TV에서 재생 화면을 닫았습니다.',
       mediaErrGeneric: 'TV 브라우저에서 이 영상을 불러오거나 재생할 수 없습니다.',
-      mediaErrMixed: 'https:// 페이지에서 http:// 영상 주소가 차단되었을 수 있습니다. https:// 주소를 쓰거나 직접 열어 보세요.',
       netLan: 'LAN P2P',
       netDirect: 'Direct P2P',
-      netRelay: 'Relay',
-      screenTitle: '공유 중인 화면 · 탭'
+      netRelay: 'Relay'
     }
   };
 
@@ -283,113 +233,10 @@
     return /Web0S|webOS|NetCast|SMART-TV|SmartTV|LG Browser|LGE;|Tizen|BRAVIA|AFTT|AFTM|AFTB|AFTK|CrKey|AppleTV|Roku|Viera|HbbTV|Hisense|VIDAA|PlayStation|Xbox/i.test(ua || '');
   }
 
-  function isMobileUa(ua, platform, maxTouchPoints) {
-    if (/Android|iPhone|iPad|iPod|Mobile|BlackBerry|IEMobile|Opera Mini/i.test(ua || '')) {
-      return true;
-    }
-    if (platform === 'MacIntel' && typeof maxTouchPoints === 'number' && maxTouchPoints > 1) {
-      return true;
-    }
-    return false;
-  }
-
   function isMp4File(name, mime) {
     var m = String(mime || '').toLowerCase();
     if (m === 'video/mp4' || m === 'video/x-m4v') return true;
     return /\.(mp4|m4v)$/i.test(String(name || ''));
-  }
-
-  function sanitizeHttpUrl(raw, allowBareHost) {
-    if (typeof raw !== 'string') return null;
-    var s = trimStr(raw);
-    if (!s || s.length > MAX_URL_LEN) return null;
-    if (/[\x00-\x1f\x7f\s]/.test(s)) return null;
-
-    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s)) {
-      if (!allowBareHost || s.indexOf('//') === 0) return null;
-      if (!/^[^\s/?#]+\.[^\s/?#]+/.test(s)) return null;
-      s = 'https://' + s;
-    }
-    if (!/^https?:\/\//i.test(s)) return null;
-
-    var parsed = null;
-    if (typeof URL === 'function') {
-      try {
-        parsed = new URL(s);
-      } catch (e) {
-        return null;
-      }
-    } else if (typeof document !== 'undefined') {
-      var a = document.createElement('a');
-      a.href = s;
-      parsed = a;
-    } else {
-      return null;
-    }
-
-    var proto = String(parsed.protocol || '').toLowerCase();
-    if (proto !== 'https:' && proto !== 'http:') return null;
-    var host = String(parsed.hostname || '').toLowerCase();
-    if (!host) return null;
-
-    return {
-      href: parsed.href,
-      protocol: proto,
-      host: host,
-      pathname: parsed.pathname || '/',
-      search: parsed.search || ''
-    };
-  }
-
-  function parseTimeParam(val) {
-    if (!val) return 0;
-    var s = trimStr(val).toLowerCase();
-    if (/^\d+$/.test(s)) {
-      return Math.min(86400, parseInt(s, 10));
-    }
-    var m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(s);
-    if (!m || (!m[1] && !m[2] && !m[3])) return 0;
-    var sec = (m[1] ? parseInt(m[1], 10) * 3600 : 0) +
-      (m[2] ? parseInt(m[2], 10) * 60 : 0) +
-      (m[3] ? parseInt(m[3], 10) : 0);
-    return Math.min(86400, sec);
-  }
-
-  function parseYouTubeUrl(urlInfo) {
-    if (!urlInfo || !urlInfo.host) return null;
-    var host = urlInfo.host.toLowerCase();
-    var path = urlInfo.pathname || '';
-    var q = parseQuery(urlInfo.search || '');
-    var id = '';
-
-    if (host === 'youtu.be' || host === 'www.youtu.be') {
-      var seg = path.replace(/^\/+/, '').split('/')[0];
-      id = seg || '';
-    } else if (
-      host === 'youtube.com' ||
-      host === 'www.youtube.com' ||
-      host === 'm.youtube.com' ||
-      host === 'music.youtube.com' ||
-      host === 'youtube-nocookie.com' ||
-      host === 'www.youtube-nocookie.com'
-    ) {
-      if (q.v) {
-        id = q.v;
-      } else {
-        var m = /^\/(?:embed|shorts|live|v)\/([^/?#]+)/.exec(path);
-        if (m) id = m[1];
-      }
-    } else {
-      return null;
-    }
-
-    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
-    var start = parseTimeParam(q.t || q.start || '');
-    return { id: id, start: start };
-  }
-
-  function isHlsUrl(urlInfo) {
-    return !!(urlInfo && /\.m3u8$/i.test(urlInfo.pathname || ''));
   }
 
   function computeScaledSize(srcW, srcH, maxW, maxH) {
@@ -569,35 +416,20 @@
     return m + ':' + rs;
   }
 
-  function normalizeRate(r) {
-    var num = parseFloat(r);
-    if (!isFiniteNum(num)) return 1;
-    for (var i = 0; i < ALLOWED_RATES.length; i++) {
-      if (Math.abs(ALLOWED_RATES[i] - num) < 0.01) return ALLOWED_RATES[i];
-    }
-    if (num >= 0.25 && num <= 2) return num;
-    return 1;
-  }
-
   /* Allow Node unit tests of pure helpers without a browser DOM. */
   if (typeof module !== 'undefined' && module.exports && (typeof window === 'undefined' || !window.document)) {
     module.exports = {
       parseQuery: parseQuery,
       isValidRoomCode: isValidRoomCode,
       isSmartTvUa: isSmartTvUa,
-      isMobileUa: isMobileUa,
       isMp4File: isMp4File,
-      sanitizeHttpUrl: sanitizeHttpUrl,
-      parseYouTubeUrl: parseYouTubeUrl,
-      isHlsUrl: isHlsUrl,
       computeScaledSize: computeScaledSize,
       preferH264Sdp: preferH264Sdp,
       isPrivateIp: isPrivateIp,
       classifyCandidatePair: classifyCandidatePair,
       formatBytes: formatBytes,
       formatBitrate: formatBitrate,
-      formatTime: formatTime,
-      normalizeRate: normalizeRate
+      formatTime: formatTime
     };
     return;
   }
@@ -611,11 +443,6 @@
 
   function toArray(list) {
     return Array.prototype.slice.call(list || []);
-  }
-
-  function clearNode(node) {
-    if (!node) return;
-    while (node.firstChild) node.removeChild(node.firstChild);
   }
 
   function handlePromise(p, onOk, onErr) {
@@ -635,10 +462,6 @@
 
   function storageSet(key, val) {
     try { window.localStorage.setItem(key, val); } catch (e) { /* private mode */ }
-  }
-
-  function storageRemove(key) {
-    try { window.localStorage.removeItem(key); } catch (e) { /* private mode */ }
   }
 
   function generateRoomCode() {
@@ -724,13 +547,9 @@
     tvTransferFill: byId('tv-transfer-fill'),
     tvTransferMeta: byId('tv-transfer-meta'),
     tvTransferCancelBtn: byId('tv-transfer-cancel-btn'),
-    tvRecentSection: byId('tv-recent-section'),
-    tvRecentClearBtn: byId('tv-recent-clear-btn'),
-    tvRecentList: byId('tv-recent-list'),
 
     tvStage: byId('tv-stage'),
     tvVideo: byId('tv-video'),
-    tvYtWrap: byId('tv-yt-wrap'),
     tvOsd: byId('tv-osd'),
     tvOsdToast: byId('tv-osd-toast'),
     tvOsdKind: byId('tv-osd-kind'),
@@ -756,16 +575,7 @@
     tvUnmuteSub: byId('tv-unmute-sub'),
     tvMediaError: byId('tv-media-error'),
     tvMediaErrorText: byId('tv-media-error-text'),
-    tvMediaErrorOpen: byId('tv-media-error-open'),
     tvMediaErrorClose: byId('tv-media-error-close'),
-
-    tvLinkOverlay: byId('tv-link-overlay'),
-    tvLinkHost: byId('tv-link-host'),
-    tvLinkTitle: byId('tv-link-title'),
-    tvLinkUrl: byId('tv-link-url'),
-    tvLinkOpen: byId('tv-link-open'),
-    tvLinkNewtab: byId('tv-link-newtab'),
-    tvLinkDismiss: byId('tv-link-dismiss'),
 
     viewPhone: byId('view-phone'),
     phoneStatusBadge: byId('phone-status-badge'),
@@ -816,42 +626,6 @@
     fileCastLabel: byId('file-cast-label'),
     fileStopBtn: byId('file-stop-btn'),
 
-    screenSupported: byId('screen-supported'),
-    screenUnsupported: byId('screen-unsupported'),
-    screenQualityGroup: byId('screen-quality-group'),
-    screenAudioChk: byId('screen-audio-chk'),
-    screenAudioWarn: byId('screen-audio-warn'),
-    screenStartBtn: byId('screen-start-btn'),
-    screenStopBtn: byId('screen-stop-btn'),
-    screenCastingCard: byId('screen-casting-card'),
-    screenCastingTitle: byId('screen-casting-title'),
-
-    urlForm: byId('url-form'),
-    urlInput: byId('url-input'),
-    urlOpenBtn: byId('url-open-btn'),
-    urlStopBtn: byId('url-stop-btn'),
-    urlNote: byId('url-note'),
-    urlPlayerWrap: byId('url-player-wrap'),
-    urlRemoteStatus: byId('url-remote-status'),
-    urlRemoteTitle: byId('url-remote-title'),
-    urlSeek: byId('url-seek'),
-    urlRemoteTime: byId('url-remote-time'),
-    urlCtlRew: byId('url-ctl-rew'),
-    urlCtlPlay: byId('url-ctl-play'),
-    urlCtlPlayLabel: byId('url-ctl-play-label'),
-    urlCtlFf: byId('url-ctl-ff'),
-    urlRateSelect: byId('url-rate-select'),
-
-    linkForm: byId('link-form'),
-    linkUrlInput: byId('link-url-input'),
-    linkPasteBtn: byId('link-paste-btn'),
-    linkTitleInput: byId('link-title-input'),
-    linkSendBtn: byId('link-send-btn'),
-    linkFeedback: byId('link-feedback'),
-    linkRecentWrap: byId('link-recent-wrap'),
-    linkRecentClearBtn: byId('link-recent-clear-btn'),
-    linkRecentList: byId('link-recent-list'),
-
     phoneToast: byId('phone-toast')
   };
 
@@ -881,9 +655,8 @@
   var tvAudioUnlocked = false;
   var tvUnlockCtx = null;
   var tvIncomingCall = null;
-  var tvStageKind = ''; /* '' | 'file-mirror' | 'screen' | 'file-transfer' | 'url' | 'youtube' */
+  var tvStageKind = ''; /* '' | 'file-mirror' | 'file-transfer' */
   var tvStageTitle = '';
-  var tvStageUrl = '';
   var tvBlobUrl = '';
   var tvUnmuteMode = ''; /* '' | 'unmute' | 'play' */
   var tvMirrorPaused = false;
@@ -893,11 +666,6 @@
   var tvOsdToastTimer = null;
   var tvIncomingTransfer = null;
   var tvIncomingFileConn = null;
-  var tvYtPlayer = null;
-  var tvYtReady = false;
-  var tvYtPending = null;
-  var tvYtLastTime = 0;
-  var tvYtPollTimer = null;
   var tvSuppressSyncUntil = 0;
   var tvLastStateSentAt = 0;
 
@@ -905,20 +673,17 @@
   var phoneTargetRoom = '';
   var phoneAutoConnectRoom = '';
   var phoneConnectTimer = null;
-  var activePane = 'file';
-  var activeCast = ''; /* '' | 'file-mirror' | 'file-sending' | 'file-transfer' | 'screen' | 'url' | 'youtube' */
+  var activeCast = ''; /* '' | 'file-mirror' | 'file-sending' | 'file-transfer' */
   var activeCastLabelVars = null;
   var castToken = 0;
   var outgoingCall = null;
   var outgoingStream = null;
-  var screenStream = null;
 
   /* File sender state */
   var selectedFile = null;
   var selectedFileUrl = '';
   var fileDeliveryMode = 'mirror'; /* 'mirror' | 'transfer' */
   var fileQuality = '720';
-  var screenQuality = '1080';
   var phoneMuted = false;
   var phoneMutedAuto = false;
   var fileAudioCtx = null;
@@ -928,15 +693,9 @@
   var canvasFallback = null; /* { canvas, ctx, rafId, lastDraw, stream, stop } */
   var outgoingTransfer = null;
 
-  /* Remote-control state for TV-only playback (file-transfer, url, youtube). */
-  var senderUrlKind = ''; /* '' | 'url' | 'youtube' */
+  /* Remote-control state for TV-only playback (file-transfer). */
   var remoteState = { scope: '', paused: false, time: 0, duration: 0, rate: 1, title: '' };
   var fileSeeking = false;
-  var urlSeeking = false;
-
-  /* YouTube IFrame API loader state */
-  var ytApiLoading = false;
-  var ytApiCallbacks = [];
 
   /* Stats & Wake Lock */
   var statsTimer = null;
@@ -967,10 +726,6 @@
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-lang') === lang ? 'true' : 'false');
     }
-    var phNodes = toArray(doc.querySelectorAll('[data-ph-en]'));
-    for (i = 0; i < phNodes.length; i++) {
-      phNodes[i].setAttribute('placeholder', phNodes[i].getAttribute(lang === 'ko' ? 'data-ph-ko' : 'data-ph-en') || '');
-    }
     doc.title = t(mode === 'tv' ? 'pageTitleTv' : 'pageTitle');
     renderTvStatus();
     renderPhoneStatus();
@@ -978,12 +733,9 @@
     renderTvUnlockBtn();
     renderPhoneMuteBtn();
     renderFileCastUi();
-    renderUrlRemote();
     renderActiveBar();
     renderTvOsdLabels();
     renderTvUnmuteText();
-    renderPhoneRecentLinks();
-    renderTvRecentLinks();
     if (mode === 'tv' && tvRoomCode) {
       var svg = el.tvQr.querySelector('svg');
       if (svg) svg.setAttribute('aria-label', t('qrLabel', { code: tvRoomCode }));
@@ -1238,163 +990,6 @@
     tryIndex(0);
   }
 
-  /* ==================== YOUTUBE IFRAME API LOADER ==================== */
-  /* TODO(security): YouTube's iframe_api script is served dynamically without a
-   * fixed version, so a static SRI hash cannot be applied; CSP restricts
-   * script-src to https://www.youtube.com and https://s.ytimg.com.
-   */
-  function loadYouTubeApi(cb) {
-    if (window.YT && typeof window.YT.Player === 'function') {
-      cb(null);
-      return;
-    }
-    ytApiCallbacks.push(cb);
-    if (ytApiLoading) return;
-    ytApiLoading = true;
-
-    var settled = false;
-    function finish(err) {
-      if (settled) return;
-      settled = true;
-      ytApiLoading = false;
-      var list = ytApiCallbacks.slice();
-      ytApiCallbacks = [];
-      for (var i = 0; i < list.length; i++) list[i](err);
-    }
-
-    var timer = setTimeout(function () {
-      finish(new Error('yt-timeout'));
-    }, 10000);
-
-    var prevReady = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = function () {
-      clearTimeout(timer);
-      if (typeof prevReady === 'function') {
-        try { prevReady(); } catch (e) { /* ignore */ }
-      }
-      finish(null);
-    };
-
-    var s = doc.createElement('script');
-    s.async = true;
-    s.src = 'https://www.youtube.com/iframe_api';
-    s.onerror = function () {
-      clearTimeout(timer);
-      if (s.parentNode) s.parentNode.removeChild(s);
-      finish(new Error('yt-error'));
-    };
-    (doc.head || doc.documentElement).appendChild(s);
-  }
-
-  /* ==================== RECENT LINKS STORAGE ==================== */
-  function readRecentLinks(key) {
-    var raw = storageGet(key);
-    if (!raw) return [];
-    var arr;
-    try { arr = JSON.parse(raw); } catch (e) { return []; }
-    if (!arr || typeof arr.length !== 'number') return [];
-    var out = [];
-    for (var i = 0; i < arr.length && out.length < MAX_RECENT_LINKS; i++) {
-      var item = arr[i];
-      if (!item || typeof item !== 'object') continue;
-      var info = sanitizeHttpUrl(item.url, false);
-      if (!info) continue;
-      out.push({
-        url: info.href,
-        host: info.host,
-        title: sanitizeText(item.title || '', 80)
-      });
-    }
-    return out;
-  }
-
-  function addRecentLink(key, urlInfo, title) {
-    var list = readRecentLinks(key);
-    var next = [{ url: urlInfo.href, host: urlInfo.host, title: sanitizeText(title || '', 80) }];
-    for (var i = 0; i < list.length && next.length < MAX_RECENT_LINKS; i++) {
-      if (list[i].url !== urlInfo.href) next.push(list[i]);
-    }
-    storageSet(key, JSON.stringify(next));
-    return next;
-  }
-
-  function removeRecentLink(key, url) {
-    var list = readRecentLinks(key);
-    var next = [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].url !== url) next.push(list[i]);
-    }
-    storageSet(key, JSON.stringify(next));
-    return next;
-  }
-
-  function renderPhoneRecentLinks() {
-    var list = readRecentLinks(STORAGE_KEYS.phoneLinks);
-    clearNode(el.linkRecentList);
-    el.linkRecentWrap.hidden = list.length === 0;
-    for (var i = 0; i < list.length; i++) {
-      (function (item) {
-        var li = doc.createElement('li');
-        var info = doc.createElement('div');
-        info.className = 'recent-info';
-        var strong = doc.createElement('strong');
-        strong.textContent = item.title || item.host;
-        var sub = doc.createElement('span');
-        sub.textContent = item.url;
-        info.appendChild(strong);
-        info.appendChild(sub);
-
-        var actions = doc.createElement('div');
-        actions.className = 'recent-actions';
-        var sendBtn = doc.createElement('button');
-        sendBtn.type = 'button';
-        sendBtn.className = 'btn btn-sm btn-ghost';
-        sendBtn.textContent = t('resend');
-        sendBtn.addEventListener('click', function () {
-          dispatchWebLink(item.url, item.title);
-        });
-
-        var delBtn = doc.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'btn btn-sm btn-ghost';
-        delBtn.setAttribute('aria-label', t('remove'));
-        delBtn.textContent = '×';
-        delBtn.addEventListener('click', function () {
-          removeRecentLink(STORAGE_KEYS.phoneLinks, item.url);
-          renderPhoneRecentLinks();
-        });
-
-        actions.appendChild(sendBtn);
-        actions.appendChild(delBtn);
-        li.appendChild(info);
-        li.appendChild(actions);
-        el.linkRecentList.appendChild(li);
-      })(list[i]);
-    }
-  }
-
-  function renderTvRecentLinks() {
-    var list = readRecentLinks(STORAGE_KEYS.tvLinks);
-    clearNode(el.tvRecentList);
-    el.tvRecentSection.hidden = list.length === 0;
-    for (var i = 0; i < list.length; i++) {
-      var item = list[i];
-      var li = doc.createElement('li');
-      var a = doc.createElement('a');
-      a.className = 'tv-recent-item';
-      a.setAttribute('href', item.url);
-      a.setAttribute('rel', 'noopener noreferrer');
-      var strong = doc.createElement('strong');
-      strong.textContent = item.title || item.host;
-      var sub = doc.createElement('span');
-      sub.textContent = item.url;
-      a.appendChild(strong);
-      a.appendChild(sub);
-      li.appendChild(a);
-      el.tvRecentList.appendChild(li);
-    }
-  }
-
   /* ==================== PEER TEARDOWN & RECONNECT ==================== */
   function clearReconnectTimer() {
     if (peerReconnectTimer) {
@@ -1514,12 +1109,12 @@
     /* TV mode */
     if (tvStageKind) {
       updateTvProgressUi();
-      if (tvStageKind !== 'youtube' && el.tvVideo.videoWidth > 0 && el.tvVideo.videoHeight > 0) {
+      if (el.tvVideo.videoWidth > 0 && el.tvVideo.videoHeight > 0) {
         setChip(el.tvStatRes, el.tvVideo.videoWidth + '×' + el.tvVideo.videoHeight, false);
       }
     }
 
-    var isRtcMedia = (tvStageKind === 'file-mirror' || tvStageKind === 'screen') && tvIncomingCall;
+    var isRtcMedia = tvStageKind === 'file-mirror' && tvIncomingCall;
     var pc = (isRtcMedia && tvIncomingCall.peerConnection) || (ctrlConn && ctrlConn.peerConnection);
     if (!pc || typeof pc.getStats !== 'function') {
       if (!isRtcMedia) {
@@ -1658,11 +1253,10 @@
     el.tvTransferCard.hidden = true;
     renderTvRoomAndQr();
     renderTvUnlockBtn();
-    renderTvRecentLinks();
     setTvStatus('loading', 'tvLoading');
 
     setTimeout(function () {
-      if (mode === 'tv' && el.tvStage.hidden && el.tvLinkOverlay.hidden) {
+      if (mode === 'tv' && el.tvStage.hidden) {
         safeFocus(el.tvUnlockAudioBtn);
       }
     }, 100);
@@ -1794,7 +1388,7 @@
       ctrlConn = null;
       el.tvConnectedStrip.hidden = true;
       abortTvIncomingTransfer(false);
-      if (tvStageKind === 'file-mirror' || tvStageKind === 'screen') {
+      if (tvStageKind === 'file-mirror') {
         closeTvStage(false);
       }
       stopStatsLoop();
@@ -1818,8 +1412,7 @@
     }
     tvIncomingCall = call;
     var meta = call.metadata || {};
-    var kind = meta.kind === 'screen' ? 'screen' : 'file-mirror';
-    var title = sanitizeText(meta.title || '', 140) || (kind === 'screen' ? t('screenTitle') : '');
+    var title = sanitizeText(meta.title || '', 140);
 
     try {
       call.answer(undefined, { sdpTransform: preferH264Sdp });
@@ -1829,9 +1422,7 @@
 
     call.on('stream', function (remoteStream) {
       if (tvIncomingCall !== call || mode !== 'tv') return;
-      openTvStage(kind, title, '');
-      el.tvYtWrap.hidden = true;
-      el.tvVideo.hidden = false;
+      openTvStage('file-mirror', title);
       revokeTvBlob();
       try {
         el.tvVideo.removeAttribute('src');
@@ -1844,7 +1435,7 @@
     call.on('close', function () {
       if (tvIncomingCall !== call) return;
       tvIncomingCall = null;
-      if (tvStageKind === 'file-mirror' || tvStageKind === 'screen') {
+      if (tvStageKind === 'file-mirror') {
         closeTvStage(false);
       }
     });
@@ -1852,7 +1443,7 @@
     call.on('error', function () {
       if (tvIncomingCall !== call) return;
       tvIncomingCall = null;
-      if (tvStageKind === 'file-mirror' || tvStageKind === 'screen') {
+      if (tvStageKind === 'file-mirror') {
         closeTvStage(false);
       }
     });
@@ -1862,7 +1453,7 @@
     if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return;
     switch (msg.type) {
       case 'cast-meta':
-        if (msg.kind === 'file-mirror' || msg.kind === 'screen') {
+        if (msg.kind === 'file-mirror') {
           if (typeof msg.title === 'string') {
             tvStageTitle = sanitizeText(msg.title, 140);
             el.tvOsdTitle.textContent = tvStageTitle;
@@ -1892,16 +1483,8 @@
         /* Completion is triggered once received === size; nothing extra required. */
         break;
 
-      case 'open-url':
-        onTvOpenUrl(msg);
-        break;
-
       case 'sync':
         onTvSync(msg);
-        break;
-
-      case 'web-link':
-        onTvWebLink(msg);
         break;
     }
   }
@@ -2016,11 +1599,9 @@
     }
     el.tvTransferCard.hidden = true;
 
-    openTvStage('file-transfer', tr.name, '');
+    openTvStage('file-transfer', tr.name);
     revokeTvBlob();
     tvBlobUrl = URL.createObjectURL(blob);
-    el.tvYtWrap.hidden = true;
-    el.tvVideo.hidden = false;
     el.tvVideo.srcObject = null;
     el.tvVideo.src = tvBlobUrl;
     el.tvVideo.load();
@@ -2051,281 +1632,61 @@
     }
   }
 
-  /* ---- TV URL / YouTube playback ---- */
-  function onTvOpenUrl(msg) {
-    if (msg.kind === 'youtube') {
-      var vid = typeof msg.videoId === 'string' ? msg.videoId : '';
-      if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) return;
-      var start = isFiniteNum(msg.start) && msg.start >= 0 ? Math.min(86400, Math.floor(msg.start)) : 0;
-      var watchUrl = 'https://www.youtube.com/watch?v=' + vid;
-      openTvStage('youtube', 'YouTube · ' + vid, watchUrl);
-      el.tvVideo.hidden = true;
-      el.tvYtWrap.hidden = false;
-      startTvYouTube(vid, start);
-      return;
-    }
-
-    var info = sanitizeHttpUrl(msg.url, false);
-    if (!info) return;
-    openTvStage('url', info.host + info.pathname, info.href);
-    el.tvYtWrap.hidden = true;
-    el.tvVideo.hidden = false;
-    revokeTvBlob();
-    el.tvVideo.srcObject = null;
-    el.tvVideo.src = info.href;
-    el.tvVideo.load();
-    tvSuppressSyncUntil = Date.now() + 900;
-    attemptTvVideoPlay();
-  }
-
-  function destroyTvYouTube() {
-    if (tvYtPollTimer) {
-      clearInterval(tvYtPollTimer);
-      tvYtPollTimer = null;
-    }
-    tvYtReady = false;
-    tvYtPending = null;
-    if (tvYtPlayer) {
-      try { tvYtPlayer.destroy(); } catch (e) { /* ignore */ }
-      tvYtPlayer = null;
-    }
-    clearNode(el.tvYtWrap);
-    var holder = doc.createElement('div');
-    holder.id = 'tv-yt-player';
-    el.tvYtWrap.appendChild(holder);
-  }
-
-  function startTvYouTube(videoId, startSec) {
-    tvYtPending = { id: videoId, start: startSec };
-    loadYouTubeApi(function (err) {
-      if (mode !== 'tv' || tvStageKind !== 'youtube') return;
-      if (tvYtPending) {
-        videoId = tvYtPending.id;
-        startSec = tvYtPending.start;
-      }
-      if (err) {
-        showTvMediaError(t('ytLoadFail'), tvStageUrl);
-        return;
-      }
-      if (tvYtPlayer && tvYtReady) {
-        tvSuppressSyncUntil = Date.now() + 1200;
-        tvYtPlayer.loadVideoById({ videoId: videoId, startSeconds: startSec });
-        if (!tvAudioUnlocked) {
-          tvYtPlayer.mute();
-          showTvUnmuteOverlay('unmute');
-        }
-        return;
-      }
-      destroyTvYouTube();
-      tvYtPlayer = new window.YT.Player('tv-yt-player', {
-        videoId: videoId,
-        playerVars: {
-          autoplay: 1,
-          playsinline: 1,
-          rel: 0,
-          start: startSec,
-          enablejsapi: 1,
-          origin: window.location.origin || undefined
-        },
-        events: {
-          onReady: function (ev) {
-            if (mode !== 'tv' || tvStageKind !== 'youtube') return;
-            tvYtReady = true;
-            var p = ev.target;
-            if (!tvAudioUnlocked) {
-              try { p.mute(); } catch (e) { /* ignore */ }
-              showTvUnmuteOverlay('unmute');
-            } else {
-              try { p.unMute(); p.setVolume(100); } catch (e) { /* ignore */ }
-            }
-            try { p.playVideo(); } catch (e) { /* ignore */ }
-            renderTvOsdLabels();
-            startTvYtPoll();
-          },
-          onStateChange: function (ev) {
-            if (mode !== 'tv' || tvStageKind !== 'youtube') return;
-            var st = ev.data;
-            renderTvOsdLabels();
-            if (st === 1) {
-              showTvOsd();
-              try {
-                if (tvYtPlayer.isMuted && tvYtPlayer.isMuted() && !tvAudioUnlocked) {
-                  showTvUnmuteOverlay('unmute');
-                }
-              } catch (e) { /* ignore */ }
-            } else if (st === 2) {
-              showTvOsd(true);
-            }
-            sendTvState(true);
-            if (Date.now() < tvSuppressSyncUntil) return;
-            var cur = getYtTime(tvYtPlayer);
-            var rate = getYtRate(tvYtPlayer);
-            if (st === 1) sendCtrl({ type: 'sync', scope: 'youtube', action: 'play', time: cur, rate: rate });
-            else if (st === 2) sendCtrl({ type: 'sync', scope: 'youtube', action: 'pause', time: cur, rate: rate });
-          },
-          onPlaybackRateChange: function (ev) {
-            if (mode !== 'tv' || tvStageKind !== 'youtube') return;
-            sendTvState(true);
-            if (Date.now() < tvSuppressSyncUntil) return;
-            sendCtrl({ type: 'sync', scope: 'youtube', action: 'rate', rate: normalizeRate(ev.data), time: getYtTime(tvYtPlayer) });
-          },
-          onError: function (ev) {
-            if (mode !== 'tv' || tvStageKind !== 'youtube') return;
-            showTvMediaError(t('ytEmbedErr', { code: ev && ev.data ? ev.data : '?' }), tvStageUrl);
-          }
-        }
-      });
-    });
-  }
-
-  function startTvYtPoll() {
-    if (tvYtPollTimer) clearInterval(tvYtPollTimer);
-    tvYtLastTime = getYtTime(tvYtPlayer);
-    tvYtPollTimer = setInterval(function () {
-      if (!tvYtPlayer || !tvYtReady || tvStageKind !== 'youtube') return;
-      var cur = getYtTime(tvYtPlayer);
-      var diff = Math.abs(cur - tvYtLastTime);
-      tvYtLastTime = cur;
-      updateTvProgressUi();
-      sendTvState(false);
-      if (diff > 2.8 && Date.now() >= tvSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: 'youtube', action: 'seek', time: cur, rate: getYtRate(tvYtPlayer) });
-      }
-    }, 1000);
-  }
-
-  function getYtTime(player) {
-    try {
-      var v = player && player.getCurrentTime ? player.getCurrentTime() : 0;
-      return isFiniteNum(v) ? v : 0;
-    } catch (e) { return 0; }
-  }
-
-  function getYtDuration(player) {
-    try {
-      var v = player && player.getDuration ? player.getDuration() : 0;
-      return isFiniteNum(v) ? v : 0;
-    } catch (e) { return 0; }
-  }
-
-  function getYtRate(player) {
-    try {
-      var v = player && player.getPlaybackRate ? player.getPlaybackRate() : 1;
-      return normalizeRate(v);
-    } catch (e) { return 1; }
-  }
-
   function onTvSync(msg) {
-    if (!tvStageKind || msg.scope !== tvStageKind) return;
+    if (tvStageKind !== 'file-transfer' || msg.scope !== 'file-transfer') return;
     var action = msg.action;
     var time = isFiniteNum(msg.time) && msg.time >= 0 ? msg.time : null;
-    var rate = msg.rate !== undefined ? normalizeRate(msg.rate) : null;
-
-    if (tvStageKind === 'youtube') {
-      if (!tvYtPlayer || !tvYtReady) return;
-      tvSuppressSyncUntil = Date.now() + 1200;
-      try {
-        if (rate !== null && Math.abs(getYtRate(tvYtPlayer) - rate) > 0.01) {
-          tvYtPlayer.setPlaybackRate(rate);
-        }
-        if (time !== null && (action === 'seek' || action === 'sync' || Math.abs(getYtTime(tvYtPlayer) - time) > 1.5)) {
-          tvYtPlayer.seekTo(time, true);
-          tvYtLastTime = time;
-        }
-        if (action === 'play') tvYtPlayer.playVideo();
-        else if (action === 'pause') tvYtPlayer.pauseVideo();
-        else if (action === 'sync') {
-          if (msg.paused) tvYtPlayer.pauseVideo();
-          else tvYtPlayer.playVideo();
-        } else if (action === 'toggle') {
-          if (tvYtPlayer.getPlayerState() === 1) tvYtPlayer.pauseVideo();
-          else tvYtPlayer.playVideo();
-        } else if (action === 'seek-delta' && isFiniteNum(msg.delta)) {
-          var nt = Math.max(0, getYtTime(tvYtPlayer) + msg.delta);
-          tvYtPlayer.seekTo(nt, true);
-          tvYtLastTime = nt;
-        }
-      } catch (e) { /* ignore */ }
-      return;
-    }
-
-    if (tvStageKind === 'file-transfer' || tvStageKind === 'url') {
-      var v = el.tvVideo;
-      tvSuppressSyncUntil = Date.now() + 900;
-      try {
-        if (rate !== null && Math.abs(v.playbackRate - rate) > 0.01) {
-          v.playbackRate = rate;
-        }
-        if (time !== null && (action === 'seek' || action === 'sync' || Math.abs(v.currentTime - time) > 0.8)) {
-          v.currentTime = time;
-        }
-        if (action === 'play') {
-          attemptTvVideoPlay();
-        } else if (action === 'pause') {
-          v.pause();
-        } else if (action === 'sync') {
-          if (msg.paused) v.pause();
-          else attemptTvVideoPlay();
-        } else if (action === 'toggle') {
-          if (v.paused) attemptTvVideoPlay();
-          else v.pause();
-        } else if (action === 'seek-delta' && isFiniteNum(msg.delta)) {
-          var target = Math.max(0, v.currentTime + msg.delta);
-          if (isFiniteNum(v.duration) && v.duration > 0) target = Math.min(v.duration, target);
-          v.currentTime = target;
-        }
-      } catch (e) { /* ignore */ }
-      renderTvOsdLabels();
-      updateTvProgressUi();
-      sendTvState(true);
-    }
+    var v = el.tvVideo;
+    tvSuppressSyncUntil = Date.now() + 900;
+    try {
+      if (time !== null && (action === 'seek' || action === 'sync' || Math.abs(v.currentTime - time) > 0.8)) {
+        v.currentTime = time;
+      }
+      if (action === 'play') {
+        attemptTvVideoPlay();
+      } else if (action === 'pause') {
+        v.pause();
+      } else if (action === 'sync') {
+        if (msg.paused) v.pause();
+        else attemptTvVideoPlay();
+      } else if (action === 'toggle') {
+        if (v.paused) attemptTvVideoPlay();
+        else v.pause();
+      } else if (action === 'seek-delta' && isFiniteNum(msg.delta)) {
+        var target = Math.max(0, v.currentTime + msg.delta);
+        if (isFiniteNum(v.duration) && v.duration > 0) target = Math.min(v.duration, target);
+        v.currentTime = target;
+      }
+    } catch (e) { /* ignore */ }
+    renderTvOsdLabels();
+    updateTvProgressUi();
+    sendTvState(true);
   }
 
   function sendTvState(force) {
-    if (mode !== 'tv' || !isConnected()) return;
-    if (tvStageKind !== 'file-transfer' && tvStageKind !== 'url' && tvStageKind !== 'youtube') return;
+    if (mode !== 'tv' || !isConnected() || tvStageKind !== 'file-transfer') return;
     var now = Date.now();
     if (!force && now - tvLastStateSentAt < 900) return;
     tvLastStateSentAt = now;
 
-    if (tvStageKind === 'youtube') {
-      if (!tvYtPlayer || !tvYtReady) return;
-      var st = 2;
-      try { st = tvYtPlayer.getPlayerState(); } catch (e) { /* ignore */ }
-      sendCtrl({
-        type: 'tv-state',
-        scope: 'youtube',
-        paused: st !== 1,
-        time: getYtTime(tvYtPlayer),
-        duration: getYtDuration(tvYtPlayer),
-        rate: getYtRate(tvYtPlayer)
-      });
-      return;
-    }
-
     var v = el.tvVideo;
     sendCtrl({
       type: 'tv-state',
-      scope: tvStageKind,
+      scope: 'file-transfer',
       paused: !!v.paused,
       time: isFiniteNum(v.currentTime) ? v.currentTime : 0,
-      duration: isFiniteNum(v.duration) ? v.duration : 0,
-      rate: normalizeRate(v.playbackRate)
+      duration: isFiniteNum(v.duration) ? v.duration : 0
     });
   }
 
   /* ---- TV Stage, Autoplay Unmute Overlay, OSD ---- */
-  function openTvStage(kind, title, url) {
-    if (tvStageKind === 'youtube' && kind !== 'youtube') {
-      destroyTvYouTube();
-    }
-    if ((kind !== 'file-mirror' && kind !== 'screen') && tvIncomingCall) {
+  function openTvStage(kind, title) {
+    if (kind !== 'file-mirror' && tvIncomingCall) {
       try { tvIncomingCall.close(); } catch (e) { /* ignore */ }
       tvIncomingCall = null;
     }
     tvStageKind = kind;
     tvStageTitle = title || '';
-    tvStageUrl = url || '';
     tvMirrorPaused = false;
     tvMirrorTime = 0;
     tvMirrorDuration = 0;
@@ -2348,7 +1709,6 @@
     }
     tvStageKind = '';
     tvStageTitle = '';
-    tvStageUrl = '';
     if (tvOsdTimer) {
       clearTimeout(tvOsdTimer);
       tvOsdTimer = null;
@@ -2357,7 +1717,6 @@
     el.tvMediaError.hidden = true;
     el.tvStage.hidden = true;
     el.tvStage.className = 'tv-stage';
-    destroyTvYouTube();
     try {
       el.tvVideo.pause();
       el.tvVideo.srcObject = null;
@@ -2374,7 +1733,7 @@
     setChip(el.tvStatFps, '', false);
     setChip(el.tvStatBitrate, '', false);
     updateWakeLock(false);
-    if (mode === 'tv' && el.tvLinkOverlay.hidden) {
+    if (mode === 'tv') {
       safeFocus(el.tvUnlockAudioBtn);
     }
   }
@@ -2463,70 +1822,39 @@
 
   function confirmTvUnmute() {
     unlockTvAudio();
-    if (tvStageKind === 'youtube' && tvYtPlayer && tvYtReady) {
-      try {
-        tvYtPlayer.unMute();
-        tvYtPlayer.setVolume(100);
-        tvYtPlayer.playVideo();
-      } catch (e) { /* ignore */ }
-    } else {
-      el.tvVideo.muted = false;
-      el.tvVideo.volume = 1;
-      try { handlePromise(el.tvVideo.play()); } catch (e) { /* ignore */ }
-    }
+    el.tvVideo.muted = false;
+    el.tvVideo.volume = 1;
+    try { handlePromise(el.tvVideo.play()); } catch (e) { /* ignore */ }
     hideTvUnmuteOverlay();
     renderTvOsdLabels();
     showTvOsd();
   }
 
-  function showTvMediaError(text, openUrl) {
+  function showTvMediaError(text) {
     hideTvUnmuteOverlay();
-    if (tvStageKind === 'url' || tvStageKind === 'youtube') {
-      sendCtrl({ type: 'tv-error', scope: tvStageKind });
-    }
     el.tvMediaErrorText.textContent = text;
-    var safe = sanitizeHttpUrl(openUrl || '', false);
-    if (safe) {
-      el.tvMediaErrorOpen.setAttribute('href', safe.href);
-      el.tvMediaErrorOpen.hidden = false;
-    } else {
-      el.tvMediaErrorOpen.hidden = true;
-    }
     el.tvMediaError.hidden = false;
-    safeFocus(safe ? el.tvMediaErrorOpen : el.tvMediaErrorClose);
+    safeFocus(el.tvMediaErrorClose);
   }
 
   function isTvPaused() {
     if (tvStageKind === 'file-mirror') return tvMirrorPaused;
-    if (tvStageKind === 'youtube') {
-      try { return !(tvYtPlayer && tvYtReady && tvYtPlayer.getPlayerState() === 1); } catch (e) { return false; }
-    }
     return el.tvVideo.paused;
   }
 
   function isTvMuted() {
-    if (tvStageKind === 'youtube') {
-      try { return !!(tvYtPlayer && tvYtReady && tvYtPlayer.isMuted()); } catch (e) { return false; }
-    }
     return !!el.tvVideo.muted;
   }
 
   function renderTvOsdLabels() {
     var kindMap = {
       'file-mirror': 'kindMirror',
-      'screen': 'kindScreen',
-      'file-transfer': 'kindMp4',
-      'youtube': 'kindYoutube',
-      'url': 'kindUrl'
+      'file-transfer': 'kindMp4'
     };
     el.tvOsdKind.textContent = kindMap[tvStageKind] ? t(kindMap[tvStageKind]) : '';
     el.tvOsdTitle.textContent = tvStageTitle;
     el.tvCtlPlayLabel.textContent = t(isTvPaused() ? 'play' : 'pause');
     el.tvCtlMuteLabel.textContent = t(isTvMuted() ? 'unmute' : 'mute');
-    var showSeek = tvStageKind !== 'screen';
-    el.tvCtlRew.hidden = !showSeek;
-    el.tvCtlFf.hidden = !showSeek;
-    el.tvCtlPlay.hidden = !showSeek;
   }
 
   function updateTvProgressUi() {
@@ -2535,12 +1863,9 @@
     if (tvStageKind === 'file-mirror') {
       cur = tvMirrorTime;
       dur = tvMirrorDuration;
-    } else if (tvStageKind === 'file-transfer' || tvStageKind === 'url') {
+    } else if (tvStageKind === 'file-transfer') {
       cur = el.tvVideo.currentTime || 0;
       dur = el.tvVideo.duration || 0;
-    } else if (tvStageKind === 'youtube') {
-      cur = getYtTime(tvYtPlayer);
-      dur = getYtDuration(tvYtPlayer);
     }
     if (isFiniteNum(dur) && dur > 0) {
       var pct = Math.max(0, Math.min(100, (cur / dur) * 100));
@@ -2560,10 +1885,10 @@
       tvOsdTimer = null;
     }
     if (keepOpen || !el.tvUnmuteOverlay.hidden || !el.tvMediaError.hidden) return;
-    if (tvStageKind !== 'screen' && isTvPaused()) return;
+    if (isTvPaused()) return;
     tvOsdTimer = setTimeout(function () {
       if (!tvStageKind || !el.tvUnmuteOverlay.hidden || !el.tvMediaError.hidden) return;
-      if (tvStageKind !== 'screen' && isTvPaused()) return;
+      if (isTvPaused()) return;
       el.tvStage.className = 'tv-stage osd-hidden';
     }, OSD_HIDE_MS);
   }
@@ -2571,12 +1896,6 @@
   function tvMediaAction(action, delta) {
     if (!tvStageKind) return;
     showTvOsd();
-    if (tvStageKind === 'screen') {
-      if (action === 'stop') closeTvStage(true);
-      else showTvToast(t('toastScreenNoSeek'));
-      return;
-    }
-
     if (action === 'stop') {
       closeTvStage(true);
       return;
@@ -2600,47 +1919,22 @@
       return;
     }
 
-    if (tvStageKind === 'youtube') {
-      if (!tvYtPlayer || !tvYtReady) return;
-      try {
-        if (action === 'toggle') action = tvYtPlayer.getPlayerState() === 1 ? 'pause' : 'play';
-        if (action === 'play') {
-          tvYtPlayer.playVideo();
-          sendCtrl({ type: 'sync', scope: 'youtube', action: 'play', time: getYtTime(tvYtPlayer), rate: getYtRate(tvYtPlayer) });
-          showTvToast('▶ ' + t('toastPlay'));
-        } else if (action === 'pause') {
-          tvYtPlayer.pauseVideo();
-          sendCtrl({ type: 'sync', scope: 'youtube', action: 'pause', time: getYtTime(tvYtPlayer), rate: getYtRate(tvYtPlayer) });
-          showTvToast('⏸ ' + t('toastPause'));
-        } else if (action === 'seek-delta') {
-          var nt = Math.max(0, getYtTime(tvYtPlayer) + delta);
-          tvSuppressSyncUntil = Date.now() + 900;
-          tvYtPlayer.seekTo(nt, true);
-          tvYtLastTime = nt;
-          sendCtrl({ type: 'sync', scope: 'youtube', action: 'seek', time: nt, rate: getYtRate(tvYtPlayer) });
-          showTvToast((delta < 0 ? '⏪ ' : '⏩ +') + delta + 's');
-        }
-      } catch (e) { /* ignore */ }
-      renderTvOsdLabels();
-      return;
-    }
-
-    /* 'file-transfer' or 'url' */
+    /* 'file-transfer' */
     var v = el.tvVideo;
     if (action === 'toggle') action = v.paused ? 'play' : 'pause';
     if (action === 'play') {
       attemptTvVideoPlay();
-      sendCtrl({ type: 'sync', scope: tvStageKind, action: 'play', time: v.currentTime, rate: v.playbackRate });
+      sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'play', time: v.currentTime });
       showTvToast('▶ ' + t('toastPlay'));
     } else if (action === 'pause') {
       v.pause();
-      sendCtrl({ type: 'sync', scope: tvStageKind, action: 'pause', time: v.currentTime, rate: v.playbackRate });
+      sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'pause', time: v.currentTime });
       showTvToast('⏸ ' + t('toastPause'));
     } else if (action === 'seek-delta') {
       var target = Math.max(0, (v.currentTime || 0) + delta);
       if (isFiniteNum(v.duration) && v.duration > 0) target = Math.min(v.duration, target);
       v.currentTime = target;
-      sendCtrl({ type: 'sync', scope: tvStageKind, action: 'seek', time: target, rate: v.playbackRate });
+      sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'seek', time: target });
       showTvToast((delta < 0 ? '⏪ ' : '⏩ +') + delta + 's');
       updateTvProgressUi();
     }
@@ -2648,61 +1942,15 @@
   }
 
   function toggleTvMute() {
-    if (tvStageKind === 'youtube' && tvYtPlayer && tvYtReady) {
-      try {
-        if (tvYtPlayer.isMuted()) {
-          tvYtPlayer.unMute();
-          tvYtPlayer.setVolume(100);
-          tvAudioUnlocked = true;
-          hideTvUnmuteOverlay();
-        } else {
-          tvYtPlayer.mute();
-        }
-      } catch (e) { /* ignore */ }
-    } else {
-      el.tvVideo.muted = !el.tvVideo.muted;
-      if (!el.tvVideo.muted) {
-        el.tvVideo.volume = 1;
-        tvAudioUnlocked = true;
-        hideTvUnmuteOverlay();
-      }
+    el.tvVideo.muted = !el.tvVideo.muted;
+    if (!el.tvVideo.muted) {
+      el.tvVideo.volume = 1;
+      tvAudioUnlocked = true;
+      hideTvUnmuteOverlay();
     }
     renderTvUnlockBtn();
     renderTvOsdLabels();
     showTvOsd();
-  }
-
-  /* ---- TV Incoming Web Link Overlay ---- */
-  function onTvWebLink(msg) {
-    var info = sanitizeHttpUrl(msg.url, false);
-    if (!info) return;
-    var title = sanitizeText(msg.title || '', 80);
-    addRecentLink(STORAGE_KEYS.tvLinks, info, title);
-    renderTvRecentLinks();
-
-    el.tvLinkHost.textContent = info.host;
-    if (title) {
-      el.tvLinkTitle.textContent = title;
-      el.tvLinkTitle.hidden = false;
-    } else {
-      el.tvLinkTitle.textContent = '';
-      el.tvLinkTitle.hidden = true;
-    }
-    el.tvLinkUrl.textContent = info.href;
-    el.tvLinkOpen.setAttribute('href', info.href);
-    el.tvLinkNewtab.setAttribute('href', info.href);
-    el.tvLinkOverlay.hidden = false;
-    safeFocus(el.tvLinkOpen);
-    setTimeout(function () {
-      if (!el.tvLinkOverlay.hidden) safeFocus(el.tvLinkOpen);
-    }, 80);
-  }
-
-  function dismissTvLinkOverlay() {
-    el.tvLinkOverlay.hidden = true;
-    if (!el.tvUnmuteOverlay.hidden) safeFocus(el.tvUnmuteBtn);
-    else if (tvStageKind) safeFocus(el.tvCtlPlay);
-    else safeFocus(el.tvUnlockAudioBtn);
   }
 
   /* ---- LG Magic Remote & D-pad handler ---- */
@@ -2736,35 +1984,13 @@
     var isRew = code === 412 || key === 'MediaRewind';
     var isFf = code === 417 || key === 'MediaFastForward';
 
-    /* Incoming web link dialog takes top priority. */
-    if (!el.tvLinkOverlay.hidden) {
-      var linkBtns = [el.tvLinkOpen, el.tvLinkNewtab, el.tvLinkDismiss];
-      if (isBack) {
-        e.preventDefault();
-        dismissTvLinkOverlay();
-      } else if (code === 37 || code === 38) {
-        e.preventDefault();
-        moveFocusInList(linkBtns, -1);
-      } else if (code === 39 || code === 40) {
-        e.preventDefault();
-        moveFocusInList(linkBtns, 1);
-      } else if (isEnter && linkBtns.indexOf(doc.activeElement) < 0) {
-        e.preventDefault();
-        el.tvLinkOpen.click();
-      }
-      return;
-    }
-
     if (!tvStageKind) return;
 
     /* Media error overlay. */
     if (!el.tvMediaError.hidden) {
-      if (isBack) {
+      if (isBack || isEnter) {
         e.preventDefault();
         closeTvStage(true);
-      } else if (code === 37 || code === 39) {
-        e.preventDefault();
-        moveFocusInList([el.tvMediaErrorOpen, el.tvMediaErrorClose], code === 37 ? -1 : 1);
       }
       return;
     }
@@ -2839,9 +2065,6 @@
       phoneAutoConnectRoom = '';
     }
 
-    updateScreenSupportUi();
-    el.linkPasteBtn.hidden = !(navigator.clipboard && typeof navigator.clipboard.readText === 'function');
-    renderPhoneRecentLinks();
     renderPhoneMuteBtn();
     renderFileCastUi();
     renderPhoneConnButtons();
@@ -2880,14 +2103,6 @@
         }
       });
     });
-  }
-
-  function updateScreenSupportUi() {
-    var mobile = isMobileUa(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
-    var hasApi = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
-    var supported = !mobile && hasApi;
-    el.screenSupported.hidden = !supported;
-    el.screenUnsupported.hidden = supported;
   }
 
   function renderPhoneConnButtons() {
@@ -3093,11 +2308,6 @@
       case 'tv-state':
         onSenderTvState(msg);
         break;
-      case 'tv-error':
-        if ((msg.scope === 'url' || msg.scope === 'youtube') && msg.scope === activeCast) {
-          setNotice(el.urlNote, t('tvMediaErrHint'), 'warn');
-        }
-        break;
     }
   }
 
@@ -3130,26 +2340,20 @@
   }
 
   function onSenderTvState(msg) {
-    if (!msg.scope || msg.scope !== activeCast) return;
-    if (msg.scope !== 'file-transfer' && msg.scope !== 'url' && msg.scope !== 'youtube') return;
-    remoteState.scope = msg.scope;
+    if (msg.scope !== 'file-transfer' || activeCast !== 'file-transfer') return;
+    remoteState.scope = 'file-transfer';
     if (typeof msg.paused === 'boolean') remoteState.paused = msg.paused;
     if (isFiniteNum(msg.time) && msg.time >= 0) remoteState.time = msg.time;
     if (isFiniteNum(msg.duration) && msg.duration >= 0) remoteState.duration = msg.duration;
-    if (msg.rate !== undefined) remoteState.rate = normalizeRate(msg.rate);
-    if (msg.scope === 'file-transfer') renderFileRemote();
-    else renderUrlRemote();
+    renderFileRemote();
   }
 
   function onSenderSync(msg) {
-    if (!msg.scope || msg.scope !== activeCast) return;
-    if (msg.scope !== 'file-transfer' && msg.scope !== 'url' && msg.scope !== 'youtube') return;
+    if (msg.scope !== 'file-transfer' || activeCast !== 'file-transfer') return;
     if (msg.action === 'play') remoteState.paused = false;
     else if (msg.action === 'pause') remoteState.paused = true;
     if (isFiniteNum(msg.time) && msg.time >= 0) remoteState.time = msg.time;
-    if (msg.rate !== undefined) remoteState.rate = normalizeRate(msg.rate);
-    if (msg.scope === 'file-transfer') renderFileRemote();
-    else renderUrlRemote();
+    renderFileRemote();
   }
 
   function updateSeekUi(seekEl, timeEl, cur, dur, isSeeking) {
@@ -3193,43 +2397,13 @@
     updateSeekUi(el.fileSeek, el.fileRemoteTime, cur, dur, fileSeeking);
   }
 
-  function renderUrlRemote() {
-    var show = activeCast === 'url' || activeCast === 'youtube';
-    el.urlPlayerWrap.hidden = !show;
-    if (!show) return;
-    el.urlRemoteStatus.textContent = t(remoteState.paused ? 'remotePaused' : 'remotePlaying');
-    el.urlRemoteTitle.textContent = remoteState.title || t('remoteTvOnlySub');
-    el.urlCtlPlayLabel.textContent = t(remoteState.paused ? 'play' : 'pause');
-    var rateStr = String(remoteState.rate || 1);
-    if (el.urlRateSelect.value !== rateStr) el.urlRateSelect.value = rateStr;
-    updateSeekUi(el.urlSeek, el.urlRemoteTime, remoteState.time, remoteState.duration, urlSeeking);
-  }
-
-  /* ---- Sender tabs ---- */
-  function selectPane(name) {
-    activePane = name;
-    var tabs = toArray(doc.querySelectorAll('.sender-tabs [role="tab"]'));
-    for (var i = 0; i < tabs.length; i++) {
-      var paneName = tabs[i].getAttribute('data-pane');
-      var sel = paneName === name;
-      tabs[i].setAttribute('aria-selected', sel ? 'true' : 'false');
-      var pane = byId('pane-' + paneName);
-      if (pane) pane.hidden = !sel;
-    }
-  }
-
   function setActiveCast(kind, vars) {
     activeCast = kind;
     activeCastLabelVars = vars || null;
     renderActiveBar();
     renderFileCastUi();
-    renderUrlRemote();
-    el.screenStartBtn.hidden = activeCast === 'screen';
-    el.screenStopBtn.hidden = activeCast !== 'screen';
-    el.screenCastingCard.hidden = activeCast !== 'screen';
-    el.urlStopBtn.hidden = !(activeCast === 'url' || activeCast === 'youtube');
     /* Only keep the sender screen awake while actively streaming or uploading. */
-    updateWakeLock(activeCast === 'file-mirror' || activeCast === 'file-sending' || activeCast === 'screen');
+    updateWakeLock(activeCast === 'file-mirror' || activeCast === 'file-sending');
   }
 
   function renderActiveBar() {
@@ -3240,10 +2414,7 @@
     var keyMap = {
       'file-mirror': 'activeFileMirror',
       'file-sending': 'activeFileSending',
-      'file-transfer': 'activeFileTransfer',
-      'screen': 'activeScreen',
-      'youtube': 'activeYoutube',
-      'url': 'activeUrl'
+      'file-transfer': 'activeFileTransfer'
     };
     el.phoneActiveText.textContent = t(keyMap[activeCast] || 'activeFileMirror', activeCastLabelVars);
     el.phoneActiveBar.hidden = false;
@@ -3270,16 +2441,6 @@
       }
       outgoingStream = null;
     }
-    if (screenStream) {
-      var sTracks = screenStream.getTracks();
-      for (var j = 0; j < sTracks.length; j++) {
-        try { sTracks[j].stop(); } catch (e) { /* ignore */ }
-      }
-      screenStream = null;
-    }
-    el.screenCastingCard.hidden = true;
-    el.screenCastingTitle.textContent = '';
-    setNotice(el.screenAudioWarn, '');
     setNotice(el.fileCaptureNote, '');
     setNotice(el.phoneMuteHint, '');
 
@@ -3288,16 +2449,12 @@
       try { el.senderFileVideo.pause(); } catch (e) { /* ignore */ }
     }
     restoreAutoPhoneMute();
-    if (activeCast === 'url' || activeCast === 'youtube') {
-      senderUrlKind = '';
-    }
     fileSeeking = false;
-    urlSeeking = false;
     remoteState = { scope: '', paused: false, time: 0, duration: 0, rate: 1, title: '' };
     setActiveCast('', null);
   }
 
-  /* ==================== TAB 1: VIDEO FILE ==================== */
+  /* ==================== VIDEO FILE SENDER ==================== */
   /* Web Audio graph:
    *   senderFileVideo -> MediaElementAudioSourceNode (created ONCE per element)
    *     +-> fileLocalGain (0 when phoneMuted, 1 otherwise) -> audioCtx.destination
@@ -3930,150 +3087,6 @@
     if (activeCast === 'file-sending') setActiveCast('', null);
   }
 
-  /* ==================== TAB 2: SCREEN / TAB MIRRORING ==================== */
-  function startScreenMirror() {
-    if (!isConnected()) { showPhoneToast(t('needConnect')); safeFocus(el.phoneRoomInput); return; }
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
-      updateScreenSupportUi();
-      return;
-    }
-
-    var preset = QUALITY_PRESETS[screenQuality] || QUALITY_PRESETS['1080'];
-    var wantAudio = !!el.screenAudioChk.checked;
-    setNotice(el.screenAudioWarn, '');
-
-    function onStream(stream) {
-      if (!isConnected() || mode !== 'phone') {
-        var ts = stream.getTracks();
-        for (var i = 0; i < ts.length; i++) ts[i].stop();
-        return;
-      }
-      stopSenderCast(false);
-      screenStream = stream;
-      var vTracks = stream.getVideoTracks();
-      var vTrack = vTracks[0];
-      if (vTrack) {
-        try { if ('contentHint' in vTrack) vTrack.contentHint = 'motion'; } catch (e) { /* ignore */ }
-        vTrack.onended = function () {
-          if (screenStream === stream) stopSenderCast(true);
-        };
-      }
-      if (wantAudio && stream.getAudioTracks().length === 0) {
-        setNotice(el.screenAudioWarn, t('screenNoAudio'), 'warn');
-      }
-      var title = (vTrack && vTrack.label) ? sanitizeText(vTrack.label, 120) : t('screenTitle');
-      el.screenCastingTitle.textContent = title;
-      var call = peer.call(PEER_PREFIX + phoneTargetRoom, stream, {
-        sdpTransform: preferH264Sdp,
-        metadata: { kind: 'screen', title: title }
-      });
-      outgoingCall = call;
-      call.on('close', function () {
-        if (outgoingCall === call && activeCast === 'screen') stopSenderCast(false);
-      });
-
-      setActiveCast('screen', { q: screenQuality });
-      scheduleQualityApply(call, function () { return screenQuality; }, function () {
-        var settings = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
-        return { w: settings.width || preset.w, h: settings.height || preset.h };
-      });
-    }
-
-    function onError(err, retried) {
-      var name = err && err.name ? err.name : '';
-      if (name === 'NotAllowedError' || name === 'AbortError') {
-        showPhoneToast(t('screenCancelled'));
-        return;
-      }
-      if (!retried) {
-        try {
-          handlePromise(
-            navigator.mediaDevices.getDisplayMedia({ video: true, audio: wantAudio }),
-            onStream,
-            function (e2) { onError(e2, true); }
-          );
-          return;
-        } catch (e3) { /* fall through */ }
-      }
-      setNotice(el.screenAudioWarn, t('screenFailed'), 'error');
-    }
-
-    try {
-      handlePromise(
-        navigator.mediaDevices.getDisplayMedia({
-          video: {
-            width: { ideal: preset.w },
-            height: { ideal: preset.h },
-            frameRate: { ideal: preset.fps, max: preset.fps }
-          },
-          audio: wantAudio ? {
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false
-          } : false
-        }),
-        onStream,
-        function (err) { onError(err, false); }
-      );
-    } catch (e) {
-      onError(e, false);
-    }
-  }
-
-  /* ==================== TAB 3: YOUTUBE / VIDEO URL ==================== */
-  function openSyncedUrl() {
-    var info = sanitizeHttpUrl(el.urlInput.value, true);
-    if (!info) {
-      setNotice(el.urlNote, t('urlInvalid'), 'error');
-      return;
-    }
-    if (!isConnected()) {
-      showPhoneToast(t('needConnect'));
-      safeFocus(el.phoneRoomInput);
-      return;
-    }
-
-    stopSenderCast(false);
-    setNotice(el.urlNote, '');
-    el.urlRateSelect.value = '1';
-
-    var yt = parseYouTubeUrl(info);
-    if (yt) {
-      senderUrlKind = 'youtube';
-      remoteState = { scope: 'youtube', paused: false, time: yt.start, duration: 0, rate: 1, title: 'YouTube · ' + yt.id };
-      setActiveCast('youtube', { name: yt.id });
-      sendCtrl({ type: 'open-url', kind: 'youtube', videoId: yt.id, start: yt.start });
-      return;
-    }
-
-    senderUrlKind = 'url';
-    remoteState = { scope: 'url', paused: false, time: 0, duration: 0, rate: 1, title: info.host + info.pathname };
-    setActiveCast('url', { name: info.host });
-    sendCtrl({ type: 'open-url', kind: 'url', url: info.href });
-  }
-
-  function sendRemoteScopeControl(scope, action, val, dur) {
-    if (action === 'toggle') {
-      var nextPaused = !remoteState.paused;
-      remoteState.paused = nextPaused;
-      sendCtrl({ type: 'sync', scope: scope, action: nextPaused ? 'pause' : 'play' });
-    } else if (action === 'seek-delta' && isFiniteNum(val)) {
-      var nt = Math.max(0, (remoteState.time || 0) + val);
-      if (isFiniteNum(dur) && dur > 0) nt = Math.min(dur, nt);
-      remoteState.time = nt;
-      sendCtrl({ type: 'sync', scope: scope, action: 'seek-delta', delta: val });
-    } else if (action === 'seek' && isFiniteNum(val)) {
-      var target = Math.max(0, val);
-      if (isFiniteNum(dur) && dur > 0) target = Math.min(dur, target);
-      remoteState.time = target;
-      sendCtrl({ type: 'sync', scope: scope, action: 'seek', time: target });
-    } else if (action === 'rate') {
-      var r = normalizeRate(val);
-      remoteState.rate = r;
-      sendCtrl({ type: 'sync', scope: scope, action: 'rate', rate: r });
-    }
-  }
-
   function senderFileControl(action, val) {
     if (activeCast === 'file-mirror') {
       var v = el.senderFileVideo;
@@ -4094,35 +3107,24 @@
       return;
     }
     if (activeCast === 'file-transfer') {
-      sendRemoteScopeControl('file-transfer', action, val, getFileRemoteDuration());
+      var dur = getFileRemoteDuration();
+      if (action === 'toggle') {
+        var nextPaused = !remoteState.paused;
+        remoteState.paused = nextPaused;
+        sendCtrl({ type: 'sync', scope: 'file-transfer', action: nextPaused ? 'pause' : 'play' });
+      } else if (action === 'seek-delta' && isFiniteNum(val)) {
+        var rnt = Math.max(0, (remoteState.time || 0) + val);
+        if (isFiniteNum(dur) && dur > 0) rnt = Math.min(dur, rnt);
+        remoteState.time = rnt;
+        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'seek-delta', delta: val });
+      } else if (action === 'seek' && isFiniteNum(val)) {
+        var rtarget = Math.max(0, val);
+        if (isFiniteNum(dur) && dur > 0) rtarget = Math.min(dur, rtarget);
+        remoteState.time = rtarget;
+        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'seek', time: rtarget });
+      }
       renderFileRemote();
     }
-  }
-
-  function senderUrlControl(action, val) {
-    if (senderUrlKind !== 'youtube' && senderUrlKind !== 'url') return;
-    sendRemoteScopeControl(senderUrlKind, action, val, remoteState.duration);
-    renderUrlRemote();
-  }
-
-  /* ==================== TAB 4: SEND WEB LINK ==================== */
-  function dispatchWebLink(rawUrl, rawTitle) {
-    var info = sanitizeHttpUrl(rawUrl, true);
-    if (!info) {
-      setNotice(el.linkFeedback, t('linkInvalid'), 'error');
-      return false;
-    }
-    var title = sanitizeText(rawTitle || '', 80);
-    addRecentLink(STORAGE_KEYS.phoneLinks, info, title);
-    renderPhoneRecentLinks();
-
-    if (!isConnected()) {
-      setNotice(el.linkFeedback, t('linkSavedOffline'), 'warn');
-      return false;
-    }
-    sendCtrl({ type: 'web-link', url: info.href, title: title });
-    setNotice(el.linkFeedback, t('linkSent'), 'ok');
-    return true;
   }
 
   /* ==================== MODE SWITCHING ==================== */
@@ -4132,7 +3134,6 @@
     stopSenderCast(false);
     abortTvIncomingTransfer(false);
     closeTvStage(false);
-    el.tvLinkOverlay.hidden = true;
     stopStatsLoop();
     destroyPeer();
     hideBanner();
@@ -4232,10 +3233,6 @@
     el.tvTransferCancelBtn.addEventListener('click', function () {
       abortTvIncomingTransfer(true);
     });
-    el.tvRecentClearBtn.addEventListener('click', function () {
-      storageRemove(STORAGE_KEYS.tvLinks);
-      renderTvRecentLinks();
-    });
 
     /* TV stage & OSD */
     el.tvUnmuteBtn.addEventListener('click', confirmTvUnmute);
@@ -4248,36 +3245,29 @@
     el.tvCtlClose.addEventListener('click', function () { closeTvStage(true); });
     el.tvStage.addEventListener('mousemove', function () { showTvOsd(); });
     el.tvStage.addEventListener('touchstart', function () { showTvOsd(); });
-    el.tvLinkDismiss.addEventListener('click', dismissTvLinkOverlay);
 
-    /* TV <video> events for bidirectional sync & OSD */
+    /* TV <video> events for remote state & OSD */
     el.tvVideo.addEventListener('play', function () {
       renderTvOsdLabels();
       showTvOsd();
       sendTvState(true);
-      if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: tvStageKind, action: 'play', time: el.tvVideo.currentTime, rate: el.tvVideo.playbackRate });
+      if (tvStageKind === 'file-transfer' && Date.now() >= tvSuppressSyncUntil) {
+        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'play', time: el.tvVideo.currentTime });
       }
     });
     el.tvVideo.addEventListener('pause', function () {
       renderTvOsdLabels();
       if (tvStageKind) showTvOsd(true);
       sendTvState(true);
-      if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: tvStageKind, action: 'pause', time: el.tvVideo.currentTime, rate: el.tvVideo.playbackRate });
+      if (tvStageKind === 'file-transfer' && Date.now() >= tvSuppressSyncUntil) {
+        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'pause', time: el.tvVideo.currentTime });
       }
     });
     el.tvVideo.addEventListener('seeked', function () {
       updateTvProgressUi();
       sendTvState(true);
-      if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: tvStageKind, action: 'seek', time: el.tvVideo.currentTime, rate: el.tvVideo.playbackRate });
-      }
-    });
-    el.tvVideo.addEventListener('ratechange', function () {
-      sendTvState(true);
-      if ((tvStageKind === 'file-transfer' || tvStageKind === 'url') && Date.now() >= tvSuppressSyncUntil) {
-        sendCtrl({ type: 'sync', scope: tvStageKind, action: 'rate', rate: normalizeRate(el.tvVideo.playbackRate), time: el.tvVideo.currentTime });
+      if (tvStageKind === 'file-transfer' && Date.now() >= tvSuppressSyncUntil) {
+        sendCtrl({ type: 'sync', scope: 'file-transfer', action: 'seek', time: el.tvVideo.currentTime });
       }
     });
     el.tvVideo.addEventListener('timeupdate', function () {
@@ -4292,9 +3282,8 @@
       sendTvState(true);
     });
     el.tvVideo.addEventListener('error', function () {
-      if (tvStageKind !== 'url' && tvStageKind !== 'file-transfer') return;
-      var mixed = tvStageKind === 'url' && window.location.protocol === 'https:' && tvStageUrl.indexOf('http://') === 0;
-      showTvMediaError(t(mixed ? 'mediaErrMixed' : 'mediaErrGeneric'), tvStageKind === 'url' ? tvStageUrl : '');
+      if (tvStageKind !== 'file-transfer') return;
+      showTvMediaError(t('mediaErrGeneric'));
     });
 
     /* Phone pairing */
@@ -4309,21 +3298,7 @@
     el.phoneDisconnectBtn.addEventListener('click', disconnectPhone);
     el.phoneStopAllBtn.addEventListener('click', function () { stopSenderCast(true); });
 
-    /* Sender tabs & mobile shortcuts */
-    var tabs = toArray(doc.querySelectorAll('.sender-tabs [role="tab"]'));
-    for (i = 0; i < tabs.length; i++) {
-      (function (tab) {
-        tab.addEventListener('click', function () { selectPane(tab.getAttribute('data-pane')); });
-      })(tabs[i]);
-    }
-    var shortcuts = toArray(doc.querySelectorAll('[data-goto-pane]'));
-    for (i = 0; i < shortcuts.length; i++) {
-      (function (btn) {
-        btn.addEventListener('click', function () { selectPane(btn.getAttribute('data-goto-pane')); });
-      })(shortcuts[i]);
-    }
-
-    /* Tab 1: File picker & drag-and-drop */
+    /* File picker & drag-and-drop */
     el.fileInput.addEventListener('change', function () {
       var f = el.fileInput.files && el.fileInput.files[0];
       if (f) onFileSelected(f);
@@ -4437,74 +3412,6 @@
     });
     el.senderFileVideo.addEventListener('volumechange', checkNativeMuteWarning);
 
-    /* Tab 2: Screen / Tab */
-    bindQualityGroup(el.screenQualityGroup, function (q) {
-      screenQuality = q;
-      if (activeCast === 'screen' && screenStream) {
-        var vt = screenStream.getVideoTracks()[0];
-        var st = vt && vt.getSettings ? vt.getSettings() : {};
-        applyVideoSenderQuality(outgoingCall, screenQuality, st.width, st.height);
-        activeCastLabelVars = { q: screenQuality };
-        renderActiveBar();
-      }
-    });
-    el.screenStartBtn.addEventListener('click', startScreenMirror);
-    el.screenStopBtn.addEventListener('click', function () { stopSenderCast(true); });
-
-    /* Tab 3: YouTube / URL */
-    el.urlForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      openSyncedUrl();
-    });
-    el.urlStopBtn.addEventListener('click', function () { stopSenderCast(true); });
-    el.urlCtlRew.addEventListener('click', function () { senderUrlControl('seek-delta', -10); });
-    el.urlCtlPlay.addEventListener('click', function () { senderUrlControl('toggle'); });
-    el.urlCtlFf.addEventListener('click', function () { senderUrlControl('seek-delta', 10); });
-    el.urlRateSelect.addEventListener('change', function () {
-      senderUrlControl('rate', el.urlRateSelect.value);
-    });
-    el.urlSeek.addEventListener('input', function () {
-      var dur = remoteState.duration;
-      if (!(dur > 0)) return;
-      urlSeeking = true;
-      var preview = (parseFloat(el.urlSeek.value) / 1000) * dur;
-      el.urlRemoteTime.textContent = formatTime(preview) + ' / ' + formatTime(dur);
-    });
-    el.urlSeek.addEventListener('change', function () {
-      var dur = remoteState.duration;
-      urlSeeking = false;
-      if (!(dur > 0)) return;
-      senderUrlControl('seek', (parseFloat(el.urlSeek.value) / 1000) * dur);
-    });
-
-    /* Tab 4: Web link */
-    el.linkForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (dispatchWebLink(el.linkUrlInput.value, el.linkTitleInput.value)) {
-        el.linkUrlInput.value = '';
-        el.linkTitleInput.value = '';
-      }
-    });
-    el.linkPasteBtn.addEventListener('click', function () {
-      if (!navigator.clipboard || !navigator.clipboard.readText) return;
-      handlePromise(
-        navigator.clipboard.readText(),
-        function (text) {
-          if (typeof text === 'string' && trimStr(text)) {
-            el.linkUrlInput.value = trimStr(text);
-            safeFocus(el.linkUrlInput);
-          }
-        },
-        function () {
-          setNotice(el.linkFeedback, t('pasteFailed'), 'warn');
-        }
-      );
-    });
-    el.linkRecentClearBtn.addEventListener('click', function () {
-      storageRemove(STORAGE_KEYS.phoneLinks);
-      renderPhoneRecentLinks();
-    });
-
     /* Global listeners */
     doc.addEventListener('keydown', onTvKeyDown);
     doc.addEventListener('visibilitychange', function () {
@@ -4522,6 +3429,5 @@
   /* ==================== BOOT ==================== */
   bindEvents();
   applyLang(lang);
-  selectPane('file');
   setMode(detectInitialMode(), false, query.room || '');
 })();

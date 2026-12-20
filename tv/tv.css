@@ -543,8 +543,7 @@ html[data-lang="ko"] .l-en { display: none; }
   max-width: 580px;
 }
 
-.tv-transfer-card,
-.tv-recent-card { margin-top: 22px; }
+.tv-transfer-card { margin-top: 22px; }
 .tv-transfer-head {
   display: flex;
   align-items: center;
@@ -552,36 +551,6 @@ html[data-lang="ko"] .l-en { display: none; }
   margin-bottom: 14px;
 }
 .tv-transfer-name { font-size: 1.15rem; word-break: break-all; }
-
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.section-head h2,
-.section-head h3 { margin: 0; }
-.tv-recent-card h2 { font-size: 1.15rem; }
-
-.tv-recent-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  grid-gap: 12px;
-  gap: 12px;
-}
-.tv-recent-list li { padding: 0; }
-.tv-recent-item {
-  display: block;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: #1e232b;
-  border: 1px solid #2e3540;
-  color: #f2f2ee;
-  text-decoration: none;
-}
-.tv-recent-item:hover { background: #282f3a; color: #ffffff; text-decoration: none; }
-.tv-recent-item strong { display: block; font-size: 1rem; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tv-recent-item span { display: block; font-size: 0.82rem; color: #a4a9b2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ==================== TV THEATER STAGE & OSD ==================== */
 .tv-stage {
@@ -604,16 +573,6 @@ html[data-lang="ko"] .l-en { display: none; }
   object-fit: contain;
   background: #000000;
 }
-.tv-yt-wrap,
-.tv-yt-wrap iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
 .tv-osd {
   position: absolute;
   top: 0;
@@ -789,7 +748,7 @@ html[data-lang="ko"] .l-en { display: none; }
 .tv-unmute-btn strong { font-size: 1.9rem; line-height: 1.25; letter-spacing: -0.01em; }
 .tv-unmute-sub { margin-top: 8px; font-size: 1rem; color: #dbeafe; }
 
-/* ---- Dialog / Incoming web link overlay ---- */
+/* ---- Dialog overlay ---- */
 .tv-overlay-backdrop {
   position: fixed;
   top: 0;
@@ -816,32 +775,6 @@ html[data-lang="ko"] .l-en { display: none; }
 }
 .tv-dialog-title { margin: 0 0 10px; font-size: 1.6rem; color: #ffffff; }
 .tv-dialog-body { margin: 0 0 24px; color: #c5cad3; font-size: 1.05rem; }
-.tv-link-host { margin: 4px 0 8px; font-size: 2.1rem; line-height: 1.2; color: #ffffff; word-break: break-all; }
-.tv-link-title { margin: 0 0 8px; font-size: 1.2rem; font-weight: 500; color: #e2e6ed; }
-.tv-link-url {
-  margin: 0 0 28px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.92rem;
-  color: #9aa2b0;
-  word-break: break-all;
-  max-height: 4.6em;
-  overflow: hidden;
-}
-.tv-link-primary {
-  display: block;
-  width: 100%;
-  padding: 22px 28px;
-  margin-bottom: 16px;
-  border-radius: 16px;
-  background: #7fb0ea;
-  color: #09131f;
-  font-size: 1.6rem;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-}
-.tv-link-primary:hover { background: #a7cbf4; color: #09131f; text-decoration: none; }
-.tv-link-primary:focus { background: #a7cbf4; outline: 4px solid #ffffff; outline-offset: 4px; }
 .tv-dialog-actions {
   display: flex;
   justify-content: center;
@@ -912,49 +845,6 @@ html[data-lang="ko"] .l-en { display: none; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* 4 sender tabs: 4-up on desktop, 2x2 button grid on mobile. */
-.sender-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-gap: 8px;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.sender-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 500;
-  line-height: 1.25;
-  min-height: 68px;
-  padding: 10px 8px;
-  border-radius: 12px;
-  border: 1px solid var(--tv-rule);
-  background: var(--tv-surface);
-  color: var(--tv-muted);
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-.sender-tabs button .ico { margin-bottom: 6px; width: 20px; height: 20px; }
-.sender-tabs button:hover { color: var(--tv-fg); background: var(--tv-subtle); }
-.sender-tabs button[aria-selected="true"] {
-  background: var(--tv-accent-soft);
-  border-color: var(--tv-accent);
-  color: var(--tv-accent);
-  font-weight: 600;
-}
-.sender-tabs button:focus { outline: 2px solid var(--tv-accent); outline-offset: 2px; }
-
-.pane-title {
-  margin: 0 0 8px;
-  font-size: 1.12rem;
-  font-weight: 600;
 }
 
 .file-drop {
@@ -1162,15 +1052,6 @@ html[data-lang="ko"] .l-en { display: none; }
 }
 .chip-btn:focus { outline: 2px solid var(--tv-accent); outline-offset: 1px; }
 
-.check-row {
-  display: inline-flex;
-  align-items: center;
-  margin: 8px 0 6px;
-  font-size: 0.94rem;
-  cursor: pointer;
-}
-.check-row input { width: 18px; height: 18px; margin: 0 9px 0 0; }
-
 .field-hint {
   margin: 8px 0 0;
   font-size: 0.86rem;
@@ -1218,81 +1099,7 @@ html[data-lang="ko"] .l-en { display: none; }
 }
 .action-row > .btn { margin: 5px; }
 .action-row > .btn-primary { flex: 1 1 180px; }
-#file-stop-btn,
-#screen-stop-btn { flex: 1 1 180px; }
-
-.stack-form { margin-top: 12px; }
-.stack-form > .text-input + .text-input,
-.stack-form > .input-with-btn + .text-input { margin-top: 10px; }
-.input-with-btn { display: flex; }
-.input-with-btn .text-input { flex: 1 1 auto; min-width: 0; }
-.input-with-btn .btn { margin-left: 8px; flex: none; }
-
-.text-input,
-.select-input {
-  font: inherit;
-  font-size: 0.96rem;
-  padding: 10px 13px;
-  border-radius: 10px;
-  border: 1px solid var(--tv-rule);
-  background: var(--tv-bg);
-  color: var(--tv-fg);
-}
-.text-input { display: block; width: 100%; }
-.select-input { font-size: 0.86rem; padding: 6px 10px; border-radius: 8px; }
-.text-input:focus,
-.select-input:focus { outline: 2px solid var(--tv-accent); outline-offset: 1px; border-color: var(--tv-accent); }
-
-.shortcut-list { margin-top: 14px; }
-.shortcut-btn {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  padding: 13px 15px;
-  border-radius: 11px;
-  border: 1px solid var(--tv-rule);
-  background: var(--tv-bg);
-  color: var(--tv-fg);
-  cursor: pointer;
-}
-.shortcut-btn + .shortcut-btn { margin-top: 8px; }
-.shortcut-btn:hover { border-color: var(--tv-accent); background: var(--tv-accent-soft); }
-.shortcut-btn:focus { outline: 2px solid var(--tv-accent); outline-offset: 2px; }
-.shortcut-btn strong { display: block; font-size: 0.96rem; color: var(--tv-accent); margin-bottom: 2px; }
-.shortcut-btn > span { display: block; font-size: 0.84rem; color: var(--tv-muted); }
-
-.recent-wrap {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--tv-rule);
-}
-.recent-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--tv-rule);
-}
-.recent-list li:last-child { border-bottom: 0; padding-bottom: 0; }
-.recent-info { flex: 1 1 auto; min-width: 0; margin-right: 10px; }
-.recent-info strong {
-  display: block;
-  font-size: 0.92rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.recent-info span {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--tv-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.recent-actions { display: flex; align-items: center; flex: none; }
-.recent-actions > * + * { margin-left: 6px; }
+#file-stop-btn { flex: 1 1 180px; }
 
 .phone-toast {
   position: fixed;
@@ -1340,21 +1147,6 @@ html[data-lang="ko"] .l-en { display: none; }
   .tv-pill-group button { padding: 5px 9px; font-size: 0.78rem; }
   .tv-page main.tv-main { padding: 18px 14px 44px; }
   .tv-card { padding: 16px; }
-
-  /* 2x2 button grid on mobile */
-  .sender-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-gap: 8px;
-    gap: 8px;
-  }
-  .sender-tabs button {
-    flex-direction: row;
-    min-height: 52px;
-    padding: 10px 10px;
-    font-size: 0.86rem;
-  }
-  .sender-tabs button .ico { margin: 0 7px 0 0; width: 18px; height: 18px; }
-
   .room-input { font-size: 1.4rem; letter-spacing: 0.22em; }
   .seg-btn { font-size: 0.8rem; padding: 8px 6px; }
   .tv-osd-top { padding: 16px 18px 24px; }
@@ -1363,6 +1155,4 @@ html[data-lang="ko"] .l-en { display: none; }
   .tv-unmute-btn { padding: 24px 26px; }
   .tv-unmute-btn strong { font-size: 1.35rem; }
   .tv-dialog { padding: 26px 20px; }
-  .tv-link-host { font-size: 1.5rem; }
-  .tv-link-primary { font-size: 1.25rem; padding: 16px 18px; }
 }
