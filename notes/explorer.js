@@ -14,6 +14,8 @@
     memory: {
       title: 'Memory',
       link: 'notes/memory/',
+      first: 'proc',
+      custom: function () { return memoryOverview(); },
       nodes: [
         { key: 'proc', row: 0, col: 0, span: 2, n: 'Processes A, B, … (each its own virtual address space)', s: 'VMAs: anonymous (heap, stack) / file-backed (mmap, program text)' },
         { key: 'pt', row: 1, col: 0, span: 2, n: 'Page tables · MMU · TLB', s: 'virtual address → physical page; no entry means a page fault', k: 'hw' },
@@ -104,23 +106,115 @@
           note: 'Every process that opens the same file sees the same physical page.',
           anchor: '#big-picture'
         },
-        lru: {
-          title: 'LRU lists and memory reclaim',
+        'r-stack': {
+          title: 'Stack (anonymous)',
           steps: [
-            { n: 'lruvec (NUMA node × cgroup)', s: 'one set of lists per combination' },
+            { n: 'Top of user space, near 0x7ffd…', s: 'grows down as functions call deeper', k: 'anon' },
+            { n: 'A new stack page is touched', s: 'page fault → zero-filled anonymous page', k: 'warn' },
             { alt: [
-              { n: 'Anonymous LRU', s: 'active_anon / inactive_anon', k: 'anon' },
-              { n: 'File LRU', s: 'active_file / inactive_file', k: 'file' }
+              { n: 'Guard gap below', s: 'running past it → SIGSEGV (stack overflow)', k: 'warn' },
+              { n: 'Thread stacks', s: 'separate anonymous mmap areas (8 MB default)', k: 'anon' }
             ] },
-            { n: 'Free memory drops below a watermark', s: 'below low → kswapd wakes; below min → the allocating task reclaims itself', k: 'warn' },
-            { alt: [
-              { n: 'Anonymous page', s: 'write to swap, then free (swappiness sets the balance)', k: 'anon' },
-              { n: 'Clean file page', s: 'just drop it; the disk has the original', k: 'file' },
-              { n: 'Dirty file page', s: 'write back, then free', k: 'file' }
-            ] },
-            { n: 'Freed pages go back to buddy', s: 'if that still is not enough, the OOM killer ends a process', k: 'warn' }
+            { n: 'Cold stack pages', s: 'anonymous LRU → swap like any other anonymous page', k: 'anon' }
           ],
-          note: 'Recent kernels can also track age in generations (MGLRU).',
+          note: 'Every process has its own stack; nothing here is shared between A and B.',
+          anchor: '#map'
+        },
+        'r-lib': {
+          title: 'Shared library: libc.so (file-backed)',
+          steps: [
+            { n: 'ld.so maps libc.so near 0x7f…', s: 'mmap of the file, MAP_PRIVATE', k: 'file' },
+            { alt: [
+              { n: 'Code (r-x)', s: 'never written → stays the page-cache page, shared by every process', k: 'file' },
+              { n: 'Data (rw-)', s: 'first write → private anonymous copy (COW)', k: 'anon' }
+            ] },
+            { n: 'A and B: PTEs point at the same physical page', s: 'one copy of libc code in RAM for the whole system', k: 'file' },
+            { n: 'Cold code pages', s: 'just dropped; re-read from the file on the next fault', k: 'file' }
+          ],
+          note: 'This is why RSS overstates memory use: shared pages are counted in every process (see PSS).',
+          anchor: '#mmap'
+        },
+        'r-anonmap': {
+          title: 'Anonymous mmap: large malloc, thread arenas',
+          steps: [
+            { n: 'malloc(1 MB)', s: 'at or above the threshold (128 KB by default)' },
+            { n: 'mmap(MAP_PRIVATE | MAP_ANONYMOUS)', s: 'kernel creates a VMA and returns; no pages yet', k: 'anon' },
+            { n: 'First touch of each 4 KB page', s: 'page fault → zero page from buddy → PTE', k: 'warn' },
+            { n: 'free()', s: 'munmap: PTEs removed, pages back to buddy, TLB flushed', k: 'anon' }
+          ],
+          note: 'Malloc arenas for non-main threads also live in anonymous mmap areas.',
+          anchor: '#malloc'
+        },
+        'r-filemap': {
+          title: 'mmap of a data file (file-backed, shared)',
+          steps: [
+            { n: 'mmap(fd of data.db, MAP_SHARED)', s: 'VMA linked to the file', k: 'file' },
+            { n: 'Touch → filemap_fault', s: 'page found or read into the page cache', k: 'file' },
+            { n: 'Store through the mapping', s: 'page cache page marked dirty, no copy', k: 'file' },
+            { alt: [
+              { n: 'Other processes', s: 'see the change at once (same page)', k: 'file' },
+              { n: 'Disk', s: 'gets it later via writeback, or msync()', k: 'file' }
+            ] }
+          ],
+          note: 'With MAP_PRIVATE instead, the first write would make a private anonymous copy.',
+          anchor: '#mmap'
+        },
+        'r-heap': {
+          title: 'Heap (brk)',
+          steps: [
+            { n: 'Starts right after the program’s data', s: 'grows up, address randomized by ASLR', k: 'anon' },
+            { n: 'Small malloc', s: 'glibc serves it from tcache and bins inside the heap' },
+            { n: 'Heap runs out', s: 'brk() moves the program break up; still no pages', k: 'anon' },
+            { n: 'First touch', s: 'page fault → anonymous page', k: 'warn' },
+            { n: 'free()', s: 'chunk returns to glibc; the heap shrinks only from the top' }
+          ],
+          note: 'Threads other than main get their own arenas in anonymous mmap areas instead.',
+          anchor: '#malloc'
+        },
+        'r-text': {
+          title: 'Program text and data',
+          steps: [
+            { n: 'ELF executable mapped from its file', s: 'PIE binaries near 0x5555… (randomized)', k: 'file' },
+            { alt: [
+              { n: 'Text (r-x)', s: 'file-backed, shared by every process running it', k: 'file' },
+              { n: 'Data (rw-)', s: 'private: written pages become anonymous (COW)', k: 'anon' },
+              { n: 'BSS', s: 'zero-initialized globals: anonymous pages', k: 'anon' }
+            ] }
+          ],
+          note: 'Two copies of the same program share their code pages but not their written data.',
+          anchor: '#map'
+        },
+        'lru-anon': {
+          title: 'Anonymous pages on the LRU',
+          steps: [
+            { n: 'New anonymous page', s: 'added at the head of inactive_anon (since Linux 5.9)', k: 'anon' },
+            { alt: [
+              { n: 'Accessed again', s: 'promoted to active_anon', k: 'anon' },
+              { n: 'Not accessed', s: 'slides toward the tail of inactive_anon' }
+            ] },
+            { n: 'Active list grows too large', s: 'aging demotes its cold pages back to inactive' },
+            { n: 'Reclaim takes the inactive tail', s: 'swap out: zswap, zram or disk', k: 'warn' },
+            { n: 'Touched again → swap-in fault', s: 'if evicted only recently (workingset refault), it goes straight to active', k: 'anon' }
+          ],
+          note: 'vm.swappiness tilts reclaim between the anonymous and file lists. MGLRU replaces the two lists with generations.',
+          anchor: '#big-picture'
+        },
+        'lru-file': {
+          title: 'File pages on the LRU',
+          steps: [
+            { n: 'Page read into the page cache', s: 'added at the head of inactive_file', k: 'file' },
+            { alt: [
+              { n: 'Accessed a second time', s: 'promoted to active_file', k: 'file' },
+              { n: 'Used once (streaming read)', s: 'stays inactive and leaves soon', k: 'file' }
+            ] },
+            { n: 'Aging', s: 'cold active pages are demoted back to inactive' },
+            { alt: [
+              { n: 'Clean page at the tail', s: 'dropped at once; the file has it', k: 'file' },
+              { n: 'Dirty page at the tail', s: 'writeback first, then dropped', k: 'warn' }
+            ] },
+            { n: 'Needed again → refault', s: 're-read from the file; recent evictions go straight to active', k: 'file' }
+          ],
+          note: 'Clean file pages are the cheapest memory to reclaim, so they usually go first.',
           anchor: '#big-picture'
         },
         buddy: {
@@ -575,10 +669,103 @@
       (dashed ? ' stroke-dasharray="4 4"' : '') + ' marker-end="url(#' + id + '-' + (k || 'none') + ')"/>';
   }
 
+
+  /* ---------------- custom memory overview ---------------- */
+
+  function memoryOverview() {
+    var id = 'xo-memory';
+    var out = '<svg viewBox="0 0 ' + W + ' 680" role="group" aria-label="Memory overview: two address spaces, page tables, page pools and LRU lists">' + markers(id);
+    function g(key, inner, label) {
+      return '<g class="x-node" data-key="' + key + '" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(label) + ': show details">' + inner + '</g>';
+    }
+    function rect(x, y, w, h, k, extra) {
+      var col = COLORS[k || 'none'], tinted = k && k !== 'none';
+      return '<rect class="x-hit" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + (tinted ? col : 'var(--x-card)') +
+        '" fill-opacity="' + (tinted ? 0.16 : 1) + '" stroke="' + col + '" stroke-width="' + (tinted ? 1.6 : 1.25) + '"' + (extra || '') + '/>';
+    }
+    function txt(x, y, s, o) {
+      o = o || {};
+      return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + (o.fs || 12) + '"' +
+        (o.b ? ' font-weight="600"' : '') + ' fill="' + (o.c || 'var(--x-fg)') + '">' + esc(s) + '</text>';
+    }
+    function box(key, x, y, w, h, k, name, sub) {
+      return g(key, rect(x, y, w, h, k) + txt(x + w / 2, y + (sub ? 23 : h / 2 + 4.5), name, { b: true, fs: 13 }) +
+        (sub ? txt(x + w / 2, y + 41, sub, { fs: 11, c: 'var(--x-muted-text)' }) : ''), name);
+    }
+    function process(x, name, regions) {
+      var o = box('proc', x, 8, 320, 34, 'none', name, '');
+      var bx = x + 100, bw = 220;
+      regions.forEach(function (r) {
+        if (r.empty) {
+          o += '<rect x="' + bx + '" y="' + r.y + '" width="' + bw + '" height="' + r.h + '" fill="none" stroke="var(--x-muted)" stroke-dasharray="3 4"/>';
+          o += txt(bx + bw / 2, r.y + r.h / 2 + 4, r.label, { fs: 11, c: 'var(--x-muted-text)' });
+          return;
+        }
+        o += g(r.key, rect(bx, r.y, bw, r.h, r.k) + txt(bx + bw / 2, r.y + r.h / 2 + 4.5, r.label, { fs: 12 }), r.label);
+        if (r.addr) o += txt(x + 92, r.y + r.h / 2 + 4, r.addr, { a: 'end', fs: 10.5, c: 'var(--x-muted-text)' });
+      });
+      return o;
+    }
+    var A = [
+      { key: 'r-stack', y: 52, h: 28, k: 'anon', label: 'stack ↓', addr: '0x7ffd…' },
+      { key: 'r-lib', y: 92, h: 28, k: 'file', label: 'libc.so code · shared', addr: '0x7f3a…' },
+      { key: 'r-anonmap', y: 124, h: 28, k: 'anon', label: 'anon mmap · big malloc', addr: '0x7f2c…' },
+      { empty: true, y: 156, h: 44, label: 'unused · no page tables' },
+      { key: 'r-heap', y: 204, h: 28, k: 'anon', label: 'heap ↑ (brk)', addr: '0x5556…' },
+      { key: 'r-text', y: 236, h: 28, k: 'file', label: 'program text · data', addr: '0x5555…' }
+    ];
+    var B = [
+      { key: 'r-stack', y: 52, h: 28, k: 'anon', label: 'stack ↓', addr: '0x7ffc…' },
+      { key: 'r-lib', y: 92, h: 28, k: 'file', label: 'libc.so code · shared', addr: '0x7f91…' },
+      { key: 'r-filemap', y: 124, h: 28, k: 'file', label: 'data.db · MAP_SHARED', addr: '0x7f80…' },
+      { empty: true, y: 156, h: 44, label: 'unused · no page tables' },
+      { key: 'r-heap', y: 204, h: 28, k: 'anon', label: 'heap ↑ (brk)', addr: '0x55d2…' },
+      { key: 'r-text', y: 236, h: 28, k: 'file', label: 'program text · data', addr: '0x55d1…' }
+    ];
+    out += process(20, 'Process A', A) + process(380, 'Process B', B);
+
+    // address space -> page tables
+    out += arrow(id, 225, 264, 225, 296) + arrow(id, 590, 264, 590, 296);
+    out += box('pt', 20, 296, 310, 52, 'hw', 'Page table A', 'virtual → physical (PTEs)');
+    out += box('pt', 390, 296, 310, 52, 'hw', 'Page table B', 'its own; kernel half shared');
+
+    // page tables -> pools
+    out += arrow(id, 110, 348, 110, 384, 'anon') + arrow(id, 290, 348, 470, 384, 'file');
+    out += arrow(id, 430, 348, 250, 384, 'anon') + arrow(id, 620, 348, 620, 384, 'file');
+    out += box('anon', 20, 384, 270, 60, 'anon', 'Anonymous pages', 'stack · heap · anon mmap · COW copies');
+    out += box('buddy', 306, 392, 108, 44, 'none', 'buddy', '');
+    out += txt(360, 456, 'fresh pages', { fs: 10.5, c: 'var(--x-muted-text)' });
+    out += arrow(id, 306, 414, 292, 414) + arrow(id, 414, 414, 428, 414);
+    out += box('pc', 430, 384, 270, 60, 'file', 'Page cache', 'libc code (A + B share) · data.db');
+
+    // LRU loops
+    function loop(x, kind, inKey, inactiveName, activeName, outKey, outName, outSub, refault) {
+      var o = '';
+      o += arrow(id, x + 75, 444, x + 75, 510, kind);
+      o += box(inKey, x, 510, 150, 52, kind, inactiveName, 'new pages start here');
+      o += box(inKey, x + 170, 510, 150, 52, kind, activeName, 'used again');
+      o += '<path d="M' + (x + 130) + ' 510C' + (x + 130) + ' 486 ' + (x + 190) + ' 486 ' + (x + 190) + ' 508" fill="none" stroke="' + COLORS[kind] + '" stroke-width="1.5" marker-end="url(#' + id + '-' + kind + ')"/>';
+      o += txt(x + 160, 480, 'promote', { fs: 10.5, c: COLORS[kind] });
+      o += '<path d="M' + (x + 190) + ' 562C' + (x + 190) + ' 586 ' + (x + 130) + ' 586 ' + (x + 130) + ' 564" fill="none" stroke="var(--x-muted)" stroke-width="1.25" marker-end="url(#' + id + '-none)"/>';
+      o += txt(x + 160, 598, 'aging', { fs: 10.5, c: 'var(--x-muted-text)' });
+      o += arrow(id, x + 40, 562, x + 40, 618, 'warn');
+      o += txt(x + 46, 600, 'evict tail', { a: 'start', fs: 10.5, c: COLORS.warn });
+      o += box(outKey, x, 618, 210, 52, kind, outName, outSub);
+      o += '<path d="M' + (x + 210) + ' 644H' + (x + 280) + 'V564" fill="none" stroke="' + COLORS[kind] + '" stroke-width="1.25" stroke-dasharray="4 4" marker-end="url(#' + id + '-' + kind + ')"/>';
+      o += txt(x + 286, 614, refault, { a: 'start', fs: 10.5, c: COLORS[kind] });
+      return o;
+    }
+    out += txt(20, 474, 'LRU', { a: 'start', fs: 11, b: true, c: 'var(--x-muted-text)' });
+    out += loop(20, 'anon', 'lru-anon', 'inactive_anon', 'active_anon', 'swap', 'swap', 'zswap · zram · disk', 'refault');
+    out += loop(380, 'file', 'lru-file', 'inactive_file', 'active_file', 'wb', 'drop / writeback', 'clean: drop · dirty: write first', 'refault');
+    return out + '</svg>';
+  }
+
   /* ---------------- overview ---------------- */
 
   function renderOverview(topicKey) {
     var t = TOPICS[topicKey];
+    if (t.custom) return t.custom();
     var colW = (W - 2 * M - GAP) / 2;
     var rows = {};
     t.nodes.forEach(function (nd) {
@@ -718,7 +905,7 @@
           if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); }
         });
       });
-      select(topicKey, TOPICS[topicKey].nodes[0].key, false);
+      select(topicKey, TOPICS[topicKey].first || TOPICS[topicKey].nodes[0].key, false);
     }
 
     tabs.forEach(function (b) {
