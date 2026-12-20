@@ -1,12 +1,13 @@
 /* F2FS tab: an interactive map of the on-disk layout,
-   the index tree and the write / reclaim path. Content follows fs/f2fs in Linux 7.4. */
+   the index tree and the write / reclaim path. Content follows fs/f2fs on the g-dev-test branch
+   (github.com/Sys-AI-Foundation/f2fs, Linux 7.4 + f2fs patches up to 2026-12-17). */
 (function () {
   'use strict';
 
   var root = document.getElementById('f2fs');
   if (!root) return;
 
-  var SRC = 'https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs.git/tree/';
+  var SRC = 'https://github.com/Sys-AI-Foundation/f2fs/blob/g-dev-test/';
   var lang = 'en';
 
   /* ---------------- language ---------------- */
@@ -94,10 +95,10 @@
     geom: {
       t: { en: 'Block → segment → section → zone', ko: '블록 → 세그먼트 → 섹션 → 존' },
       b: [
-        { en: 'Block: the I/O unit, the kernel page size — 4 KB on most systems, 16 KB on 16 KB-page kernels.',
-          ko: '블록: I/O 단위이고 커널 페이지 크기와 같습니다. 대부분 4 KB, 16 KB 페이지 커널에서는 16 KB.' },
-        { en: 'Segment: 512 blocks (2 MB with 4 KB blocks, 8 MB with 16 KB). The unit SIT and SSA track, and the unit a log fills before moving on.',
-          ko: '세그먼트: 블록 512개(4 KB 블록이면 2 MB, 16 KB면 8 MB). SIT와 SSA가 추적하는 단위이고, 로그가 하나를 다 채우면 다음으로 넘어갑니다.' },
+        { en: 'Block: the I/O unit, from 4 KB up to the kernel page size. On g-dev-test a block may also be smaller than a page (subpage blocks), e.g. 4 KB blocks on a 16 KB-page kernel; /sys/fs/f2fs/features/subpage_block says whether the running kernel can mount that.',
+          ko: '블록: I/O 단위로, 4 KB부터 커널 페이지 크기까지입니다. g-dev-test에서는 블록이 페이지보다 작을 수도 있습니다(subpage block). 예: 16 KB 페이지 커널에서 4 KB 블록. 실행 중인 커널이 이를 마운트할 수 있는지는 /sys/fs/f2fs/features/subpage_block으로 알 수 있습니다.' },
+        { en: 'Segment: 512 blocks (2 MB with 4 KB blocks, 8 MB with 16 KB blocks). The unit SIT and SSA track, and the unit a log fills before moving on.',
+          ko: '세그먼트: 블록 512개(4 KB 블록이면 2 MB, 16 KB 블록이면 8 MB). SIT와 SSA가 추적하는 단위이고, 로그가 하나를 다 채우면 다음으로 넘어갑니다.' },
         { en: 'Section: N segments (mkfs -s). The unit of garbage collection — a whole section is cleaned and freed together. On zoned devices a section matches a device zone.',
           ko: '섹션: 세그먼트 N개(mkfs -s). 가비지 컬렉션 단위로, 섹션 전체를 한 번에 정리하고 비웁니다. 존 장치에서는 섹션이 장치의 존과 같은 크기입니다.' },
         { en: 'Zone: N sections (mkfs -z). F2FS tries to keep the active logs in different zones so hot and cold data do not mix inside one FTL region.',
@@ -113,8 +114,8 @@
           ko: '로그를 하나만 두지 않고 노드/데이터 각각 핫·웜·콜드로 여섯 개를 둡니다. 수명이 비슷한 블록이 같은 세그먼트에 모이므로, 세그먼트가 "전부 유효" 아니면 "전부 무효"가 되기 쉬워서 정리 비용이 싸집니다.' },
         { en: 'Node: hot = direct nodes of directories, warm = direct nodes of regular files, cold = indirect nodes.',
           ko: '노드: 핫 = 디렉터리의 direct 노드, 웜 = 일반 파일의 direct 노드, 콜드 = indirect 노드.' },
-        { en: 'Data (as the 7.4 code decides it): cold = blocks moved by GC, files marked cold (cold extension list) and compressed data; hot = files with few dirty blocks (≤ 16 by default, which covers most directory blocks), hot-extension files, atomic-write COW data and in-place-update candidates; otherwise the age extent cache or the write-lifetime hint decides, defaulting to warm.',
-          ko: '데이터(7.4 코드 기준): 콜드 = GC가 옮기는 블록, 콜드로 표시된 파일(콜드 확장자 목록), 압축 데이터. 핫 = 더티 블록이 적은 파일(기본 16개 이하, 디렉터리 블록 대부분이 여기 해당), 핫 확장자 파일, atomic write의 COW 데이터, 제자리 갱신 대상. 그 밖에는 age extent cache나 write-lifetime 힌트가 정하고, 기본값은 웜입니다.' },
+        { en: 'Data (as the 7.4 code decides it): cold = blocks moved by GC, files marked cold (cold extension list) and compressed data; hot = files with few dirty blocks (≤ 16 by default — the per-inode counter now counts blocks, not pages — which covers most directory blocks), hot-extension files, atomic-write COW data and in-place-update candidates; otherwise the age extent cache or the write-lifetime hint decides, defaulting to warm.',
+          ko: '데이터(7.4 코드 기준): 콜드 = GC가 옮기는 블록, 콜드로 표시된 파일(콜드 확장자 목록), 압축 데이터. 핫 = 더티 블록이 적은 파일(기본 16개 이하 — inode별 카운터는 이제 페이지가 아니라 블록을 셈 — 디렉터리 블록 대부분이 여기 해당), 핫 확장자 파일, atomic write의 COW 데이터, 제자리 갱신 대상. 그 밖에는 age extent cache나 write-lifetime 힌트가 정하고, 기본값은 웜입니다.' },
         { en: 'Two more logs live only in memory: one for pinned files (consecutive addresses) and one for ATGC, which recycles space across all data temperatures. active_logs=2 or 4 folds the six into fewer.',
           ko: '메모리에만 있는 로그가 두 개 더 있습니다: 연속 주소가 필요한 pinned 파일용, 그리고 모든 온도의 데이터 영역에서 공간을 재활용하는 ATGC용. active_logs=2 또는 4로 여섯 개를 줄일 수도 있습니다.' }
       ],
@@ -215,8 +216,10 @@
       b: [
         { en: 'File data goes into the page cache as dirty folios; nothing reaches the disk yet. Block addresses are reserved (NEW_ADDR) so space is accounted for.',
           ko: '파일 데이터는 page cache에 dirty folio로 들어가고, 아직 디스크에는 아무것도 가지 않습니다. 블록 주소를 예약(NEW_ADDR)해서 공간은 미리 계산해 둡니다.' },
-        { en: 'Immutable, uncompressed regular files can use large folios for faster reads.',
-          ko: '변경 불가(immutable)이고 압축되지 않은 일반 파일은 large folio를 써서 더 빨리 읽을 수 있습니다.' }
+        { en: 'Large folios: the read and write paths (buffered writes, writeback, mmap faults, truncate, GC, atomic files) now handle folios bigger than a page, with dirty state tracked per block. Immutable files use them today; writable files are still held at order 0 as a transitional step while the write path is audited. A file uses either large folios or compression, never both at once.',
+          ko: 'Large folio: 읽기·쓰기 경로(buffered write, writeback, mmap fault, truncate, GC, atomic 파일)가 이제 페이지보다 큰 folio를 다루고, dirty 상태는 블록 단위로 추적합니다. 지금은 immutable 파일이 쓰고, 쓰기 가능한 파일은 write 경로를 검토하는 동안 과도기로 order 0에 머물러 있습니다. 한 파일은 large folio와 압축 중 하나만 씁니다.' },
+        { en: 'Writes with IOCB_NOWAIT no longer block on timestamp updates or suid/sgid removal; they return -EAGAIN instead. A hardware-poisoned dirty folio is now dropped from the page cache instead of being written back.',
+          ko: 'IOCB_NOWAIT 쓰기는 이제 타임스탬프 갱신이나 suid/sgid 제거에서 막히지 않고 -EAGAIN을 돌려줍니다. 하드웨어 오류(poison)가 난 dirty folio는 다시 쓰지 않고 page cache에서 버립니다.' }
       ],
       src: ['fs/f2fs/file.c', 'fs/f2fs/data.c']
     },
@@ -225,8 +228,8 @@
       b: [
         { en: 'New in the 7.4 code: node blocks, metadata blocks (CP, SIT, NAT, SSA) and compressed blocks are no longer kept in the page cache of hidden meta/node inodes. F2FS has its own block cache: a radix tree (keyed by node ID for nodes, block address for meta and compressed data) plus an LRU list and a shrinker.',
           ko: '7.4 코드의 새 구조입니다. 노드 블록, 메타 블록(CP, SIT, NAT, SSA), 압축 블록을 더 이상 숨겨진 meta/node inode의 page cache에 두지 않습니다. F2FS 전용 블록 캐시를 씁니다: radix tree(노드는 노드 ID, 메타·압축 데이터는 블록 주소가 키)와 LRU 목록, shrinker.' },
-        { en: 'Entries carry their own dirty and writeback state, and writeback of node/meta blocks is driven from this cache.',
-          ko: '엔트리마다 dirty·writeback 상태를 따로 가지고, 노드/메타 블록의 writeback도 이 캐시에서 진행됩니다.' }
+        { en: 'Entries carry their own refcount, dirty and writeback state, and writeback of node/meta blocks is driven from this cache. Its memory is allocated as reclaimable. Compressed-cache entries record their owner inode themselves, so folio.private no longer carries it.',
+          ko: '엔트리마다 참조 카운트와 dirty·writeback 상태를 따로 가지고, 노드/메타 블록의 writeback도 이 캐시에서 진행됩니다. 메모리는 회수 가능(reclaimable)으로 할당합니다. 압축 캐시 엔트리는 주인 inode를 직접 기록하므로 folio.private에 더 이상 넣지 않습니다.' }
       ],
       f: [{ en: 'F2FS_META_CACHE, F2FS_NODE_CACHE, F2FS_COMPRESS_CACHE', ko: 'F2FS_META_CACHE, F2FS_NODE_CACHE, F2FS_COMPRESS_CACHE' }],
       src: ['fs/f2fs/cache.c', 'fs/f2fs/cache.h']
@@ -277,17 +280,19 @@
         { en: 'Writing a checkpoint: block new operations briefly, flush dirty node and meta blocks, write dirty NAT and SIT entries (or put them in the journals), then write the CP pack to the other slot with a cache flush. After that the on-disk state is consistent.',
           ko: '체크포인트 쓰기: 잠깐 새 작업을 막고, dirty 노드·메타 블록을 내보내고, dirty NAT·SIT 엔트리를 쓰고(또는 저널에 넣고), 반대쪽 슬롯에 CP 팩을 캐시 플러시와 함께 씁니다. 그러면 디스크 상태가 일관됩니다.' },
         { en: 'Triggers include sync/syncfs, unmount, a periodic timer, GC and space pressure, and fsync cases that cannot use roll-forward. Segments emptied by GC become "prefree" and are reusable only after the next checkpoint, so a crash never loses blocks the last checkpoint still references. checkpoint_merge runs checkpoints in one kernel thread; checkpoint=disable suspends them entirely.',
-          ko: '계기는 sync/syncfs, 언마운트, 주기 타이머, GC와 공간 압박, roll-forward를 못 쓰는 fsync 등입니다. GC가 비운 세그먼트는 "prefree" 상태가 되어 다음 체크포인트 뒤에야 재사용되므로, 충돌이 나도 마지막 체크포인트가 가리키는 블록은 잃지 않습니다. checkpoint_merge는 체크포인트를 커널 스레드 하나로 모으고, checkpoint=disable은 아예 멈춥니다.' }
+          ko: '계기는 sync/syncfs, 언마운트, 주기 타이머, GC와 공간 압박, roll-forward를 못 쓰는 fsync 등입니다. GC가 비운 세그먼트는 "prefree" 상태가 되어 다음 체크포인트 뒤에야 재사용되므로, 충돌이 나도 마지막 체크포인트가 가리키는 블록은 잃지 않습니다. checkpoint_merge는 체크포인트를 커널 스레드 하나로 모으고, checkpoint=disable은 아예 멈춥니다.' },
+        { en: 'Foreground GC that finds no victim because free sections are held by uncheckpointed metadata now writes a checkpoint to release them. debugfs (/sys/kernel/debug/f2fs/status) shows the longest time spent in each checkpoint step: locking, block ops, flushing data/node/meta, NAT/SIT, syncing metadata, waiting, device flush.',
+          ko: '체크포인트 안 된 메타데이터가 빈 섹션을 잡고 있어서 포그라운드 GC가 희생 섹션을 못 찾으면, 이제 체크포인트를 써서 풀어 줍니다. debugfs(/sys/kernel/debug/f2fs/status)는 체크포인트 단계별 최장 시간을 보여 줍니다: 락, block ops, 데이터/노드/메타 플러시, NAT/SIT, 메타데이터 sync, 대기, 장치 flush.' }
       ],
-      src: ['fs/f2fs/checkpoint.c']
+      src: ['fs/f2fs/checkpoint.c', 'fs/f2fs/debug.c']
     },
     fsync: {
       t: { en: 'fsync and roll-forward recovery', ko: 'fsync와 roll-forward 복구' },
       b: [
         { en: 'fsync does not need a full checkpoint. It writes the file\'s data and its direct node blocks with an fsync mark (plus a dentry mark when the name must be recovered). After a crash, mount reads forward from the last checkpoint along the node-footer chain, finds those marked nodes and replays them.',
           ko: 'fsync에는 전체 체크포인트가 필요 없습니다. 파일의 데이터와 direct 노드 블록을 fsync 표시와 함께 씁니다(이름도 복구해야 하면 dentry 표시도). 충돌 후 마운트할 때 마지막 체크포인트부터 노드 footer 사슬을 따라 앞으로 읽으며 표시된 노드를 찾아 재적용합니다.' },
-        { en: 'F2FS falls back to a checkpoint when roll-forward is not safe: non-regular files, compressed files, hard links, an unknown parent, no space for roll-forward, active_logs other than 6, fastboot, and a few more (need_do_checkpoint()). fsync_mode=strict makes fsync heavier, like ext4/xfs.',
-          ko: 'roll-forward가 안전하지 않으면 체크포인트로 대신합니다: 일반 파일이 아닐 때, 압축 파일, 하드 링크, 부모를 모를 때, roll-forward 공간이 없을 때, active_logs가 6이 아닐 때, fastboot 등(need_do_checkpoint()). fsync_mode=strict는 ext4/xfs처럼 더 무겁게 동작합니다.' }
+        { en: 'F2FS falls back to a checkpoint when roll-forward is not safe: non-regular files, compressed files, hard links, an unknown parent, no space for roll-forward, active_logs other than 6, fastboot, a warm node log that online resize moved mid-segment (the recovery chain would break), and a few more (need_do_checkpoint()). fsync_mode=strict makes fsync heavier, like ext4/xfs.',
+          ko: 'roll-forward가 안전하지 않으면 체크포인트로 대신합니다: 일반 파일이 아닐 때, 압축 파일, 하드 링크, 부모를 모를 때, roll-forward 공간이 없을 때, active_logs가 6이 아닐 때, fastboot, 온라인 리사이즈가 warm 노드 로그를 세그먼트 중간에서 옮겼을 때(복구 사슬이 끊기므로) 등(need_do_checkpoint()). fsync_mode=strict는 ext4/xfs처럼 더 무겁게 동작합니다.' }
       ],
       src: ['fs/f2fs/file.c', 'fs/f2fs/recovery.c']
     },
