@@ -65,36 +65,56 @@
     renderLog();
   }
 
-  /* roadmap progress + next item (checked on guitar/#roadmap) */
+  /* today's lesson from the 84-day plan (guitar/plan.js) */
+  var PLAN = window.GUITAR_PLAN;
+  var todayBox = document.getElementById('g-today');
+  var planState = load('guitar-plan-v1', {});
+  var planDone = planState.done || {};
+  if (PLAN && todayBox) {
+    var cur = null;
+    for (var i = 0; i < PLAN.days.length; i++) if (!planDone[PLAN.days[i].n]) { cur = PLAN.days[i]; break; }
+    todayBox.innerHTML = '';
+    if (!cur) {
+      var fin = document.createElement('p');
+      fin.innerHTML = '84일 플랜 완주! <a href="guitar/#daily">다시 보기</a>';
+      todayBox.appendChild(fin);
+    } else {
+      var k = document.createElement('div'); k.className = 'h-kicker';
+      k.textContent = 'Day ' + cur.n + ' / ' + PLAN.days.length + ' · ' + cur.week + '주차 · ' + cur.wt;
+      var t = document.createElement('a'); t.className = 'h-title'; t.href = 'guitar/#daily'; t.textContent = cur.t;
+      var g = document.createElement('p'); g.className = 'h-goal'; g.textContent = '통과 기준: ' + cur.g;
+      var ol = document.createElement('ol'); ol.className = 'h-routine';
+      var at = 0;
+      cur.b.forEach(function (b) {
+        var li = document.createElement('li');
+        var sp = document.createElement('span'); sp.textContent = b[0] + '분';
+        li.appendChild(sp);
+        li.appendChild(document.createTextNode(' ' + b[1] + (b[3] ? ' · ♩' + b[3] : '')));
+        ol.appendChild(li);
+        at += b[0];
+      });
+      var go = document.createElement('a'); go.className = 'h-go'; go.href = 'guitar/#daily'; go.textContent = '레슨 시작 (타이머·메트로놈) →';
+      [k, t, g, ol, go].forEach(function (e) { todayBox.appendChild(e); });
+    }
+  }
+
+  /* progress: 84-day plan + roadmap stages (checked on guitar/#roadmap) */
   var stages = window.GUITAR_ROADMAP || [];
   var prog = document.getElementById('g-progress');
-  var next = document.getElementById('g-next');
-  if (prog && stages.length) {
+  function bar(label, done, total) {
+    var row = document.createElement('div'); row.className = 'row';
+    var a = document.createElement('span'); a.textContent = label;
+    var b = document.createElement('span'); b.textContent = done + '/' + total;
+    var bg = document.createElement('div'); bg.className = 'bar';
+    var fill = document.createElement('div'); fill.style.width = (100 * done / total) + '%';
+    bg.appendChild(fill); row.appendChild(a); row.appendChild(b); row.appendChild(bg);
+    prog.appendChild(row);
+  }
+  if (prog) {
+    if (PLAN) bar('84일 플랜', Object.keys(planDone).length, PLAN.days.length);
     var checked = load('guitar-roadmap-v1', {});
-    var nextItem = null, nextStage = null;
     stages.forEach(function (st) {
-      var done = st.items.filter(function (it) { return checked[it[0]]; }).length;
-      var row = document.createElement('div'); row.className = 'row';
-      var a = document.createElement('span'); a.textContent = st.t;
-      var b = document.createElement('span'); b.textContent = done + '/' + st.items.length;
-      var bar = document.createElement('div'); bar.className = 'bar';
-      var fill = document.createElement('div'); fill.style.width = (100 * done / st.items.length) + '%';
-      bar.appendChild(fill); row.appendChild(a); row.appendChild(b); row.appendChild(bar);
-      prog.appendChild(row);
-      if (!nextItem) {
-        st.items.some(function (it) { if (!checked[it[0]]) { nextItem = it; nextStage = st; return true; } return false; });
-      }
+      bar(st.t, st.items.filter(function (it) { return checked[it[0]]; }).length, st.items.length);
     });
-    next.innerHTML = '';
-    var link = document.createElement('a');
-    link.href = 'guitar/#roadmap';
-    if (nextItem) {
-      link.textContent = nextItem[1];
-      var sm = document.createElement('small'); sm.textContent = nextStage.t;
-      next.appendChild(link); next.appendChild(sm);
-    } else {
-      link.textContent = '로드맵 완주! 다음 목표 정하기';
-      next.appendChild(link);
-    }
   }
 })();

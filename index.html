@@ -60,7 +60,7 @@
           <a class="card" href="#hobbies">
             <span class="card-kicker"><span class="l-en">Off hours</span><span class="l-ko" lang="ko">쉬는 시간</span></span>
             <strong><span class="l-en">Hobbies</span><span class="l-ko" lang="ko">취미</span></strong>
-            <span class="desc"><span class="l-en">Learning electric guitar: practice log, roadmap and study notes.</span><span class="l-ko" lang="ko">일렉기타 배우기: 연습 기록, 로드맵, 공부 노트.</span></span>
+            <span class="desc"><span class="l-en">Learning electric guitar: an 84-day plan, practice log and study notes.</span><span class="l-ko" lang="ko">일렉기타 배우기: 84일 플랜, 연습 기록, 공부 노트.</span></span>
           </a>
           <a class="card" href="#links">
             <span class="card-kicker"><span class="l-en">Reference</span><span class="l-ko" lang="ko">참고</span></span>
@@ -217,35 +217,28 @@
           <a class="card card-hero h-hero" href="guitar/">
             <span class="card-kicker"><span class="l-en">Study notes · Korean</span><span class="l-ko" lang="ko">공부 노트 · 한국어</span></span>
             <strong>일렉기타 공부 노트</strong>
-            <span>누르면 소리 나는 지판·코드표, 메트로놈, 톤, 단계별 로드맵</span>
+            <span>84일 하루 30분 플랜, 누르면 소리 나는 지판·코드표, 메트로놈, 톤</span>
           </a>
 
           <div class="h-grid">
+            <div class="h-box h-today">
+              <h3>오늘의 레슨</h3>
+              <div id="g-today"><p><a href="guitar/#daily">84일 플랜 열기</a></p></div>
+            </div>
+
             <div class="h-box">
-              <h3>오늘 연습</h3>
+              <h3>연습 기록</h3>
               <div class="h-streak">
                 <button type="button" id="g-done" aria-pressed="false">오늘 연습 완료</button>
                 <span id="g-streak" class="h-muted"></span>
               </div>
               <div class="h-week" id="g-week" aria-label="최근 7일 연습 기록"></div>
-              <h3>다음 할 일</h3>
-              <p id="g-next" class="h-next"><a href="guitar/#roadmap">로드맵 보기</a></p>
+              <p class="h-muted" style="margin:8px 0 0">레슨을 완료하면 자동으로 기록됩니다.</p>
             </div>
 
             <div class="h-box">
               <h3>진행도</h3>
               <div id="g-progress" class="h-progress"></div>
-            </div>
-
-            <div class="h-box">
-              <h3>30분 루틴</h3>
-              <ol class="h-routine">
-                <li><span>5분</span> <a href="guitar/#rhythm">메트로놈</a> 켜고 크로매틱 몸풀기</li>
-                <li><span>7분</span> <a href="guitar/#technique">테크닉</a> 한 가지</li>
-                <li><span>8분</span> <a href="guitar/#fretboard">지판</a>: 펜타토닉 한 박스</li>
-                <li><span>8분</span> 곡 / 리프 카피</li>
-                <li><span>2분</span> 자유롭게 놀기</li>
-              </ol>
             </div>
 
             <div class="h-box">
@@ -296,6 +289,7 @@
   <script src="notes/explorer-ko.js" defer></script>
   <script src="notes/explorer.js" defer></script>
   <script src="guitar/roadmap.js" defer></script>
+  <script src="guitar/plan.js" defer></script>
   <script src="hobby.js" defer></script>
   <script src="f2fs/f2fs.js" defer></script>
 </body>

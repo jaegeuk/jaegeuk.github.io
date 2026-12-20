@@ -74,6 +74,8 @@
     s.start(c.currentTime + (delay || 0));
   }
 
+  window.guitarPluck = pluck;
+
   /* ---------- tuning reference ---------- */
   (function () {
     var box = document.getElementById('ref-strings');
@@ -375,6 +377,13 @@
     beatsSel.addEventListener('change', function () { drawBeatDots(); tick = 0; });
     subSel.addEventListener('change', function () { tick = 0; });
     drawBeatDots();
+    // used by the daily lesson's tempo buttons
+    window.guitarMetronome = {
+      play: function (v) { setBpm(v); if (!running) start(); },
+      stop: function () { if (running) stop(); },
+      isRunning: function () { return running; },
+      bpm: function () { return bpm; }
+    };
   })();
 
   /* ---------- roadmap checklist ---------- */

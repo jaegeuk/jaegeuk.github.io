@@ -55,3 +55,10 @@
 
 .h-links { display: flex; flex-wrap: wrap; gap: 2px 16px; }
 .h-links li { padding: 2px 0; }
+
+.h-today { grid-column: 1 / -1; }
+.h-kicker { font-size: 0.75rem; color: var(--link); font-weight: 600; letter-spacing: 0.02em; }
+.h-title { display: block; font-size: 1.2rem; font-weight: 600; color: var(--fg); margin: 2px 0 6px; }
+.h-title:hover { color: var(--link); }
+.h-goal { margin: 0 0 10px; font-size: 0.9rem; color: var(--muted); }
+.h-go { display: inline-block; margin-top: 10px; font-weight: 600; }
