@@ -3,6 +3,13 @@
   'use strict';
 
   var W = 720, M = 20, GAP = 40;
+  var LANG = (window.SITE_LANG === 'ko') ? 'ko' : 'en';
+  var KO = window.KERNELMAP_KO || {};
+  function tr(s) {
+    if (LANG !== 'ko' || !s) return s;
+    var v = KO[s];
+    return v === undefined ? s : v;
+  }
   var COLORS = {
     anon: 'var(--x-anon)', file: 'var(--x-file)', hw: 'var(--x-hw)',
     warn: 'var(--x-warn)', none: 'var(--x-muted)'
@@ -795,7 +802,7 @@
             causes: [
               { n: 'a and b share a cache line', s: 'neighbours in a struct or array' },
               { n: 'Different CPUs write them', s: '' },
-              { go: 'cache', n: 'Line moves on every write', s: 'correct code, slow code' }
+              { go: 'false', n: 'Line moves on every write', s: 'correct code, slow code' }
             ],
             fixes: [
               { t: 'Align or pad (____cacheline_aligned_in_smp)', p: 'simple; each hot field gets its own line', c: 'wastes memory; padding can grow hot structs' },
@@ -1007,8 +1014,8 @@
     return out;
   }
   function boxLayout(item, w) {
-    var nameL = wrap(item.n, 14, w - 24);
-    var subL = wrap(item.s || '', 12.5, w - 24);
+    var nameL = wrap(tr(item.n), 14, w - 24);
+    var subL = wrap(tr(item.s || ''), 12.5, w - 24);
     var h = 15 + nameL.length * 18 + subL.length * 16.5 + 13;
     return { nameL: nameL, subL: subL, h: Math.max(h, 46) };
   }
@@ -1055,7 +1062,7 @@
     function g(key, inner, label) {
       var d = TOPICS.memory.details[key];
       return '<g class="x-node" data-key="' + key + '" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(label) + ': show details">' +
-        '<title>' + esc((d ? d.title : label) + ' · click for the picture') + '</title>' + inner + '</g>';
+        '<title>' + esc(tr(d ? d.title : label) + tr(' · click for the picture')) + '</title>' + inner + '</g>';
     }
     function rect(x, y, w, h, k, extra) {
       var col = COLORS[k || 'none'], tinted = k && k !== 'none';
@@ -1068,14 +1075,14 @@
     function txt(x, y, s, o) {
       o = o || {};
       return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + (o.fs || 12) + '"' +
-        (o.b ? ' font-weight="600"' : '') + ' fill="' + (o.c || 'var(--x-fg)') + '">' + esc(s) + '</text>';
+        (o.b ? ' font-weight="600"' : '') + ' fill="' + (o.c || 'var(--x-fg)') + '">' + esc(tr(s)) + '</text>';
     }
     function box(key, x, y, w, h, k, name, sub) {
       return g(key, rect(x, y, w, h, k) + txt(x + w / 2, y + (sub ? 23 : h / 2 + 4.5), name, { b: true, fs: 13 }) +
         (sub ? txt(x + w / 2, y + 41, sub, { fs: 11.5, c: 'var(--x-muted-text)' }) : ''), name);
     }
     function process(x, name, regions) {
-      var o = box('proc', x, 8, 320, 34, 'none', name + ' · how it is built', '');
+      var o = box('proc', x, 8, 320, 34, 'none', name === 'Process A' ? 'Process A · how it is built' : 'Process B · how it is built', '');
       var bx = x + 100, bw = 220;
       regions.forEach(function (r) {
         if (r.empty) {
@@ -1129,7 +1136,7 @@
     out += arrow(id, 430, 348 + D, 250, 384 + D, 'anon') + arrow(id, 620, 348 + D, 620, 384 + D, 'file');
     out += box('anon', 20, 384 + D, 270, 60, 'anon', 'Anonymous pages', 'stack · heap · bss · COW copies');
     out += box('buddy', 306, 392 + D, 108, 44, 'none', 'buddy', '');
-    out += issuePill('frag', 'fragmentation', 360 - (textW('⚠ fragmentation', 11) + 22) / 2, 446 + D, 'start');
+    out += issuePill('frag', 'fragmentation', 360 - pillW('fragmentation') / 2, 446 + D, 'start');
     out += arrow(id, 306, 414 + D, 292, 414 + D) + arrow(id, 414, 414 + D, 428, 414 + D);
     out += box('pc', 430, 384 + D, 270, 60, 'file', 'Page cache', 'code · libc (A + B share) · data.db');
 
@@ -1151,7 +1158,7 @@
       return o;
     }
     out += txt(20, 474 + D, 'LRU', { a: 'start', fs: 11, b: true, c: 'var(--x-muted-text)' });
-    out += issuePill('pressure', 'memory pressure', 360 - (textW('⚠ memory pressure', 11) + 22) / 2, 478 + D, 'start');
+    out += issuePill('pressure', 'memory pressure', 360 - pillW('memory pressure') / 2, 478 + D, 'start');
     out += loop(20, 'anon', 'lru-anon', 'inactive_anon', 'active_anon', 'swap', 'swap', 'zswap · zram · disk', 'refault');
     out += loop(380, 'file', 'lru-file', 'inactive_file', 'active_file', 'wb', 'drop / writeback', 'clean: drop · dirty: write first', 'refault');
     return out + '</svg>';
@@ -1163,7 +1170,7 @@
   function T(x, y, s, o) {
     o = o || {};
     return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'start') + '" font-size="' + (o.fs || 12) + '"' +
-      (o.b ? ' font-weight="600"' : '') + ' fill="' + (o.c || 'var(--x-fg)') + '">' + esc(s) + '</text>';
+      (o.b ? ' font-weight="600"' : '') + ' fill="' + (o.c || 'var(--x-fg)') + '">' + esc(tr(s)) + '</text>';
   }
   function sectionHead(y, label) {
     return '<line x1="' + M + '" x2="' + (W - M) + '" y1="' + (y - 16) + '" y2="' + (y - 16) + '" stroke="var(--x-muted)" stroke-opacity="0.35"/>' +
@@ -1175,7 +1182,7 @@
     for (var r = 0; r < cards.length; r += 2) {
       var pair = cards.slice(r, r + 2);
       var lays = pair.map(function (c) {
-        return { t: wrap(c.t, 14, cw - 50), p: wrap(c.p, 12.5, cw - 54), c: wrap(c.c, 12.5, cw - 54) };
+        return { t: wrap(tr(c.t), 14, cw - 50), p: wrap(tr(c.p), 12.5, cw - 54), c: wrap(tr(c.c), 12.5, cw - 54) };
       });
       var ch = Math.max.apply(null, lays.map(function (l) { return 30 + l.t.length * 18 + (l.p.length + l.c.length) * 17 + 18; }));
       pair.forEach(function (c, k) {
@@ -1203,7 +1210,7 @@
   function renderIssue(d, id) {
     var is = d.issue, R = COLORS.warn, o = markers(id), y = 8;
     // issue card
-    var sym = wrap(is.symptom, 14.5, W - 2 * M - 40), desc = wrap(is.desc || '', 12, W - 2 * M - 40);
+    var sym = wrap(tr(is.symptom), 14.5, W - 2 * M - 40), desc = wrap(tr(is.desc || ''), 12, W - 2 * M - 40);
     var h = 34 + sym.length * 19 + desc.length * 16 + 10;
     o += '<rect x="' + M + '" y="' + y + '" width="' + (W - 2 * M) + '" height="' + h + '" rx="12" fill="' + R + '" fill-opacity="0.1" stroke="' + R + '" stroke-width="1.75"/>';
     o += T(M + 18, y + 22, '⚠ ISSUE', { b: true, fs: 11, c: R });
@@ -1313,17 +1320,18 @@
       }
       o += T(x + 14, yy + 104, p.l1, { fs: 11.5 });
       o += T(x + 14, yy + 120, p.l2, { fs: 11.5, c: 'var(--x-muted-text)' });
-      var badge = p.good ? '✓ TLB-friendly' : '✗ TLB-hostile';
+      var badge = tr(p.good ? '✓ TLB-friendly' : '✗ TLB-hostile');
       o += '<rect x="' + (x + 14) + '" y="' + (yy + 132) + '" width="' + (textW(badge, 11.5) + 20) + '" height="22" rx="11" fill="' + col + '" fill-opacity="0.18" stroke="' + col + '"/>';
       o += T(x + 24, yy + 147, badge, { fs: 11.5, b: true, c: col });
     });
     return { o: o, y: y + 180 };
   }
 
+  function pillW(label) { return textW('⚠ ' + tr(label), 11) + 22; }
   function issuePill(key, label, x, y, anchor) {
-    var txt = '⚠ ' + label, w = textW(txt, 11) + 22, x0 = anchor === 'end' ? x - w : x;
+    var txt = '⚠ ' + tr(label), w = pillW(label), x0 = anchor === 'end' ? x - w : x;
     return '<g class="x-node x-issue" data-key="' + key + '" tabindex="0" role="button" aria-pressed="false" aria-label="Issue: ' + esc(label) + '">' +
-      '<title>' + esc('Issue: ' + label + ' · causes, fixes, trade-offs') + '</title>' +
+      '<title>' + esc(tr('Issue: ') + tr(label) + tr(' · causes, fixes, trade-offs')) + '</title>' +
       '<rect class="x-hit" x="' + x0 + '" y="' + y + '" width="' + w + '" height="22" rx="11" fill="var(--x-card)" stroke="' + COLORS.warn + '" stroke-width="1.5"/>' +
       '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="22" rx="11" fill="' + COLORS.warn + '" fill-opacity="0.12"/>' +
       '<text x="' + (x0 + 11) + '" y="' + (y + 15) + '" font-size="11" font-weight="600" fill="' + COLORS.warn + '">' + esc(txt) + '</text></g>';
@@ -1355,7 +1363,7 @@
       byKey[nd.key] = nd;
     });
     var id = 'xo-' + topicKey;
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(t.title) + ' overview">' + markers(id);
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(tr(t.title)) + '">' + markers(id);
     t.edges.forEach(function (e) {
       var a = byKey[e.a], b = byKey[e.b], x1, y1, x2, y2, lx, ly, anchor = 'start';
       if (a.row === b.row) {
@@ -1382,18 +1390,18 @@
         lx = (xt + xb) / 2 + 8; ly = (yt + yb) / 2 + 4;
       }
       svg += arrow(id, x1, y1, x2, y2, e.k, e.d);
-      if (e.t) svg += '<text x="' + lx + '" y="' + ly + '" text-anchor="' + anchor + '" font-size="12" fill="' + (e.k ? COLORS[e.k] : 'var(--x-muted-text)') + '">' + esc(e.t) + '</text>';
+      if (e.t) svg += '<text x="' + lx + '" y="' + ly + '" text-anchor="' + anchor + '" font-size="12" fill="' + (e.k ? COLORS[e.k] : 'var(--x-muted-text)') + '">' + esc(tr(e.t)) + '</text>';
     });
     t.nodes.forEach(function (nd) {
       svg += '<g class="x-node" data-key="' + nd.key + '" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(nd.n) + ': show details">' +
-        '<title>' + esc(t.details[nd.key].title + ' · click for the picture') + '</title>' +
+        '<title>' + esc(tr(t.details[nd.key].title) + tr(' · click for the picture')) + '</title>' +
         boxSvg(nd._x, nd._y, nd._w, nd._h, nd, nd._lay, ' class="x-hit"') + '</g>';
     });
     t.nodes.forEach(function (nd) {
       var rx = nd._x + nd._w - 8;
       (nd.issues || []).slice().reverse().forEach(function (is) {
         svg += issuePill(is.key, is.label, rx, nd._y - 11, 'end');
-        rx -= textW('⚠ ' + is.label, 11) + 30;
+        rx -= pillW(is.label) + 8;
       });
     });
     return svg + '</svg>';
@@ -1420,7 +1428,7 @@
       y += h + ROWGAP;
     });
     var H = y - ROWGAP + 10;
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(d.title) + '">' + markers(id);
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(tr(d.title)) + '">' + markers(id);
     for (var r = 1; r < rowsOut.length; r++) {
       var P = rowsOut[r - 1].filter(function (bx) { return !bx.it.end; }), N = rowsOut[r];
       if (!P.length) continue;
@@ -1442,7 +1450,7 @@
       boxes.forEach(function (b, bi) {
         if (b.it.go) {
           svg += '<g class="x-sub" data-go="' + b.it.go + '" tabindex="0" role="button" aria-label="' + esc(b.it.n) + ': open deeper diagram">' +
-            '<title>' + esc('Open: ' + TOPICS_ALL_TITLE(b.it.go)) + '</title>' +
+            '<title>' + esc(tr('Open: ') + tr(TOPICS_ALL_TITLE(b.it.go))) + '</title>' +
             boxSvg(b.x, b.y, b.w, b.h, b.it, b.lay, ' class="x-hit"') +
             '<text x="' + (b.x + b.w - 12) + '" y="' + (b.y + b.h / 2 + 6) + '" text-anchor="middle" font-size="17" font-weight="600" fill="var(--link)">›</text></g>';
         } else {
@@ -1467,15 +1475,16 @@
 
     function select(topicKey, key, scroll, trail) {
       trail = trail || [key];
+      lastSel = { topic: topicKey, key: key, trail: trail };
       var T = TOPICS[topicKey], d = T.details[key];
       root.querySelectorAll('.x-overview .x-node').forEach(function (g) {
         var on = g.getAttribute('data-key') === trail[0];
         g.classList.toggle('active', on);
         g.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-      var crumbs = '<nav class="x-crumbs" aria-label="Detail level"><span>' + esc(T.title) + '</span>';
+      var crumbs = '<nav class="x-crumbs" aria-label="' + tr('Detail level') + '"><span>' + esc(tr(T.title)) + '</span>';
       trail.forEach(function (k, i) {
-        var t = T.details[k].title;
+        var t = tr(T.details[k].title);
         crumbs += ' <span aria-hidden="true">›</span> ' + (i < trail.length - 1
           ? '<button type="button" data-depth="' + i + '">' + esc(t) + '</button>'
           : '<strong aria-current="page">' + esc(t) + '</strong>');
@@ -1483,18 +1492,18 @@
       crumbs += '</nav>';
       var tour = T.tour || [], ti = tour.indexOf(key);
       var tourBar = ti >= 0
-        ? '<div class="x-tour"><button type="button" data-tour="' + (ti - 1) + '"' + (ti === 0 ? ' disabled' : '') + ' aria-label="Previous step">◀</button>' +
-          '<span>Tour ' + (ti + 1) + ' / ' + tour.length + '</span>' +
-          '<button type="button" data-tour="' + (ti + 1) + '"' + (ti === tour.length - 1 ? ' disabled' : '') + ' aria-label="Next step">▶</button></div>'
+        ? '<div class="x-tour"><button type="button" data-tour="' + (ti - 1) + '"' + (ti === 0 ? ' disabled' : '') + ' aria-label="' + tr('Previous step') + '">◀</button>' +
+          '<span>' + tr('Tour') + ' ' + (ti + 1) + ' / ' + tour.length + '</span>' +
+          '<button type="button" data-tour="' + (ti + 1) + '"' + (ti === tour.length - 1 ? ' disabled' : '') + ' aria-label="' + tr('Next step') + '">▶</button></div>'
         : '';
       det.innerHTML = '<div class="x-head">' + crumbs + tourBar + '</div>' +
         '<div class="x-scroll">' + renderDetail(topicKey, key) + '</div>' +
-        '<p class="x-note">' + esc(d.note) + ' <a href="' + T.link + d.anchor + '">Read the full note (Korean) →</a></p>' +
-        (det.dataset.hinted ? '' : '<p class="x-hint">Boxes marked › open a deeper diagram.</p>');
+        '<p class="x-note">' + esc(tr(d.note)) + ' <a href="' + T.link + d.anchor + '">' + tr('Read the full note (Korean) →') + '</a></p>' +
+        (det.dataset.hinted ? '' : '<p class="x-hint">' + tr('Boxes marked › open a deeper diagram.') + '</p>');
       det.querySelectorAll('.x-tour button').forEach(function (bt) {
         bt.addEventListener('click', function () {
           var nk = tour[+bt.getAttribute('data-tour')];
-          if (nk) { select(topicKey, nk, false, [nk]); var f = det.querySelector('.x-tour button[data-tour="' + (tour.indexOf(nk) + (bt.textContent === '▶' ? 1 : -1)) + '"]'); if (f && !f.disabled) f.focus(); }
+          if (nk) { var fwd = bt.textContent === '▶'; select(topicKey, nk, false, [nk]); var f = det.querySelector('.x-tour button[data-tour="' + (tour.indexOf(nk) + (fwd ? 1 : -1)) + '"]'); if (f && !f.disabled) f.focus(); }
         });
       });
       det.querySelectorAll('.x-crumbs button').forEach(function (bt) {
@@ -1529,7 +1538,7 @@
       if (!legend) return;
       legend.innerHTML = LEGENDS[topicKey].map(function (it) {
         var sw = it[0] === 'issue' ? '<i class="sw sw-issue">⚠</i>' : it[0] === 'go' ? '<i class="sw sw-go">›</i>' : '<i class="sw" style="--sw:' + COLORS[it[0]] + '"></i>';
-        return '<span>' + sw + esc(it[1]) + '</span>';
+        return '<span>' + sw + esc(tr(it[1])) + '</span>';
       }).join('');
     }
     var tourBtn = root.querySelector('.x-tour-start');
@@ -1537,7 +1546,8 @@
       var t = TOPICS[current].tour; select(current, t[0], true, [t[0]]);
     });
 
-    function show(topicKey) {
+    var lastSel = null;
+    function show(topicKey, restore) {
       current = topicKey;
       drawLegend(topicKey);
       tabs.forEach(function (b) {
@@ -1553,7 +1563,8 @@
           if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); }
         });
       });
-      select(topicKey, TOPICS[topicKey].first || TOPICS[topicKey].nodes[0].key, false);
+      if (restore && restore.topic === topicKey) select(topicKey, restore.key, false, restore.trail);
+      else select(topicKey, TOPICS[topicKey].first || TOPICS[topicKey].nodes[0].key, false);
     }
 
     tabs.forEach(function (b) {
@@ -1569,7 +1580,15 @@
       });
     });
     show('memory');
+    root._setLang = function () { delete det.dataset.hinted; show(current, lastSel); };
   }
 
   document.querySelectorAll('.explorer').forEach(init);
+  window.KernelMap = {
+    setLang: function (l) {
+      LANG = l === 'ko' ? 'ko' : 'en';
+      KO = window.KERNELMAP_KO || {};
+      document.querySelectorAll('.explorer').forEach(function (r) { if (r._setLang) r._setLang(); });
+    }
+  };
 })();

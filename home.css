@@ -1,5 +1,5 @@
 /* Homepage layout: left tab rail + content panel. Notes pages do not load this file. */
-body.home { --side-w: 232px; }
+body.home { --side-w: 212px; }
 .home .layout { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; }
 
 /* ---- sidebar ---- */
@@ -38,7 +38,7 @@ body.home { --side-w: 232px; }
 .home .side-contact a:hover { color: var(--link); text-decoration: none; }
 
 /* ---- content ---- */
-.home main.content { max-width: none; margin: 0; padding: 56px clamp(24px, 4vw, 56px) 40px; }
+.home main.content { max-width: none; margin: 0; padding: 48px clamp(20px, 3vw, 40px) 40px; }
 .home .panel { max-width: 720px; border-top: 0; padding-top: 0; margin: 0 0 48px; }
 .home .panel-wide { max-width: 1400px; container-type: inline-size; }
 .home .panel h1 { font-size: 2.4rem; }
@@ -60,22 +60,10 @@ body.home { --side-w: 232px; }
 }
 .home .card:hover { text-decoration: none; color: var(--fg); transform: translateY(-2px); border-color: color-mix(in srgb, var(--link) 40%, var(--rule)); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08); }
 .home .card strong { font-size: 1.1rem; }
-.home .card span:last-child { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+
 .home .card-kicker { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--link) !important; font-weight: 600; }
 .home .card-hero { grid-column: 1 / -1; background: linear-gradient(135deg, color-mix(in srgb, var(--link) 10%, var(--bg)), var(--bg) 70%); padding: 24px; }
 .home .card-hero strong { font-size: 1.4rem; }
-
-/* ---- kernel map: collapse the sidebar to an icon rail for room ---- */
-@media (min-width: 900px) {
-  body.home[data-tab="map"] { --side-w: 72px; }
-  body.home[data-tab="map"] .brand-text,
-  body.home[data-tab="map"] .tabs span,
-  body.home[data-tab="map"] .side-contact span { display: none; }
-  body.home[data-tab="map"] .side { padding: 24px 12px; align-items: center; }
-  body.home[data-tab="map"] .brand { padding: 0; }
-  body.home[data-tab="map"] .tabs a, body.home[data-tab="map"] .side-contact a { justify-content: center; padding: 10px; }
-  body.home[data-tab="map"] main.content { padding-top: 40px; }
-}
 
 /* ---- phones and small tablets: tabs become a top bar ---- */
 @media (max-width: 899px) {
@@ -97,3 +85,22 @@ body.home { --side-w: 232px; }
 .home .layout > * { min-width: 0; }
 @media (max-width: 899px) { .home .tabs { min-width: 0; flex: 1; } }
 .home .card, .home .lead { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ---- language ---- */
+html:not([data-lang="ko"]) .l-ko, html[data-lang="ko"] .l-en { display: none; }
+.home .lang {
+  display: inline-flex; align-self: flex-start; margin: 0 6px;
+  padding: 3px; gap: 2px; border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.home .lang button {
+  font: inherit; font-size: 0.8rem; padding: 4px 12px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.home .lang button[aria-pressed="true"] { background: var(--bg); color: var(--link); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.home .card .desc { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+html[lang="ko"] .home .lead, html[lang="ko"] .home .card { word-break: keep-all; }
+@media (max-width: 899px) {
+  .home .lang { margin: 0; flex: none; }
+  .home .lang button { padding: 4px 8px; }
+}
