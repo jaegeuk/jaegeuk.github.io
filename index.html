@@ -23,6 +23,7 @@
           <a href="#map" data-tab="map" data-title-en="Kernel map" data-title-ko="커널 지도"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg><span class="t"><span class="l-en">Kernel map</span><span class="l-ko" lang="ko">커널 지도</span></span></a>
           <a href="#f2fs" data-tab="f2fs" data-title-en="F2FS" data-title-ko="F2FS"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="t"><span class="l-en">F2FS</span><span class="l-ko" lang="ko">F2FS</span></span></a>
           <a href="#hobbies" data-tab="hobbies" data-title-en="Hobbies" data-title-ko="취미"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6.5 6.5"/><path d="m18 2 4 4"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0c-.8.8-1 1.8-1.2 2.7-.2.8-.7 1.3-1.5 1.5-1 .3-1.8.9-2.3 1.8a3 3 0 0 0 4.9 3.3c.6-.6 1-1.4 1.1-2.2.1-.8.6-1.3 1.4-1.5.9-.2 1.9-.4 2.6-1.1a3.5 3.5 0 0 0 0-5Z"/><circle cx="9.5" cy="14.5" r="1"/></svg><span class="t"><span class="l-en">Hobbies</span><span class="l-ko" lang="ko">취미</span></span></a>
+          <a href="#tv" data-tab="tv" data-title-en="TV Cast" data-title-ko="TV 연결"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="t"><span class="l-en">TV Cast</span><span class="l-ko" lang="ko">TV 연결</span></span></a>
           <a href="#links" data-tab="links" data-title-en="Links" data-title-ko="링크"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span class="t"><span class="l-en">Links</span><span class="l-ko" lang="ko">링크</span></span></a>
       </nav>
       <div class="lang" role="group" aria-label="Language">
@@ -40,7 +41,7 @@
       <section id="home" class="panel">
         <h1>Jaegeuk Kim</h1>
         <p class="tagline"><span class="l-en">Linux kernel &middot; F2FS</span><span class="l-ko" lang="ko">리눅스 커널 &middot; F2FS</span></p>
-        <div class="cards">
+        <div class="cards cards-notes">
           <a class="card card-hero" href="#map">
             <span class="card-kicker"><span class="l-en">Interactive</span><span class="l-ko" lang="ko">인터랙티브</span></span>
             <strong><span class="l-en">Kernel map</span><span class="l-ko" lang="ko">커널 지도</span></strong>
@@ -55,6 +56,11 @@
             <span class="card-kicker"><span class="l-en">Off hours</span><span class="l-ko" lang="ko">쉬는 시간</span></span>
             <strong><span class="l-en">Hobbies</span><span class="l-ko" lang="ko">취미</span></strong>
             <span class="desc"><span class="l-en">Learning electric guitar: an 84-day plan, practice log and study notes.</span><span class="l-ko" lang="ko">일렉기타 배우기: 84일 플랜, 연습 기록, 공부 노트.</span></span>
+          </a>
+          <a class="card" href="#tv">
+            <span class="card-kicker"><span class="l-en">Living room</span><span class="l-ko" lang="ko">거실 도구</span></span>
+            <strong><span class="l-en">TV Cast</span><span class="l-ko" lang="ko">TV 연결</span></strong>
+            <span class="desc"><span class="l-en">Watch videos from a phone or PC on an LG Smart TV browser using a QR code and 4-digit room code.</span><span class="l-ko" lang="ko">QR 코드와 4자리 방 코드로 휴대폰·PC 동영상을 LG 스마트 TV 브라우저에서 함께 봅니다.</span></span>
           </a>
           <a class="card" href="#links">
             <span class="card-kicker"><span class="l-en">Reference</span><span class="l-ko" lang="ko">참고</span></span>
@@ -256,6 +262,49 @@
                 <li><a href="guitar/#roadmap">로드맵 체크리스트</a></li>
               </ul>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tv" class="panel">
+        <h2><span class="l-en">TV Cast</span><span class="l-ko" lang="ko">TV 연결</span></h2>
+        <p class="lead"><span class="l-en">Watch videos from your phone or PC on an LG Smart TV (webOS browser) at the same time. No app install or dedicated backend: pair over WebRTC with a QR code or a 4-digit room code.</span><span class="l-ko" lang="ko">휴대폰이나 PC에서 재생하는 동영상을 LG 스마트 TV(webOS 브라우저)에서 동시에 봅니다. 앱 설치나 별도 서버 없이 QR 코드나 4자리 방 코드로 WebRTC 연결합니다.</span></p>
+
+        <div class="cards cards-notes h-hero">
+          <a class="card card-hero" href="/tv/">
+            <span class="card-kicker"><span class="l-en">Auto-detect</span><span class="l-ko" lang="ko">자동 감지</span> &middot; <span style="text-transform:none;letter-spacing:0.01em">/tv/</span></span>
+            <strong><span class="l-en">Open TV Cast</span><span class="l-ko" lang="ko">TV 연결 열기</span></strong>
+            <span class="desc"><span class="l-en">Opens TV receiver mode on Smart TV browsers (LG webOS) and sender mode on phones and PCs automatically.</span><span class="l-ko" lang="ko">LG webOS 등 스마트 TV 브라우저에서는 TV 수신 모드로, 휴대폰과 PC에서는 송신 모드로 자동 전환됩니다.</span></span>
+          </a>
+          <a class="card" href="/tv/?mode=tv">
+            <span class="card-kicker"><span class="l-en">Receiver</span><span class="l-ko" lang="ko">수신</span> &middot; <span style="text-transform:none;letter-spacing:0.01em">/tv/?mode=tv</span></span>
+            <strong><span class="l-en">TV mode</span><span class="l-ko" lang="ko">TV 모드</span></strong>
+            <span class="desc"><span class="l-en">Living-room dark screen with QR code, 4-digit room code, theater playback, and Magic Remote keys.</span><span class="l-ko" lang="ko">QR 코드와 4자리 방 코드, 전체화면 시어터, 매직 리모컨 제어를 갖춘 거실용 다크 화면입니다.</span></span>
+          </a>
+          <a class="card" href="/tv/?mode=phone">
+            <span class="card-kicker"><span class="l-en">Sender</span><span class="l-ko" lang="ko">송신</span> &middot; <span style="text-transform:none;letter-spacing:0.01em">/tv/?mode=phone</span></span>
+            <strong><span class="l-en">Phone / PC mode</span><span class="l-ko" lang="ko">휴대폰 · PC 모드</span></strong>
+            <span class="desc"><span class="l-en">Enter the 4-digit code shown on the TV to mirror video files, share a Chrome tab, sync URLs, or send links.</span><span class="l-ko" lang="ko">TV에 뜬 4자리 코드를 입력해 동영상 파일, 크롬 탭, 영상 URL, 웹 링크를 보냅니다.</span></span>
+          </a>
+        </div>
+
+        <div class="h-grid" style="word-break:keep-all">
+          <div class="h-box">
+            <h3><span class="l-en">How to connect</span><span class="l-ko" lang="ko">연결 방법</span></h3>
+            <ul>
+              <li><span class="l-en"><strong>1.</strong> Open <code>jaegeuk.github.io/tv/</code> in the LG TV browser.</span><span class="l-ko" lang="ko"><strong>1.</strong> LG TV 브라우저에서 <code>jaegeuk.github.io/tv/</code>를 엽니다.</span></li>
+              <li><span class="l-en"><strong>2.</strong> Scan the QR code with your phone, or enter the 4-digit code.</span><span class="l-ko" lang="ko"><strong>2.</strong> 휴대폰으로 QR 코드를 스캔하거나 4자리 방 코드를 입력합니다.</span></li>
+              <li><span class="l-en"><strong>3.</strong> Press OK on &ldquo;Enable sound&rdquo; once for instant TV audio.</span><span class="l-ko" lang="ko"><strong>3.</strong> TV에서 &ldquo;소리 미리 허용&rdquo;을 한 번 눌러 두면 바로 소리가 납니다.</span></li>
+            </ul>
+          </div>
+          <div class="h-box">
+            <h3><span class="l-en">Four ways to cast</span><span class="l-ko" lang="ko">지원하는 4가지 모드</span></h3>
+            <ul>
+              <li><span class="l-en"><strong>Video file</strong> &mdash; live H.264 mirror, TV-only audio, or MP4 transfer (&le;250 MB)</span><span class="l-ko" lang="ko"><strong>동영상 파일</strong> &mdash; 실시간 H.264 미러링, 폰 소리 끄기, 250MB 이하 MP4 원본 전송</span></li>
+              <li><span class="l-en"><strong>Screen / tab</strong> &mdash; mirror a PC Chrome tab with tab audio</span><span class="l-ko" lang="ko"><strong>화면·탭 미러링</strong> &mdash; PC Chrome 탭과 탭 오디오를 그대로 전송</span></li>
+              <li><span class="l-en"><strong>YouTube / URL</strong> &mdash; synced play, pause, seek, and speed</span><span class="l-ko" lang="ko"><strong>유튜브 / 영상 URL</strong> &mdash; 재생·일시정지·탐색·배속 실시간 동기화</span></li>
+              <li><span class="l-en"><strong>Web link</strong> &mdash; push an episode URL to open with one remote click</span><span class="l-ko" lang="ko"><strong>웹 링크 보내기</strong> &mdash; 에피소드 URL을 보내 리모컨 확인 한 번으로 열기</span></li>
+            </ul>
           </div>
         </div>
       </section>
