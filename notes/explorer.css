@@ -1,0 +1,47 @@
+.explorer {
+  --x-anon: #2f6fd0;
+  --x-file: #d4652b;
+  --x-hw: #1f9d6b;
+  --x-warn: #c0392b;
+  --x-muted: #9a998f;
+  --x-fg: var(--fg);
+  --x-muted-text: var(--muted);
+  --x-card: var(--bg);
+  margin: 18px 0 28px;
+}
+@media (prefers-color-scheme: dark) {
+  .explorer {
+    --x-anon: #6aa6f2;
+    --x-file: #f08d5a;
+    --x-hw: #4fc797;
+    --x-warn: #ff7b6b;
+    --x-muted: #77766f;
+  }
+}
+.explorer .x-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.explorer .x-tabs button {
+  font: inherit; font-size: 0.92rem;
+  padding: 5px 14px; border-radius: 999px;
+  border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer;
+}
+.explorer .x-tabs button[aria-selected="true"] { border-color: var(--link); color: var(--link); font-weight: 600; }
+.explorer .x-hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 6px; }
+.explorer .x-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.explorer svg { width: 100%; min-width: 560px; height: auto; display: block; }
+.explorer .x-node { cursor: pointer; outline: none; }
+.explorer .x-node .x-hit { transition: stroke-width 0.12s ease; }
+.explorer .x-node:hover .x-hit,
+.explorer .x-node:focus-visible .x-hit { stroke-width: 3; }
+.explorer .x-node.active .x-hit { stroke: var(--link); stroke-width: 3; }
+.explorer .x-detail {
+  margin-top: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 14px 14px 8px;
+}
+.explorer .x-detail-head { margin-bottom: 8px; }
+.explorer .x-kicker {
+  display: block; font-size: 0.75rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted);
+}
+.explorer .x-note { color: var(--muted); font-size: 0.88rem; margin: 10px 0 6px; }

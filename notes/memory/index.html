@@ -31,6 +31,7 @@
         <li><a href="#lazy">약속만 먼저, 진짜는 나중에</a></li>
         <li><a href="#buddy">진짜 메모리 창고: buddy allocator</a></li>
         <li><a href="#mmap">mmap 영역 조금 더</a></li>
+        <li><a href="#big-picture">큰 그림: 여러 프로세스, page cache, swap</a></li>
         <li><a href="#kernel">커널은 어떻게 쓰나: kmalloc, vmalloc</a></li>
         <li><a href="#try">직접 확인해 보기</a></li>
         <li><a href="#summary">한눈에 정리</a></li>
@@ -331,8 +332,145 @@
       </ul>
     </section>
 
+    <section id="big-picture">
+      <h2>8. 큰 그림: 여러 프로세스, page cache, swap</h2>
+      <p>지금까지의 조각을 한 장에 모으면 이렇습니다. 프로세스마다 가상 주소 공간과 페이지 테이블이 따로 있고, 실제 페이지는 모두 buddy에서 나옵니다. 페이지는 <strong>익명</strong>과 <strong>파일 기반</strong> 두 종류로 나뉘고, 메모리가 모자라면 각자 다른 곳으로 내보내집니다.</p>
+
+      <figure>
+        <div class="scroll">
+        <svg viewBox="0 0 720 800" role="img" aria-label="여러 프로세스의 가상 메모리가 페이지 테이블을 거쳐 익명 페이지와 page cache에 닿고, 메모리가 부족하면 익명 페이지는 swap으로, 파일 페이지는 파일시스템으로 내보내지는 전체 구조">
+          <defs>
+            <marker id="b-u" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--c-user)"/></marker>
+            <marker id="b-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--c-kernel)"/></marker>
+            <marker id="b-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+          </defs>
+          <text class="svg-text" x="20" y="26" font-size="15" font-weight="600">메모리 페이지 한 장의 일생: 프로세스부터 디스크까지</text>
+          <rect x="20" y="40" width="14" height="10" fill="var(--c-user)" fill-opacity="0.5"/>
+          <text class="svg-muted" x="40" y="49" font-size="11.5">익명(anonymous): 파일과 무관한 메모리</text>
+          <rect x="290" y="40" width="14" height="10" fill="var(--c-kernel)" fill-opacity="0.5"/>
+          <text class="svg-muted" x="310" y="49" font-size="11.5">파일 기반(file-backed): 파일 내용을 담은 메모리</text>
+
+          <!-- processes -->
+          <rect class="svg-box" x="20" y="64" width="320" height="100" rx="8"/>
+          <text class="svg-text" x="36" y="86" font-size="13.5" font-weight="600">프로세스 A (자기만의 가상 주소 공간)</text>
+          <rect x="36" y="100" width="140" height="48" rx="6" fill="var(--c-user)" fill-opacity="0.15" stroke="var(--c-user)" stroke-width="1.5"/>
+          <text class="svg-text" x="106" y="120" text-anchor="middle" font-size="12.5" font-weight="600">익명 VMA</text>
+          <text class="svg-muted" x="106" y="138" text-anchor="middle" font-size="11">heap·stack·malloc</text>
+          <rect x="188" y="100" width="140" height="48" rx="6" fill="var(--c-kernel)" fill-opacity="0.15" stroke="var(--c-kernel)" stroke-width="1.5"/>
+          <text class="svg-text" x="258" y="120" text-anchor="middle" font-size="12.5" font-weight="600">파일 VMA</text>
+          <text class="svg-muted" x="258" y="138" text-anchor="middle" font-size="11">mmap한 파일·실행 코드</text>
+
+          <rect class="svg-box" x="380" y="64" width="320" height="100" rx="8"/>
+          <text class="svg-text" x="396" y="86" font-size="13.5" font-weight="600">프로세스 B (자기만의 가상 주소 공간)</text>
+          <rect x="396" y="100" width="140" height="48" rx="6" fill="var(--c-user)" fill-opacity="0.15" stroke="var(--c-user)" stroke-width="1.5"/>
+          <text class="svg-text" x="466" y="120" text-anchor="middle" font-size="12.5" font-weight="600">익명 VMA</text>
+          <text class="svg-muted" x="466" y="138" text-anchor="middle" font-size="11">heap·stack·malloc</text>
+          <rect x="548" y="100" width="140" height="48" rx="6" fill="var(--c-kernel)" fill-opacity="0.15" stroke="var(--c-kernel)" stroke-width="1.5"/>
+          <text class="svg-text" x="618" y="120" text-anchor="middle" font-size="12.5" font-weight="600">파일 VMA</text>
+          <text class="svg-muted" x="618" y="138" text-anchor="middle" font-size="11">같은 libc를 공유</text>
+
+          <!-- page tables -->
+          <path d="M180 164V192" fill="none" stroke="var(--muted)" stroke-width="1.25" marker-end="url(#b-g)"/>
+          <path d="M530 164V192" fill="none" stroke="var(--muted)" stroke-width="1.25" marker-end="url(#b-g)"/>
+          <rect class="svg-box" x="20" y="192" width="320" height="56" rx="8"/>
+          <text class="svg-text" x="180" y="215" text-anchor="middle" font-size="13" font-weight="600">페이지 테이블 A (PGD → … → PTE)</text>
+          <text class="svg-muted" x="180" y="235" text-anchor="middle" font-size="11.5">MMU·TLB가 변환, PTE가 없으면 page fault</text>
+          <rect class="svg-box" x="380" y="192" width="300" height="56" rx="8"/>
+          <text class="svg-text" x="530" y="215" text-anchor="middle" font-size="13" font-weight="600">페이지 테이블 B</text>
+          <text class="svg-muted" x="530" y="235" text-anchor="middle" font-size="11.5">프로세스마다 하나씩</text>
+
+          <!-- read/write syscall path -->
+          <path d="M690 164V350H686" fill="none" stroke="var(--c-kernel)" stroke-width="1.25" stroke-dasharray="4 4" marker-end="url(#b-k)"/>
+          <text x="684" y="264" text-anchor="end" font-size="11" fill="var(--c-kernel)">read()/write()도 page cache로</text>
+
+          <!-- physical memory -->
+          <rect x="20" y="276" width="680" height="268" rx="10" fill="none" stroke="var(--muted)" stroke-width="1.25"/>
+          <text class="svg-text" x="36" y="296" font-size="13.5" font-weight="600">물리 메모리 (RAM): 4KB 페이지(folio)들</text>
+
+          <g fill="none" stroke-width="1.75">
+            <path d="M100 248V304" stroke="var(--c-user)" marker-end="url(#b-u)"/>
+            <path d="M270 248L470 304" stroke="var(--c-kernel)" marker-end="url(#b-k)"/>
+            <path d="M440 248L300 304" stroke="var(--c-user)" marker-end="url(#b-u)"/>
+            <path d="M620 248V304" stroke="var(--c-kernel)" marker-end="url(#b-k)"/>
+          </g>
+
+          <rect x="36" y="306" width="304" height="100" rx="8" fill="var(--c-user)" fill-opacity="0.12" stroke="var(--c-user)" stroke-width="2"/>
+          <text class="svg-text" x="52" y="330" font-size="13.5" font-weight="600">익명 페이지</text>
+          <text class="svg-muted" x="52" y="350" font-size="11.5">파일에 원본이 없음 → 버리면 내용이 사라짐</text>
+          <text class="svg-muted" x="52" y="368" font-size="11.5">anon_vma로 "누가 매핑했나" 역추적(rmap)</text>
+          <text class="svg-muted" x="52" y="386" font-size="11.5">fork 후 공유, 쓰는 순간 복사(COW)</text>
+
+          <rect x="380" y="306" width="304" height="100" rx="8" fill="var(--c-kernel)" fill-opacity="0.12" stroke="var(--c-kernel)" stroke-width="2"/>
+          <text class="svg-text" x="396" y="330" font-size="13.5" font-weight="600">page cache (파일 페이지)</text>
+          <text class="svg-muted" x="396" y="350" font-size="11.5">파일(inode)마다 address_space에 모아 둠</text>
+          <text class="svg-muted" x="396" y="368" font-size="11.5">같은 파일이면 모든 프로세스가 한 장을 공유</text>
+          <text class="svg-muted" x="396" y="386" font-size="11.5">clean(디스크와 같음) / dirty(고쳐짐)</text>
+
+          <rect x="36" y="420" width="648" height="38" rx="6" fill="var(--tint)" stroke="var(--rule)"/>
+          <text class="svg-text" x="360" y="444" text-anchor="middle" font-size="12.5">LRU 리스트: 익명 / 파일 × active / inactive (노드·cgroup별) — 오래 안 쓴 페이지가 꼬리로</text>
+
+          <rect class="svg-box" x="36" y="476" width="280" height="52" rx="8"/>
+          <text class="svg-text" x="176" y="498" text-anchor="middle" font-size="13" font-weight="600">reclaim (kswapd·direct reclaim)</text>
+          <text class="svg-muted" x="176" y="516" text-anchor="middle" font-size="11.5">메모리가 모자라면 LRU 꼬리부터 내보냄</text>
+          <path d="M316 502H434" fill="none" stroke="var(--muted)" stroke-width="1.25" marker-end="url(#b-g)"/>
+          <text class="svg-muted" x="375" y="494" text-anchor="middle" font-size="11">비운 페이지 반환</text>
+          <rect class="svg-box" x="436" y="476" width="248" height="52" rx="8"/>
+          <text class="svg-text" x="560" y="498" text-anchor="middle" font-size="13" font-weight="600">buddy allocator</text>
+          <text class="svg-muted" x="560" y="516" text-anchor="middle" font-size="11.5">모든 페이지의 출처이자 반환처</text>
+
+          <!-- reclaim to backing stores -->
+          <path d="M120 528V598" fill="none" stroke="var(--c-user)" stroke-width="1.75" marker-end="url(#b-u)"/>
+          <text x="128" y="572" font-size="11.5" fill="var(--c-user)">익명: swap out</text>
+          <path d="M250 528V564H470V598" fill="none" stroke="var(--c-kernel)" stroke-width="1.75" marker-end="url(#b-k)"/>
+          <text x="360" y="556" text-anchor="middle" font-size="11.5" fill="var(--c-kernel)">파일: dirty면 쓰고, clean이면 그냥 버림</text>
+          <path d="M684 380H712V620H702" fill="none" stroke="var(--c-kernel)" stroke-width="1.25" stroke-dasharray="4 4" marker-end="url(#b-k)"/>
+          <text x="706" y="590" text-anchor="end" font-size="11" fill="var(--c-kernel)">주기적 flush</text>
+
+          <!-- anon backing -->
+          <rect x="20" y="600" width="320" height="40" rx="6" fill="var(--c-user)" fill-opacity="0.12" stroke="var(--c-user)" stroke-width="1.5"/>
+          <text class="svg-text" x="180" y="625" text-anchor="middle" font-size="12.5">swap cache: 나가는 중·들어오는 중인 페이지</text>
+          <rect x="20" y="652" width="320" height="40" rx="6" fill="none" stroke="var(--c-user)" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <text class="svg-text" x="180" y="677" text-anchor="middle" font-size="12.5">zswap (선택): 디스크 가기 전 RAM에 압축 보관</text>
+          <rect x="20" y="704" width="154" height="56" rx="6" fill="none" stroke="var(--c-user)" stroke-width="1.5"/>
+          <text class="svg-text" x="97" y="727" text-anchor="middle" font-size="12.5" font-weight="600">zram</text>
+          <text class="svg-muted" x="97" y="745" text-anchor="middle" font-size="11">RAM 속 압축 swap 장치</text>
+          <rect x="186" y="704" width="154" height="56" rx="6" fill="none" stroke="var(--c-user)" stroke-width="1.5"/>
+          <text class="svg-text" x="263" y="727" text-anchor="middle" font-size="12.5" font-weight="600">swap 파티션·파일</text>
+          <text class="svg-muted" x="263" y="745" text-anchor="middle" font-size="11">디스크 (SSD 등)</text>
+          <g fill="none" stroke="var(--c-user)" stroke-width="1.25"><path d="M180 640V650" marker-end="url(#b-u)"/><path d="M97 692V702" marker-end="url(#b-u)"/><path d="M263 692V702" marker-end="url(#b-u)"/></g>
+
+          <!-- file backing -->
+          <rect x="380" y="600" width="320" height="40" rx="6" fill="var(--c-kernel)" fill-opacity="0.12" stroke="var(--c-kernel)" stroke-width="1.5"/>
+          <text class="svg-text" x="540" y="625" text-anchor="middle" font-size="12.5">writeback: flusher 스레드가 dirty 페이지를 씀</text>
+          <rect x="380" y="652" width="320" height="40" rx="6" fill="none" stroke="var(--c-kernel)" stroke-width="1.5"/>
+          <text class="svg-text" x="540" y="677" text-anchor="middle" font-size="12.5">파일시스템 (ext4, f2fs, xfs …)</text>
+          <rect x="380" y="704" width="320" height="56" rx="6" fill="none" stroke="var(--c-kernel)" stroke-width="1.5"/>
+          <text class="svg-text" x="540" y="727" text-anchor="middle" font-size="12.5" font-weight="600">블록 계층 → 저장 장치</text>
+          <text class="svg-muted" x="540" y="745" text-anchor="middle" font-size="11">SSD, eMMC, UFS …</text>
+          <g fill="none" stroke="var(--c-kernel)" stroke-width="1.25"><path d="M540 640V650" marker-end="url(#b-k)"/><path d="M540 692V702" marker-end="url(#b-k)"/></g>
+
+          <text class="svg-muted" x="20" y="786" font-size="11.5">돌아올 때: 익명은 page fault 때 swap에서 다시 읽고(swap-in), 파일은 fault나 read() 때 파일에서 다시 읽습니다(readahead).</text>
+        </svg>
+
+        </div>
+        <figcaption>파란색은 익명 페이지의 길, 주황색은 파일 페이지의 길입니다. 점선은 선택 사항이거나 주기적으로 일어나는 일입니다.</figcaption>
+      </figure>
+
+      <ul class="dots">
+        <li><strong>page cache에는 파일 페이지만 있습니다.</strong> 익명 페이지는 원본 파일이 없으니 page cache 소속이 아닙니다. 대신 두 종류 모두 LRU 리스트에 줄을 서고, 커널은 이 리스트를 보고 무엇을 내보낼지 고릅니다.</li>
+        <li><strong>익명 페이지를 내보내면 내용이 사라지므로</strong> 어딘가에 적어 둬야 합니다. 그곳이 swap입니다. 디스크의 swap 파티션이나 파일을 쓰거나, 휴대폰·노트북에서 흔한 <em>zram</em>(RAM 일부를 압축 swap 장치로 쓰는 것)을 씁니다. <em>zswap</em>은 디스크 swap 앞에 압축 캐시를 하나 더 두는 방식입니다. swap이 없으면 익명 페이지는 내보낼 수 없습니다.</li>
+        <li><strong>파일 페이지는 원본이 파일에 있습니다.</strong> 디스크와 같은(clean) 페이지는 그냥 버리고, 필요하면 다시 읽으면 됩니다. 고쳐진(dirty) 페이지는 파일시스템을 통해 디스크에 쓴 뒤 버립니다. 메모리가 넉넉해도 flusher 스레드가 주기적으로 dirty 페이지를 써 둡니다.</li>
+        <li><strong>여러 프로세스가 한 페이지를 공유합니다.</strong> 같은 libc를 쓰는 프로세스들은 page cache의 같은 페이지를 각자의 PTE로 가리킵니다. fork 직후의 익명 페이지도 공유하다가, 누군가 쓰는 순간 복사본을 만듭니다(COW).</li>
+        <li><strong>예외 하나:</strong> 공유 메모리(shmem, tmpfs)는 page cache에 있지만 원본 파일이 디스크에 없어서, 익명 페이지처럼 swap으로 나갑니다.</li>
+      </ul>
+      <div class="analogy">
+        <strong>비유</strong>
+        책상(RAM)이 좁으면 물건을 치워야 합니다. 도서관에서 빌린 책(파일 페이지)은 그냥 반납하면 되고, 밑줄을 그었다면(dirty) 그 내용을 원본에 옮겨 적고 반납합니다. 내가 쓴 메모(익명 페이지)는 원본이 없으니 버리면 끝이라, 창고(swap)에 보관하거나 압축해서 서랍(zram)에 넣어 둡니다.
+      </div>
+    </section>
+
     <section id="kernel">
-      <h2>8. 커널은 어떻게 쓰나: kmalloc, vmalloc</h2>
+      <h2>9. 커널은 어떻게 쓰나: kmalloc, vmalloc</h2>
       <p>커널 코드는 malloc을 못 쓰고, 자기만의 할당 함수를 씁니다. 커널은 "약속만 먼저"를 하지 않습니다. 요청하면 그 자리에서 진짜 메모리를 줍니다.</p>
       <ul class="dots">
         <li><span class="k">kmalloc</span>: 부팅 때 RAM 전체를 커널 주소에 한 번에 펼쳐 둔 구역(<em>direct map</em>)이 있습니다. kmalloc은 buddy에서 받은 페이지를 작은 크기로 잘라 둔 캐시(slab)에서 하나를 꺼내, 그 direct map 주소를 줍니다. 이미 번역표에 적혀 있으니 page fault도 없고 가장 빠릅니다. 대신 물리적으로 이어진 메모리라 아주 큰 요청은 실패하기 쉽습니다.</li>
@@ -345,7 +483,7 @@
     </section>
 
     <section id="try">
-      <h2>9. 직접 확인해 보기</h2>
+      <h2>10. 직접 확인해 보기</h2>
       <p>리눅스 터미널에서 바로 볼 수 있습니다.</p>
       <pre><code># 지금 이 프로세스(cat)의 주소 지도: heap, mmap, stack이 보입니다
 cat /proc/self/maps
@@ -362,7 +500,7 @@ grep -E 'Slab|VmallocUsed' /proc/meminfo</code></pre>
     </section>
 
     <section id="summary">
-      <h2>10. 한눈에 정리</h2>
+      <h2>11. 한눈에 정리</h2>
       <div class="table-wrap">
         <table>
           <thead>

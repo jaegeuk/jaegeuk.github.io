@@ -6,6 +6,7 @@
   <title>Jaegeuk Kim</title>
   <meta name="description" content="Jaegeuk Kim — Linux kernel, F2FS.">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="notes/explorer.css">
 </head>
 <body>
   <main>
@@ -42,11 +43,25 @@
 
     <section id="notes">
       <h2>Notes</h2>
-      <p class="lead">Plain-language explainers on kernel internals.</p>
+      <p class="lead">How the kernel manages memory, locks and counters, as pictures. Click any box to open its detailed architecture.</p>
+
+      <div class="explorer">
+        <div class="x-tabs" role="tablist" aria-label="Topic">
+          <button type="button" role="tab" data-topic="memory" aria-selected="true">Memory</button>
+          <button type="button" role="tab" data-topic="lock" aria-selected="false">Locks</button>
+          <button type="button" role="tab" data-topic="counter" aria-selected="false">Counters</button>
+        </div>
+        <p class="x-hint">Blue: anonymous memory · orange: file-backed · green: hardware · red: where things go wrong</p>
+        <div class="x-overview" aria-live="polite"></div>
+        <div class="x-detail" aria-live="polite"></div>
+        <noscript><p class="x-hint">The interactive map needs JavaScript. The notes below cover the same ground.</p></noscript>
+      </div>
+
+      <h3>Full notes</h3>
       <ul>
         <li><a href="notes/memory/">메모리는 어디서 오나 — malloc부터 물리 페이지까지</a> <span class="note">Memory · Korean</span></li>
-        <li><a href="notes/lock/">락은 왜 이렇게 종류가 많을까 — spinlock부터 RCU까지</a> <span class="note">Lock · Korean</span></li>
-        <li><a href="notes/counter/">숫자 하나 세기가 왜 어려울까 — atomic, refcount, per-CPU, 시간</a> <span class="note">Counter · Korean</span></li>
+        <li><a href="notes/lock/">락은 왜 이렇게 종류가 많을까 — spinlock부터 RCU까지</a> <span class="note">Locks · Korean</span></li>
+        <li><a href="notes/counter/">숫자 하나 세기가 왜 어려울까 — atomic, refcount, per-CPU, 시간</a> <span class="note">Counters · Korean</span></li>
       </ul>
     </section>
 
@@ -78,5 +93,6 @@
       <p>&copy; 2016&ndash;2026 Jaegeuk Kim</p>
     </footer>
   </main>
+  <script src="notes/explorer.js" defer></script>
 </body>
 </html>
