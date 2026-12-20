@@ -21,7 +21,6 @@
       <nav class="tabs" aria-label="Sections">
           <a href="#home" data-tab="home" data-title-en="Home" data-title-ko="홈"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="t"><span class="l-en">Home</span><span class="l-ko" lang="ko">홈</span></span></a>
           <a href="#map" data-tab="map" data-title-en="Kernel map" data-title-ko="커널 지도"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg><span class="t"><span class="l-en">Kernel map</span><span class="l-ko" lang="ko">커널 지도</span></span></a>
-          <a href="#notes" data-tab="notes" data-title-en="Notes" data-title-ko="노트"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg><span class="t"><span class="l-en">Notes</span><span class="l-ko" lang="ko">노트</span></span></a>
           <a href="#f2fs" data-tab="f2fs" data-title-en="F2FS" data-title-ko="F2FS"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="t"><span class="l-en">F2FS</span><span class="l-ko" lang="ko">F2FS</span></span></a>
           <a href="#hobbies" data-tab="hobbies" data-title-en="Hobbies" data-title-ko="취미"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6.5 6.5"/><path d="m18 2 4 4"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0c-.8.8-1 1.8-1.2 2.7-.2.8-.7 1.3-1.5 1.5-1 .3-1.8.9-2.3 1.8a3 3 0 0 0 4.9 3.3c.6-.6 1-1.4 1.1-2.2.1-.8.6-1.3 1.4-1.5.9-.2 1.9-.4 2.6-1.1a3.5 3.5 0 0 0 0-5Z"/><circle cx="9.5" cy="14.5" r="1"/></svg><span class="t"><span class="l-en">Hobbies</span><span class="l-ko" lang="ko">취미</span></span></a>
           <a href="#links" data-tab="links" data-title-en="Links" data-title-ko="링크"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span class="t"><span class="l-en">Links</span><span class="l-ko" lang="ko">링크</span></span></a>
@@ -45,12 +44,7 @@
           <a class="card card-hero" href="#map">
             <span class="card-kicker"><span class="l-en">Interactive</span><span class="l-ko" lang="ko">인터랙티브</span></span>
             <strong><span class="l-en">Kernel map</span><span class="l-ko" lang="ko">커널 지도</span></strong>
-            <span class="desc"><span class="l-en">Memory, locks and counters as pictures. Click any box to go deeper, or follow the guided tour.</span><span class="l-ko" lang="ko">메모리, 락, 카운터를 그림으로. 상자를 눌러 더 깊이 들어가거나 투어를 따라가 보세요.</span></span>
-          </a>
-          <a class="card" href="#notes">
-            <span class="card-kicker"><span class="l-en">Long-form · Korean</span><span class="l-ko" lang="ko">긴 글 · 한국어</span></span>
-            <strong><span class="l-en">Notes</span><span class="l-ko" lang="ko">노트</span></strong>
-            <span class="desc"><span class="l-en">Three plain-language explainers with diagrams.</span><span class="l-ko" lang="ko">그림과 함께 쉽게 풀어 쓴 글 세 편.</span></span>
+            <span class="desc"><span class="l-en">Memory, locks and counters as pictures, with three long-form notes. Click any box to go deeper, or follow the guided tour.</span><span class="l-ko" lang="ko">메모리, 락, 카운터를 그림으로, 그리고 긴 글 노트 세 편. 상자를 눌러 더 깊이 들어가거나 투어를 따라가 보세요.</span></span>
           </a>
           <a class="card" href="#f2fs">
             <span class="card-kicker"><span class="l-en">File system</span><span class="l-ko" lang="ko">파일시스템</span></span>
@@ -80,6 +74,7 @@
             <button type="button" role="tab" data-topic="lock" aria-selected="false"><span class="l-en">Locks</span><span class="l-ko" lang="ko">락</span></button>
             <button type="button" role="tab" data-topic="counter" aria-selected="false"><span class="l-en">Counters</span><span class="l-ko" lang="ko">카운터</span></button>
           </div>
+          <a class="x-notelink" href="notes/memory/">📄 <span class="x-notelink-text">메모리는 어디서 오나</span></a>
           <button type="button" class="x-tour-start">▶ <span class="l-en">Guided tour</span><span class="l-ko" lang="ko">투어 시작</span></button>
         </div>
         <div class="x-legend" aria-label="Legend"></div>
@@ -87,30 +82,28 @@
           <div class="x-overview" aria-live="polite"></div>
           <div class="x-detail" aria-live="polite"></div>
         </div>
-        <noscript><p class="x-hint"><span class="l-en">The interactive map needs JavaScript. The notes cover the same ground.</span><span class="l-ko" lang="ko">이 지도는 JavaScript가 필요합니다. 같은 내용은 노트에 있습니다.</span></p></noscript>
+        <noscript><p class="x-hint"><span class="l-en">The interactive map needs JavaScript. The notes below cover the same ground.</span><span class="l-ko" lang="ko">이 지도는 JavaScript가 필요합니다. 같은 내용은 아래 노트에 있습니다.</span></p></noscript>
       </div>
 
-      </section>
-
-      <section id="notes" class="panel">
-        <h2><span class="l-en">Notes</span><span class="l-ko" lang="ko">노트</span></h2>
-        <p class="lead"><span class="l-en">Plain-language explainers with diagrams, written in Korean.</span><span class="l-ko" lang="ko">그림과 함께 쉽게 풀어 쓴 커널 설명 글입니다.</span></p>
-        <div class="cards">
-          <a class="card" href="notes/memory/">
-            <span class="card-kicker"><span class="l-en">Memory · Korean</span><span class="l-ko" lang="ko">메모리</span></span>
-            <strong>메모리는 어디서 오나</strong>
-            <span class="desc">malloc부터 물리 페이지까지: 주소 공간, page fault, buddy, page cache, swap</span>
-          </a>
-          <a class="card" href="notes/lock/">
-            <span class="card-kicker"><span class="l-en">Locks · Korean</span><span class="l-ko" lang="ko">락</span></span>
-            <strong>락은 왜 이렇게 종류가 많을까</strong>
-            <span class="desc">spinlock부터 RCU까지: 인터럽트, 캐시 일관성, 메모리 배리어</span>
-          </a>
-          <a class="card" href="notes/counter/">
-            <span class="card-kicker"><span class="l-en">Counters · Korean</span><span class="l-ko" lang="ko">카운터</span></span>
-            <strong>숫자 하나 세기가 왜 어려울까</strong>
-            <span class="desc">atomic, refcount, per-CPU, false sharing, 시간</span>
-          </a>
+        <div class="map-notes">
+          <h3><span class="l-en">Long-form notes</span><span class="l-ko" lang="ko">노트</span> <span class="note"><span class="l-en">in Korean</span></span></h3>
+          <div class="cards cards-notes">
+            <a class="card" href="notes/memory/">
+              <span class="card-kicker"><span class="l-en">Memory · Korean</span><span class="l-ko" lang="ko">메모리</span></span>
+              <strong>메모리는 어디서 오나</strong>
+              <span class="desc">malloc부터 물리 페이지까지: 주소 공간, page fault, buddy, page cache, swap</span>
+            </a>
+            <a class="card" href="notes/lock/">
+              <span class="card-kicker"><span class="l-en">Locks · Korean</span><span class="l-ko" lang="ko">락</span></span>
+              <strong>락은 왜 이렇게 종류가 많을까</strong>
+              <span class="desc">spinlock부터 RCU까지: 인터럽트, 캐시 일관성, 메모리 배리어</span>
+            </a>
+            <a class="card" href="notes/counter/">
+              <span class="card-kicker"><span class="l-en">Counters · Korean</span><span class="l-ko" lang="ko">카운터</span></span>
+              <strong>숫자 하나 세기가 왜 어려울까</strong>
+              <span class="desc">atomic, refcount, per-CPU, false sharing, 시간</span>
+            </a>
+          </div>
         </div>
       </section>
 

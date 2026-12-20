@@ -8,6 +8,7 @@ window.KERNELMAP_KO = {
 "Previous step": "이전 단계",
 "Next step": "다음 단계",
 "Read the full note (Korean) →": "글로 자세히 보기 →",
+"Long-form note (Korean)": "긴 글 노트",
 "Boxes marked › open a deeper diagram.": "› 표시가 있는 상자를 누르면 더 깊은 그림이 열립니다.",
 " · click for the picture": " · 눌러서 그림 보기",
 "Open: ": "열기: ",

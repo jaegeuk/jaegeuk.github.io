@@ -36,6 +36,8 @@
     document.title = id === 'home' || !name ? 'Jaegeuk Kim' : name + ' · Jaegeuk Kim';
   }
   function show(id, focus) {
+    var toNotes = id === 'notes';            /* the Notes tab moved into the Kernel map */
+    if (toNotes) id = 'map';
     if (ids.indexOf(id) < 0) id = 'home';
     current = id;
     panels.forEach(function (p) { p.hidden = p.id !== id; });
@@ -49,6 +51,10 @@
       var h = document.getElementById(id).querySelector('h1, h2');
       if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
       window.scrollTo(0, 0);
+    }
+    if (toNotes) {
+      var row = document.querySelector('.map-notes');
+      if (row) setTimeout(function () { row.scrollIntoView({ block: 'start' }); }, 0);
     }
   }
   window.addEventListener('hashchange', function () { show(location.hash.slice(1), true); });

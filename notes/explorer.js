@@ -20,6 +20,7 @@
   var TOPICS = {
     memory: {
       title: 'Memory',
+      noteTitle: '메모리는 어디서 오나',
       tour: ['proc', 'r-text', 'r-lib', 'r-stack', 'r-heap', 'r-anonmap', 'r-data', 'r-bss', 'tlb', 'pt', 'fault', 'anon', 'pc', 'cow', 'buddy', 'lru-anon', 'lru-file', 'swap', 'wb', 'tlbmiss', 'frag', 'pressure', 'mmaplock'],
       link: 'notes/memory/',
       first: 'proc',
@@ -505,6 +506,7 @@
 
     lock: {
       title: 'Locks',
+      noteTitle: '락은 왜 이렇게 종류가 많을까',
       tour: ['data', 'spin', 'irq', 'qspin', 'cache', 'barrier', 'mutex', 'rcu', 'rt', 'contention', 'latency', 'deadlock', 'prioinv'],
       link: 'notes/lock/',
       nodes: [
@@ -754,6 +756,7 @@
 
     counter: {
       title: 'Counters',
+      noteTitle: '숫자 하나 세기가 왜 어려울까',
       tour: ['race', 'atomic', 'refcount', 'percpu', 'false', 'time', 'seq', 'hotcounter', 'sharingfix', 'wrap'],
       link: 'notes/counter/',
       nodes: [
@@ -1547,9 +1550,18 @@
     });
 
     var lastSel = null;
+    var noteLink = root.querySelector('.x-notelink');
+    function syncNoteLink(topicKey) {
+      if (!noteLink) return;
+      var T = TOPICS[topicKey];
+      noteLink.setAttribute('href', T.link);
+      noteLink.querySelector('.x-notelink-text').textContent = T.noteTitle;
+      noteLink.setAttribute('title', tr('Long-form note (Korean)'));
+    }
     function show(topicKey, restore) {
       current = topicKey;
       drawLegend(topicKey);
+      syncNoteLink(topicKey);
       tabs.forEach(function (b) {
         var on = b.getAttribute('data-topic') === topicKey;
         b.setAttribute('aria-selected', on ? 'true' : 'false');
