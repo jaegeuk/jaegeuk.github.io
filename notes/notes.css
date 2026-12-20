@@ -98,3 +98,6 @@ nav.toc li { padding: 2px 0; }
 
 /* wide tables scroll sideways on phones instead of squeezing */
 .table-wrap table { min-width: 560px; }
+
+/* Korean: break lines between words, not inside them */
+main { word-break: keep-all; overflow-wrap: anywhere; }
