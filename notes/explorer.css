@@ -76,3 +76,14 @@
   }
   .explorer svg { min-width: 0; }
 }
+
+/* drill-down */
+.explorer .x-sub { cursor: pointer; outline: none; }
+.explorer .x-sub:hover .x-hit,
+.explorer .x-sub:focus-visible .x-hit { stroke: var(--link); stroke-width: 2.5; }
+.explorer .x-crumbs { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; line-height: 1.7; }
+.explorer .x-crumbs strong { color: var(--fg); font-size: 1rem; }
+.explorer .x-crumbs button {
+  font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer;
+}
+.explorer .x-crumbs button:hover { text-decoration: underline; }

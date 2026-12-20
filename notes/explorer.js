@@ -41,15 +41,15 @@
         proc: {
           title: 'How a process address space is built',
           steps: [
-            { n: 'fork()', s: 'child copies the parent’s VMAs and page tables; pages shared read-only (COW)', k: 'anon' },
+            { go: 'cow', n: 'fork()', s: 'child copies the parent’s VMAs and page tables; pages shared read-only (COW)', k: 'anon' },
             { n: 'execve()', s: 'that address space is thrown away; a fresh mm_struct starts empty' },
             { alt: [
-              { n: 'ELF loader maps the program', s: '.text, .rodata, .data from the file (MAP_PRIVATE)', k: 'file' },
-              { n: 'Stack set up', s: 'argv and env written now → first anonymous pages', k: 'anon' },
-              { n: '.bss and heap start', s: 'anonymous range reserved, still empty', k: 'anon' }
+              { go: 'r-text', n: 'ELF loader maps the program', s: '.text, .rodata, .data from the file (MAP_PRIVATE)', k: 'file' },
+              { go: 'r-stack', n: 'Stack set up', s: 'argv and env written now → first anonymous pages', k: 'anon' },
+              { go: 'r-bss', n: '.bss and heap start', s: 'anonymous range reserved, still empty', k: 'anon' }
             ] },
-            { n: 'ld.so maps each library', s: 'openat + mmap; relocations write data → COW anonymous', k: 'file' },
-            { n: 'main() runs', s: 'code pages fault in from the page cache; stack, malloc and writes create anonymous pages' }
+            { go: 'r-lib', n: 'ld.so maps each library', s: 'openat + mmap; relocations write data → COW anonymous', k: 'file' },
+            { go: 'fault', n: 'main() runs', s: 'code pages fault in from the page cache; stack, malloc and writes create anonymous pages' }
           ],
           note: 'Nothing is copied up front: almost every page arrives through a page fault.',
           anchor: '#map'
@@ -58,33 +58,130 @@
           title: 'Address translation: page tables · MMU · TLB',
           steps: [
             { n: '48-bit virtual address', s: 'PGD 9 | PUD 9 | PMD 9 | PTE 9 | offset in page 12', k: 'hw' },
-            { n: 'Check the TLB', s: 'cache of recent translations; a hit skips the tables', k: 'hw' },
+            { go: 'tlb', n: 'Check the TLB', s: 'cache of recent translations; a hit skips the tables', k: 'hw' },
             { n: 'Page walk: CR3 → PGD → P4D → PUD → PMD → PTE', s: 'on a TLB miss the hardware walks the tables', k: 'hw' },
             { alt: [
               { n: 'PTE present', s: 'physical frame + permissions → access proceeds' },
-              { n: 'No PTE or bad permission', s: 'page fault → handle_mm_fault()', k: 'warn' }
+              { go: 'fault', n: 'No PTE or bad permission', s: 'page fault → handle_mm_fault()', k: 'warn' }
             ] },
             { alt: [
-              { n: 'Anonymous VMA', s: 'allocate a new page', k: 'anon' },
-              { n: 'File VMA', s: 'find it in the page cache', k: 'file' },
-              { n: 'Swap entry', s: 'read it back from swap', k: 'anon' }
+              { go: 'anon', n: 'Anonymous VMA', s: 'allocate a new page', k: 'anon' },
+              { go: 'pc', n: 'File VMA', s: 'find it in the page cache', k: 'file' },
+              { go: 'swap', n: 'Swap entry', s: 'read it back from swap', k: 'anon' }
             ] }
           ],
           note: '2 MB and 1 GB huge pages stop the walk at the PMD or PUD and save TLB entries.',
           anchor: '#size'
         },
+        fault: {
+          title: 'Page fault handling',
+          steps: [
+            { n: 'CPU traps: no PTE, or a permission problem', s: 'faulting address and error code passed to the kernel', k: 'warn' },
+            { n: 'Find the VMA (maple tree lookup)', s: 'per-VMA lock in recent kernels, mmap_lock as fallback' },
+            { alt: [
+              { n: 'No VMA, or access not allowed', s: 'SIGSEGV to the process: stops here', k: 'warn', end: true },
+              { n: 'Allowed', s: 'handle_mm_fault() builds missing table levels' }
+            ] },
+            { alt: [
+              { go: 'anon', n: 'Anonymous, never touched', s: 'do_anonymous_page', k: 'anon' },
+              { go: 'pc', n: 'File-backed', s: 'filemap_fault', k: 'file' },
+              { go: 'swap', n: 'Swap entry', s: 'do_swap_page', k: 'anon' },
+              { go: 'cow', n: 'Write to a shared page', s: 'do_wp_page (COW)', k: 'anon' }
+            ] },
+            { n: 'Install the PTE and return', s: 'the CPU re-runs the faulting instruction', k: 'hw' }
+          ],
+          note: 'Minor fault: the page was already in memory. Major fault: it had to be read from disk or swap.',
+          anchor: '#lazy'
+        },
+        cow: {
+          title: 'Copy-on-write (COW)',
+          steps: [
+            { alt: [
+              { n: 'fork()', s: 'parent and child share every anonymous page', k: 'anon' },
+              { n: 'MAP_PRIVATE file', s: '.data, library data share the page-cache page', k: 'file' }
+            ] },
+            { n: 'Shared pages mapped read-only', s: 'in every page table that points at them', k: 'hw' },
+            { n: 'Someone writes', s: 'write-protection fault → do_wp_page', k: 'warn' },
+            { alt: [
+              { n: 'Still shared', s: 'allocate a new page, copy 4 KB, point this PTE at the copy', k: 'anon' },
+              { n: 'Last user (anonymous)', s: 'no copy: just make the PTE writable again', k: 'anon' }
+            ] },
+            { go: 'shootdown', n: 'Flush the old TLB entry', s: 'other threads of this process must not keep the old mapping', k: 'hw' }
+          ],
+          note: 'fork() is cheap because nothing is copied until somebody writes.',
+          anchor: '#big-picture'
+        },
+        tlb: {
+          title: 'TLB: the hardware translation cache',
+          steps: [
+            { n: 'CPU issues a virtual address', s: 'every instruction fetch, load and store', k: 'hw' },
+            { alt: [
+              { n: 'TLB hit', s: 'physical page + permissions in about a cycle', k: 'hw' },
+              { go: 'pt', n: 'TLB miss', s: 'hardware walks PGD → … → PTE of the table in CR3', k: 'warn' }
+            ] },
+            { alt: [
+              { n: 'PTE valid', s: 'fill the TLB, retry the access; set accessed / dirty bits', k: 'hw' },
+              { go: 'fault', n: 'No PTE or bad permission', s: 'page fault → kernel', k: 'warn' }
+            ] },
+            { n: 'Context switch: CR3 ← next process’s pgd', s: 'same virtual address, different translation' },
+            { alt: [
+              { n: 'Without PCID / ASID', s: 'user TLB entries flushed', k: 'warn' },
+              { n: 'With PCID (x86) / ASID (ARM)', s: 'entries tagged per address space and kept', k: 'hw' }
+            ] }
+          ],
+          note: 'Levels: small L1 instruction and data TLBs, a larger shared L2 TLB, plus caches of upper page-table levels.',
+          anchor: '#size'
+        },
+        shootdown: {
+          title: 'TLB shootdown: keeping every CPU’s TLB honest',
+          steps: [
+            { n: 'Kernel changes or removes a PTE', s: 'stale copies may sit in TLBs', k: 'warn' },
+            { alt: [
+              { n: 'munmap / mprotect', s: 'range removed or permission changed' },
+              { n: 'Reclaim / swap-out', s: 'page leaves memory' },
+              { n: 'Migration / compaction', s: 'page moves to another frame' }
+            ] },
+            { n: 'Flush this CPU’s entry', s: 'x86 invlpg', k: 'hw' },
+            { n: 'Which other CPUs run this mm?', s: 'mm_cpumask: threads of the same process on other cores' },
+            { alt: [
+              { n: 'None', s: 'done', end: true },
+              { n: 'Some (x86)', s: 'IPI to each; they flush; the sender waits', k: 'warn' },
+              { n: 'ARM64', s: 'broadcast TLBI instruction, no IPI', k: 'hw' }
+            ] }
+          ],
+          note: 'Cost grows with CPUs and threads; the kernel batches flushes (e.g. during reclaim) to send fewer IPIs.',
+          anchor: '#mmap'
+        },
+        hugepage: {
+          title: 'Huge pages: more memory per TLB entry',
+          steps: [
+            { alt: [
+              { n: '4 KB', s: 'PTE level, 4 levels walked', k: 'hw' },
+              { n: '2 MB', s: 'PMD level, walk stops one level early', k: 'hw' },
+              { n: '1 GB', s: 'PUD level, two levels early', k: 'hw' }
+            ] },
+            { n: 'One TLB entry covers 512× (or 262,144×) more memory', s: 'far fewer misses and shorter walks' },
+            { alt: [
+              { n: 'THP (transparent)', s: 'kernel uses 2 MB for anonymous memory on its own; khugepaged merges', k: 'anon' },
+              { n: 'hugetlbfs', s: 'reserved up front, mapped explicitly (databases, VMs)' }
+            ] },
+            { go: 'buddy', n: 'Costs', s: 'needs 2 MB of contiguous free memory (compaction), wasted space if only part is used', k: 'warn' }
+          ],
+          note: 'The kernel itself maps the direct map with 2 MB and 1 GB pages where it can.',
+          anchor: '#size'
+        },
         anon: {
           title: 'Anonymous pages: birth and sharing',
           steps: [
-            { n: 'First touch inside an anonymous VMA', s: 'no PTE → page fault', k: 'warn' },
+            { go: 'fault', n: 'First touch inside an anonymous VMA', s: 'no PTE → page fault', k: 'warn' },
             { alt: [
               { n: 'Read', s: 'map the shared zero page read-only' },
               { n: 'Write', s: 'new folio from buddy, zero-filled', k: 'anon' }
             ] },
             { n: 'Install PTE + register rmap', s: 'linked to anon_vma so the kernel can find every mapper later', k: 'anon' },
-            { n: 'Add to the anonymous LRU', s: 'becomes a swap candidate if left unused' },
+            { go: 'lru-anon', n: 'Add to the anonymous LRU', s: 'becomes a swap candidate if left unused' },
             { n: 'fork()', s: 'parent and child share the page read-only' },
-            { n: 'First write → copy-on-write', s: 'only the writer gets a private copy', k: 'anon' }
+            { go: 'cow', n: 'First write → copy-on-write', s: 'only the writer gets a private copy', k: 'anon' }
           ],
           note: 'With no file behind them, anonymous pages cannot be evicted without swap.',
           anchor: '#lazy'
@@ -96,7 +193,7 @@
             { n: 'address_space', s: 'inode->i_mapping: this file’s cached pages', k: 'file' },
             { n: 'XArray: file offset → folio', s: 'direct lookup by page index; dirty and writeback tags', k: 'file' },
             { alt: [
-              { n: 'read() / write()', s: 'filemap_read; writes mark the page dirty', k: 'file' },
+              { go: 'wb', n: 'read() / write()', s: 'filemap_read; writes mark the page dirty', k: 'file' },
               { n: 'mmap access', s: 'filemap_fault → the PTE points at the same folio', k: 'file' }
             ] },
             { alt: [
@@ -116,7 +213,7 @@
               { n: 'Function returns', s: 'its locals are gone; the next call reuses the space' },
               { n: 'static locals', s: 'NOT here: they live in .data or .bss', k: 'file' }
             ] },
-            { n: 'A new stack page is touched', s: 'page fault → zero-filled anonymous page', k: 'warn' },
+            { go: 'fault', n: 'A new stack page is touched', s: 'page fault → zero-filled anonymous page', k: 'warn' },
             { alt: [
               { n: 'Guard gap below', s: 'running past it → SIGSEGV (stack overflow)', k: 'warn' },
               { n: 'Thread stacks', s: 'separate anonymous mmap areas (8 MB default)', k: 'anon' }
@@ -134,7 +231,7 @@
               { n: 'mmap r-x', s: 'code', k: 'file' },
               { n: 'mmap rw-', s: 'data, GOT', k: 'file' }
             ] },
-            { n: 'Relocations write the GOT and data', s: 'those pages become private anonymous copies (COW)', k: 'anon' },
+            { go: 'cow', n: 'Relocations write the GOT and data', s: 'those pages become private anonymous copies (COW)', k: 'anon' },
             { n: 'A and B: code PTEs → the same page-cache pages', s: 'one copy of libc code in RAM for the whole system', k: 'file' },
             { n: 'Cold code pages', s: 'just dropped; re-read from the file on the next fault', k: 'file' }
           ],
@@ -183,7 +280,7 @@
           steps: [
             { n: 'execve(): load_elf_binary()', s: 'reads the ELF program headers', k: 'file' },
             { n: 'mmap each loadable segment', s: 'from the executable file, MAP_PRIVATE', k: 'file' },
-            { n: 'CPU jumps to a code page with no PTE', s: 'page fault', k: 'warn' },
+            { go: 'fault', n: 'CPU jumps to a code page with no PTE', s: 'page fault', k: 'warn' },
             { alt: [
               { n: 'In the page cache', s: 'map it; fault-around maps cached neighbors too', k: 'file' },
               { n: 'Not cached', s: 'read from disk, with readahead', k: 'warn' }
@@ -199,7 +296,7 @@
             { n: 'static const int c = 7;   "hello"', s: 'read-only data the compiler emits' },
             { n: 'Mapped read-only from the file', s: 'part of the executable’s read-only segment', k: 'file' },
             { n: 'Never written', s: 'stays a shared page-cache page', k: 'file' },
-            { n: 'Writing to it', s: 'protection fault → SIGSEGV', k: 'warn' }
+            { n: 'Writing to it', s: 'protection fault → SIGSEGV', k: 'warn', end: true }
           ],
           note: 'That is why modifying a string literal crashes.',
           anchor: '#map'
@@ -210,7 +307,7 @@
             { n: 'int g = 1;   static int a = 5;', s: 'globals and statics with a non-zero initial value' },
             { n: 'Stored in the file, mapped MAP_PRIVATE rw-', s: 'the initial values come from disk', k: 'file' },
             { n: 'First read', s: 'the shared page-cache page', k: 'file' },
-            { n: 'First write → COW', s: 'private anonymous copy for this process', k: 'anon' },
+            { go: 'cow', n: 'First write → COW', s: 'private anonymous copy for this process', k: 'anon' },
             { n: 'From then on', s: 'anonymous LRU; swapped out when cold', k: 'anon' }
           ],
           note: 'A static inside a function lives here too: one copy per process, not per call, so threads share it.',
@@ -236,7 +333,7 @@
               { n: 'Not accessed', s: 'slides toward the tail of inactive_anon' }
             ] },
             { n: 'Active list grows too large', s: 'aging demotes its cold pages back to inactive' },
-            { n: 'Reclaim takes the inactive tail', s: 'swap out: zswap, zram or disk', k: 'warn' },
+            { go: 'swap', n: 'Reclaim takes the inactive tail', s: 'swap out: zswap, zram or disk', k: 'warn' },
             { n: 'Touched again → swap-in fault', s: 'if evicted only recently (workingset refault), it goes straight to active', k: 'anon' }
           ],
           note: 'vm.swappiness tilts reclaim between the anonymous and file lists. MGLRU replaces the two lists with generations.',
@@ -253,7 +350,7 @@
             { n: 'Aging', s: 'cold active pages are demoted back to inactive' },
             { alt: [
               { n: 'Clean page at the tail', s: 'dropped at once; the file has it', k: 'file' },
-              { n: 'Dirty page at the tail', s: 'writeback first, then dropped', k: 'warn' }
+              { go: 'wb', n: 'Dirty page at the tail', s: 'writeback first, then dropped', k: 'warn' }
             ] },
             { n: 'Needed again → refault', s: 're-read from the file; recent evictions go straight to active', k: 'file' }
           ],
@@ -271,7 +368,7 @@
               { n: 'Merge', s: 'rejoin a block with its free buddy' }
             ] },
             { n: 'Grouped by migratetype', s: 'movable vs unmovable pages kept apart to limit fragmentation' },
-            { n: 'Watermarks min · low · high', s: 'falling free memory triggers reclaim and compaction', k: 'warn' }
+            { go: 'lru-anon', n: 'Watermarks min · low · high', s: 'falling free memory triggers reclaim and compaction', k: 'warn' }
           ],
           note: 'malloc (via page faults), kmalloc (via slab), vmalloc and the page cache all draw pages from here.',
           anchor: '#buddy'
@@ -281,7 +378,7 @@
           steps: [
             { n: 'Anonymous folio picked by reclaim', s: 'tail of inactive_anon', k: 'anon' },
             { n: 'Allocate a swap slot + add to swap cache', s: 'so in-flight pages can still be found', k: 'anon' },
-            { n: 'Replace every PTE with a swap entry', s: 'rmap finds every process that maps it' },
+            { go: 'shootdown', n: 'Replace every PTE with a swap entry', s: 'rmap finds every process that maps it' },
             { n: 'zswap (optional)', s: 'compress into RAM first; overflow goes further down', k: 'anon' },
             { alt: [
               { n: 'zram', s: 'compressed block device in RAM, no disk I/O', k: 'anon' },
@@ -360,7 +457,7 @@
             { n: 'spin_lock()', s: 'disables preemption on this CPU' },
             { alt: [
               { n: 'Lock is free', s: 'take it immediately' },
-              { n: 'Lock is held', s: 'spin in place, checking again and again', k: 'warn' }
+              { go: 'qspin', n: 'Lock is held', s: 'spin in place, checking again and again', k: 'warn' }
             ] },
             { n: 'Critical section', s: 'keep it short; nothing that sleeps (GFP_KERNEL, mutex, copy_from_user)' },
             { n: 'spin_unlock()', s: 'next waiter gets it; preemption back on' }
@@ -392,7 +489,7 @@
               { n: 'Shared with softirq', s: 'spin_lock_bh' },
               { n: 'Shared with hard IRQ', s: 'spin_lock_irqsave' }
             ] },
-            { n: 'Otherwise: self-deadlock', s: 'IRQ arrives while the lock is held; its handler spins on that lock forever', k: 'warn' },
+            { go: 'spin', n: 'Otherwise: self-deadlock', s: 'IRQ arrives while the lock is held; its handler spins on that lock forever', k: 'warn' },
             { alt: [
               { n: '_irq', s: 'unlock always re-enables interrupts' },
               { n: '_irqsave', s: 'unlock restores the previous state (use when unsure)' }
@@ -425,7 +522,7 @@
               { n: '2nd CPU', s: 'sets pending, spins on the lock word' },
               { n: '3rd and later', s: 'append their own MCS node to the queue' }
             ] },
-            { n: 'Each waiter spins on its own node', s: 'separate cache lines, no interference', k: 'hw' },
+            { go: 'cache', n: 'Each waiter spins on its own node', s: 'separate cache lines, no interference', k: 'hw' },
             { n: 'Unlock', s: 'wakes exactly one next waiter' }
           ],
           note: 'The older ticket lock had every waiter watching the same cache line.',
@@ -455,7 +552,7 @@
               { n: 'I', s: 'invalid' }
             ] },
             { n: 'CPU 0 holds the lock line in M', s: '64-byte cache line', k: 'hw' },
-            { n: 'CPU 1 wants to write → RFO request', s: '"hand that line over"', k: 'hw' },
+            { go: 'barrier', n: 'CPU 1 wants to write → RFO request', s: '"hand that line over"', k: 'hw' },
             { n: 'CPU 0 copy invalidated, line moves to CPU 1', s: 'tens to hundreds of cycles', k: 'warn' },
             { n: 'With many CPUs it ping-pongs', s: 'cache-line bouncing; avoided with per-CPU data, RCU, qspinlock' }
           ],
@@ -515,8 +612,8 @@
             ] },
             { n: 'count = 6 (should be 7)', s: 'one increment is lost', k: 'warn' },
             { alt: [
-              { n: 'Exact', s: 'atomic_inc' },
-              { n: 'Fast', s: 'count per CPU' }
+              { go: 'atomic', n: 'Exact', s: 'atomic_inc' },
+              { go: 'percpu', n: 'Fast', s: 'count per CPU' }
             ] }
           ],
           note: 'Another CPU can slip in between load, add and store.',
@@ -533,7 +630,7 @@
             { n: 'Take the cache line exclusively (M) and modify', s: 'other copies are invalidated', k: 'hw' },
             { alt: [
               { n: 'Upside', s: 'always exact, no lock needed' },
-              { n: 'Downside', s: 'every CPU writing → the line ping-pongs', k: 'warn' }
+              { go: 'false', n: 'Downside', s: 'every CPU writing → the line ping-pongs', k: 'warn' }
             ] },
             { n: 'Need ordering too?', s: '_acquire / _release variants, or atomic_inc_return' }
           ],
@@ -568,7 +665,7 @@
               { n: 'CPU 2 slot', s: '', k: 'anon' },
               { n: 'CPU 3 slot', s: '', k: 'anon' }
             ] },
-            { n: 'percpu_counter', s: 'a slot past the batch size folds into the global total' },
+            { go: 'atomic', n: 'percpu_counter', s: 'a slot past the batch size folds into the global total' },
             { alt: [
               { n: 'Fast read', s: 'global value only (approximate)' },
               { n: 'Exact read', s: 'sum every slot (slow)' }
@@ -604,7 +701,7 @@
             ] },
             { alt: [
               { n: 'jiffies', s: '+1 per tick; it wraps → compare with time_after()' },
-              { n: 'clocksource → ktime', s: 'cycles × mult >> shift = nanoseconds' }
+              { go: 'seq', n: 'clocksource → ktime', s: 'cycles × mult >> shift = nanoseconds' }
             ] },
             { alt: [
               { n: 'MONOTONIC', s: 'only forward; stops in suspend' },
@@ -716,7 +813,7 @@
   /* ---------------- custom memory overview ---------------- */
 
   function memoryOverview() {
-    var id = 'xo-memory', D = 66;
+    var id = 'xo-memory', D = 136;
     var out = '<svg viewBox="0 0 ' + W + ' ' + (680 + D) + '" role="group" aria-label="Memory overview: two address spaces, page tables, page pools and LRU lists">' + markers(id);
     function g(key, inner, label) {
       return '<g class="x-node" data-key="' + key + '" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(label) + ': show details">' + inner + '</g>';
@@ -767,10 +864,17 @@
     out += process(380, 'Process B', regionsFor({ stack: '0x7ffc…', lib: '0x7f91…', heap: '0x55d2…', text: '0x55d1…',
       map: { key: 'r-filemap', y: 124, h: 28, k: 'file', label: 'data.db · MAP_SHARED', addr: '0x7f80…' } }));
 
-    // address space -> page tables
-    out += arrow(id, 225, 338, 225, 296 + D) + arrow(id, 590, 338, 590, 296 + D);
-    out += box('pt', 20, 296 + D, 310, 52, 'hw', 'Page table A', 'virtual → physical (PTEs)');
-    out += box('pt', 390, 296 + D, 310, 52, 'hw', 'Page table B', 'its own; kernel half shared');
+    // address space -> CPU (MMU + TLB) -> page tables
+    out += arrow(id, 225, 338, 225, 352) + arrow(id, 590, 338, 590, 352);
+    out += g('tlb', rect(20, 352, 680, 56, 'hw') +
+      txt(36, 375, 'CPU core: MMU + TLB (hardware cache, per core)', { a: 'start', b: true, fs: 13 }) +
+      txt(36, 394, 'hit → physical page at once · miss → walk the table in CR3', { a: 'start', fs: 11, c: 'var(--x-muted-text)' }), 'MMU and TLB');
+    out += box('hugepage', 418, 360, 128, 40, 'hw', 'huge pages', '');
+    out += box('shootdown', 558, 360, 130, 40, 'warn', 'TLB shootdown', '');
+    out += arrow(id, 225, 408, 225, 296 + D) + arrow(id, 590, 408, 590, 296 + D);
+    out += txt(233, 410 + (296 + D - 408) / 2, 'miss → page walk', { a: 'start', fs: 10.5, c: 'var(--x-muted-text)' });
+    out += box('pt', 20, 296 + D, 310, 52, 'hw', 'Page table A', 'per process · its pgd goes into CR3');
+    out += box('pt', 390, 296 + D, 310, 52, 'hw', 'Page table B', 'its own tree · kernel half shared');
 
     // page tables -> pools
     out += arrow(id, 110, 348 + D, 110, 384 + D, 'anon') + arrow(id, 290, 348 + D, 470, 384 + D, 'file');
@@ -876,7 +980,7 @@
     d.steps.forEach(function (st) {
       var items = st.alt ? st.alt : [st];
       var n = items.length, w = (full - GAPX * (n - 1)) / n;
-      var lays = items.map(function (it) { return boxLayout(it, w); });
+      var lays = items.map(function (it) { return boxLayout(it, it.go ? w - 22 : w); });
       var h = Math.max.apply(null, lays.map(function (l) { return l.h; }));
       var boxes = items.map(function (it, i) {
         return { it: it, lay: lays[i], x: M + i * (w + GAPX), y: y, w: w, h: h };
@@ -887,7 +991,8 @@
     var H = y - ROWGAP + 10;
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(d.title) + '">' + markers(id);
     for (var r = 1; r < rowsOut.length; r++) {
-      var P = rowsOut[r - 1], N = rowsOut[r];
+      var P = rowsOut[r - 1].filter(function (bx) { return !bx.it.end; }), N = rowsOut[r];
+      if (!P.length) continue;
       var pairs = [];
       if (P.length === 1) N.forEach(function (b) { pairs.push([P[0], b]); });
       else if (N.length === 1) P.forEach(function (a) { pairs.push([a, N[0]]); });
@@ -903,7 +1008,15 @@
       });
     }
     rowsOut.forEach(function (boxes) {
-      boxes.forEach(function (b) { svg += boxSvg(b.x, b.y, b.w, b.h, b.it, b.lay); });
+      boxes.forEach(function (b) {
+        if (b.it.go) {
+          svg += '<g class="x-sub" data-go="' + b.it.go + '" tabindex="0" role="button" aria-label="' + esc(b.it.n) + ': open deeper diagram">' +
+            boxSvg(b.x, b.y, b.w, b.h, b.it, b.lay, ' class="x-hit"') +
+            '<text x="' + (b.x + b.w - 12) + '" y="' + (b.y + b.h / 2 + 6) + '" text-anchor="middle" font-size="17" font-weight="600" fill="var(--link)">›</text></g>';
+        } else {
+          svg += boxSvg(b.x, b.y, b.w, b.h, b.it, b.lay);
+        }
+      });
     });
     return svg + '</svg>';
   }
@@ -916,18 +1029,43 @@
     var det = root.querySelector('.x-detail');
     var current = null;
 
-    function select(topicKey, key, scroll) {
-      var d = TOPICS[topicKey].details[key];
-      root.querySelectorAll('.x-node').forEach(function (g) {
-        var on = g.getAttribute('data-key') === key;
+    function select(topicKey, key, scroll, trail) {
+      trail = trail || [key];
+      var T = TOPICS[topicKey], d = T.details[key];
+      root.querySelectorAll('.x-overview .x-node').forEach(function (g) {
+        var on = g.getAttribute('data-key') === trail[0];
         g.classList.toggle('active', on);
         g.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-      det.innerHTML =
-        '<div class="x-detail-head"><span class="x-kicker">' + esc(TOPICS[topicKey].title) + ' · detail</span>' +
-        '<strong>' + esc(d.title) + '</strong></div>' +
+      var crumbs = '<nav class="x-crumbs" aria-label="Detail level"><span>' + esc(T.title) + '</span>';
+      trail.forEach(function (k, i) {
+        var t = T.details[k].title;
+        crumbs += ' <span aria-hidden="true">›</span> ' + (i < trail.length - 1
+          ? '<button type="button" data-depth="' + i + '">' + esc(t) + '</button>'
+          : '<strong aria-current="page">' + esc(t) + '</strong>');
+      });
+      crumbs += '</nav>';
+      det.innerHTML = crumbs +
         '<div class="x-scroll">' + renderDetail(topicKey, key) + '</div>' +
-        '<p class="x-note">' + esc(d.note) + ' <a href="' + TOPICS[topicKey].link + d.anchor + '">Read the full note (Korean) →</a></p>';
+        '<p class="x-note">' + esc(d.note) + ' <a href="' + T.link + d.anchor + '">Read the full note (Korean) →</a></p>' +
+        (det.dataset.hinted ? '' : '<p class="x-hint">Boxes marked › open a deeper diagram.</p>');
+      det.querySelectorAll('.x-crumbs button').forEach(function (bt) {
+        bt.addEventListener('click', function () {
+          var t2 = trail.slice(0, +bt.getAttribute('data-depth') + 1);
+          select(topicKey, t2[t2.length - 1], false, t2);
+        });
+      });
+      det.querySelectorAll('.x-sub').forEach(function (g) {
+        var go = function () {
+          var next = g.getAttribute('data-go');
+          det.dataset.hinted = '1';
+          select(topicKey, next, true, trail.concat(next));
+        };
+        g.addEventListener('click', go);
+        g.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); }
+        });
+      });
       if (scroll && det.getBoundingClientRect().top > window.innerHeight - 120) {
         det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
@@ -942,7 +1080,7 @@
       });
       over.innerHTML = '<div class="x-scroll">' + renderOverview(topicKey) + '</div>';
       over.querySelectorAll('.x-node').forEach(function (g) {
-        var go = function () { select(current, g.getAttribute('data-key'), true); };
+        var go = function () { var k = g.getAttribute('data-key'); select(current, k, true, [k]); };
         g.addEventListener('click', go);
         g.addEventListener('keydown', function (ev) {
           if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); }
