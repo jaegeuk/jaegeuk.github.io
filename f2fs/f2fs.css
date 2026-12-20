@@ -1,0 +1,79 @@
+/* F2FS tab: interactive map, feature grid. Language comes from the site-wide switch. */
+#f2fs {
+  --f-meta: #8a5cc7;
+  --f-node: #2f6fd0;
+  --f-data: #d4652b;
+  --f-main: #1f9d6b;
+  --f-warn: #c0392b;
+  --f-muted: #9a998f;
+}
+@media (prefers-color-scheme: dark) {
+  #f2fs {
+    --f-meta: #b493e6;
+    --f-node: #6aa6f2;
+    --f-data: #f08d5a;
+    --f-main: #4fc797;
+    --f-warn: #ff7b6b;
+    --f-muted: #77766f;
+  }
+}
+
+#f2fs p, #f2fs li { word-break: keep-all; overflow-wrap: anywhere; }
+
+#f2fs .f-prose { max-width: 720px; }
+#f2fs p, #f2fs li { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* quick facts */
+#f2fs .f-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; padding: 0; }
+#f2fs .f-chips li {
+  padding: 4px 11px; border-radius: 999px; font-size: 0.85rem;
+  border: 1px solid var(--rule); background: color-mix(in srgb, var(--fg) 3%, var(--bg));
+}
+#f2fs .f-chips b { font-weight: 600; }
+
+/* map */
+#f2fs .fmap { margin: 18px 0 8px; }
+#f2fs .f-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+#f2fs .f-vtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+#f2fs .f-vtabs button {
+  font: inherit; font-size: 0.92rem; padding: 5px 14px; border-radius: 999px;
+  border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer;
+}
+#f2fs .f-vtabs button[aria-selected="true"] { border-color: var(--link); color: var(--link); font-weight: 600; }
+#f2fs .f-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+#f2fs .f-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: color-mix(in srgb, var(--sw) 25%, var(--bg)); border: 1.5px solid var(--sw); }
+#f2fs .f-legend-hint { margin-left: auto; font-style: italic; }
+#f2fs .f-svg { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#f2fs .f-svg svg { width: 100%; min-width: 600px; height: auto; display: block; font-family: inherit; }
+#f2fs .f-hit { cursor: pointer; outline: none; }
+#f2fs .f-hit .f-box { transition: stroke-width 0.12s ease; }
+#f2fs .f-hit:hover .f-box, #f2fs .f-hit:focus-visible .f-box { stroke-width: 3; }
+#f2fs .f-hit.active .f-box { stroke: var(--link); stroke-width: 3; }
+#f2fs .f-detail { margin-top: 14px; border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px 6px; }
+#f2fs .f-dhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+#f2fs .f-dhead h4 { margin: 0; font-size: 1.08rem; }
+#f2fs .f-step { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+#f2fs .f-step button { font: inherit; border: 1px solid var(--rule); background: transparent; color: var(--fg); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
+#f2fs .f-step button:disabled { opacity: 0.35; cursor: default; }
+#f2fs .f-detail p { margin: 8px 0; font-size: 0.95rem; line-height: 1.6; }
+#f2fs .f-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#f2fs .f-facts li { padding: 0; }
+#f2fs code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84em; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--fg) 6%, transparent); }
+#f2fs .f-src { color: var(--muted); font-size: 0.85rem !important; }
+@container (min-width: 1080px) {
+  #f2fs .f-split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  #f2fs .f-detail { margin-top: 0; position: sticky; top: 24px; }
+}
+
+/* features */
+#f2fs .f-group { margin-top: 22px; }
+#f2fs .f-feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 8px; }
+#f2fs .f-feat { border: 1px solid var(--rule); border-radius: 12px; padding: 13px 15px 11px; display: flex; flex-direction: column; gap: 6px; }
+#f2fs .f-feat h4 { margin: 0; font-size: 1rem; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#f2fs .f-feat h4 small { font-weight: 500; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+#f2fs .f-feat p { margin: 0; font-size: 0.9rem; line-height: 1.55; color: color-mix(in srgb, var(--fg) 85%, var(--muted)); }
+#f2fs .f-feat .f-how { margin-top: auto; font-size: 0.8rem; color: var(--muted); }
+#f2fs .f-feat .f-how code { font-size: 0.78rem; }
+#f2fs .f-feat.new { border-color: color-mix(in srgb, var(--link) 45%, var(--rule)); }
+#f2fs .f-feat.new h4 small { color: var(--link); font-weight: 600; }
+#f2fs .f-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 32px; }

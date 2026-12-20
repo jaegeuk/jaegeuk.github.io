@@ -17,6 +17,7 @@
     langButtons.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === l ? 'true' : 'false'); });
     setTitle(current);
     if (window.KernelMap) window.KernelMap.setLang(l);
+    if (window.F2fsMap) window.F2fsMap.setLang(l);
   }
   langButtons.forEach(function (b) {
     b.addEventListener('click', function () { saveLang(b.getAttribute('data-lang')); applyLang(b.getAttribute('data-lang')); });
