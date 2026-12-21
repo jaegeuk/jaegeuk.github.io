@@ -40,6 +40,19 @@
 
   var ODK_HOME_URL = 'https://www.ondemandkorea.com/';
   var ODK_AUTO_NAV_MS = 250;
+  /* Concrete MIME types (no wildcard) let Android's ACTION_OPEN_DOCUMENT filter
+   * DocumentsUI to video files while showing real filenames instead of the
+   * thumbnail-only Photo Picker.
+   */
+  var VIDEO_PICKER_TYPES = [{
+    description: 'Video files',
+    accept: {
+      'video/mp4': ['.mp4', '.m4v'],
+      'video/webm': ['.webm'],
+      'video/quicktime': ['.mov'],
+      'video/x-matroska': ['.mkv']
+    }
+  }];
 
   /* TODO(security): 4-digit room codes on the public PeerJS broker favor quick
    * home-LAN pairing over strong authentication. Remote navigation is fixed to
@@ -88,6 +101,8 @@
       castTransfer: 'Send original MP4 to TV',
       needConnect: 'Connect to your TV first using the 4-digit room code.',
       needFile: 'Choose a video file first.',
+      fileNotVideo: 'Please choose a video file (MP4, MOV, WebM, MKV).',
+      fileReadFailed: 'Could not read that file. Please choose it again.',
       fileNotMp4: 'Original transfer supports MP4 (.mp4 / .m4v) files. Switch to Live mirror for this file.',
       fileTooBig: 'This file is over 250 MB ({size}). Switch to Live mirror instead.',
       fileChangedStopped: 'Previous cast stopped for the new file. Tap Start to cast again.',
@@ -160,6 +175,8 @@
       castTransfer: 'TV로 원본 MP4 전송',
       needConnect: '먼저 4자리 방 코드로 TV에 연결해 주세요.',
       needFile: '먼저 동영상 파일을 선택해 주세요.',
+      fileNotVideo: '동영상 파일을 선택해 주세요 (MP4, MOV, WebM, MKV).',
+      fileReadFailed: '파일을 읽을 수 없습니다. 다시 선택해 주세요.',
       fileNotMp4: '원본 전송은 MP4(.mp4 / .m4v) 파일만 지원합니다. 이 파일은 실시간 미러링을 이용해 주세요.',
       fileTooBig: '파일이 250MB를 넘습니다({size}). 실시간 미러링을 이용해 주세요.',
       fileChangedStopped: '새 파일을 선택해 이전 전송을 멈췄습니다. 다시 시작 버튼을 눌러 주세요.',
@@ -249,10 +266,20 @@
     return /Web0S|webOS|NetCast|SMART-TV|SmartTV|LG Browser|LGE;|Tizen|BRAVIA|AFTT|AFTM|AFTB|AFTK|CrKey|AppleTV|Roku|Viera|HbbTV|Hisense|VIDAA|PlayStation|Xbox/i.test(ua || '');
   }
 
+  function isAndroidUa(ua) {
+    return /Android/i.test(ua || '');
+  }
+
   function isMp4File(name, mime) {
     var m = String(mime || '').toLowerCase();
-    if (m === 'video/mp4' || m === 'video/x-m4v') return true;
+    if (m === 'video/mp4' || m === 'video/x-m4v' || m === 'application/mp4') return true;
     return /\.(mp4|m4v)$/i.test(String(name || ''));
+  }
+
+  function isVideoFile(name, mime) {
+    var m = String(mime || '').toLowerCase();
+    if (m.indexOf('video/') === 0 || m === 'application/mp4') return true;
+    return /\.(mp4|m4v|webm|mov|mkv|3gp|3g2|avi|ogv|ts|mts|m2ts|mpeg|mpg)$/i.test(String(name || ''));
   }
 
   function computeScaledSize(srcW, srcH, maxW, maxH) {
@@ -438,7 +465,10 @@
       parseQuery: parseQuery,
       isValidRoomCode: isValidRoomCode,
       isSmartTvUa: isSmartTvUa,
+      isAndroidUa: isAndroidUa,
       isMp4File: isMp4File,
+      isVideoFile: isVideoFile,
+      VIDEO_PICKER_TYPES: VIDEO_PICKER_TYPES,
       ODK_HOME_URL: ODK_HOME_URL,
       computeScaledSize: computeScaledSize,
       preferH264Sdp: preferH264Sdp,
@@ -708,6 +738,8 @@
   /* File sender state */
   var selectedFile = null;
   var selectedFileUrl = '';
+  var openFilePickerUnavailable = false;
+  var bypassOpenFilePicker = false;
   var fileDeliveryMode = 'mirror'; /* 'mirror' | 'transfer' */
   var fileQuality = '720';
   var phoneMuted = false;
@@ -2627,8 +2659,57 @@
     }
   }
 
+  function fallbackToFileInput() {
+    openFilePickerUnavailable = true;
+    bypassOpenFilePicker = true;
+    try { el.fileInput.click(); } finally { bypassOpenFilePicker = false; }
+  }
+
+  function onFileInputClick(e) {
+    if (bypassOpenFilePicker || openFilePickerUnavailable) return;
+    if (!isAndroidUa(navigator.userAgent)) return;
+    if (typeof window.showOpenFilePicker !== 'function') return;
+    e.preventDefault();
+    var p;
+    try {
+      p = window.showOpenFilePicker({
+        id: 'tvcast-video',
+        multiple: false,
+        types: VIDEO_PICKER_TYPES
+      });
+    } catch (err) {
+      fallbackToFileInput();
+      return;
+    }
+    handlePromise(
+      p,
+      function (handles) {
+        var handle = handles && handles[0];
+        if (!handle || typeof handle.getFile !== 'function') return;
+        handlePromise(
+          handle.getFile(),
+          function (file) {
+            if (file) onFileSelected(file);
+          },
+          function (err) {
+            if (err && err.name === 'AbortError') return;
+            showPhoneToast(t('fileReadFailed'));
+          }
+        );
+      },
+      function (err) {
+        if (err && err.name === 'AbortError') return;
+        fallbackToFileInput();
+      }
+    );
+  }
+
   function onFileSelected(file) {
     if (!file) return;
+    if (!isVideoFile(file.name, file.type)) {
+      showPhoneToast(t('fileNotVideo'));
+      return;
+    }
     var wasCastingFile = activeCast === 'file-mirror' || activeCast === 'file-transfer' || activeCast === 'file-sending';
     if (wasCastingFile) {
       stopSenderCast(true);
@@ -3437,6 +3518,7 @@
     el.odkOpenBtn.addEventListener('click', sendOdkHomeToTv);
 
     /* File picker & drag-and-drop */
+    el.fileInput.addEventListener('click', onFileInputClick);
     el.fileInput.addEventListener('change', function () {
       var f = el.fileInput.files && el.fileInput.files[0];
       if (f) onFileSelected(f);
