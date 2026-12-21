@@ -65,15 +65,47 @@
   #f2fs .f-detail { margin-top: 0; position: sticky; top: 24px; }
 }
 
-/* features */
-#f2fs .f-group { margin-top: 22px; }
-#f2fs .f-feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 8px; }
-#f2fs .f-feat { border: 1px solid var(--rule); border-radius: 12px; padding: 13px 15px 11px; display: flex; flex-direction: column; gap: 6px; }
-#f2fs .f-feat h4 { margin: 0; font-size: 1rem; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-#f2fs .f-feat h4 small { font-weight: 500; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
-#f2fs .f-feat p { margin: 0; font-size: 0.9rem; line-height: 1.55; color: color-mix(in srgb, var(--fg) 85%, var(--muted)); }
-#f2fs .f-feat .f-how { margin-top: auto; font-size: 0.8rem; color: var(--muted); }
-#f2fs .f-feat .f-how code { font-size: 0.78rem; }
-#f2fs .f-feat.new { border-color: color-mix(in srgb, var(--link) 45%, var(--rule)); }
-#f2fs .f-feat.new h4 small { color: var(--link); font-weight: 600; }
 #f2fs .f-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 32px; }
+
+/* feature comparison table */
+#f2fs .ft { margin: 8px 0 28px; }
+#f2fs .ft-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0 8px; }
+#f2fs .ft-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#f2fs .ft-chips button { font: inherit; font-size: 0.85rem; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer; }
+#f2fs .ft-chips button[aria-pressed="true"] { border-color: var(--link); color: var(--link); font-weight: 600; }
+#f2fs .ft-diff { font-size: 0.85rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+#f2fs .ft-q { font: inherit; font-size: 0.88rem; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 180px; margin-left: auto; }
+#f2fs .ft-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+#f2fs .ft-legend .sym { margin-right: 4px; font-weight: 700; }
+#f2fs .ft-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--rule); border-radius: 12px; max-height: 78vh; overflow-y: auto; }
+#f2fs .ft-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 880px; font-size: 0.86rem; }
+#f2fs .ft-table th, #f2fs .ft-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; text-align: left; }
+#f2fs .ft-table thead th { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--fg) 4%, var(--bg)); font-weight: 600; font-size: 0.82rem; line-height: 1.3; white-space: nowrap; }
+#f2fs .ft-table thead th small { font-weight: 500; color: var(--muted); }
+#f2fs .ft-table thead th[data-sort] { cursor: pointer; }
+#f2fs .ft-table thead th[data-sort]::after { content: " ↕"; color: var(--muted); font-weight: 400; }
+#f2fs .ft-table thead th.col-f2fs { color: var(--link); }
+#f2fs .ft-table tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); font-weight: 600; min-width: 190px; max-width: 240px; }
+#f2fs .ft-table thead th:first-child { left: 0; z-index: 3; }
+#f2fs .ft-table .g-tag { display: block; font-weight: 400; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+#f2fs .ft-table td { min-width: 96px; }
+#f2fs .ft-table td small { display: block; font-size: 0.74rem; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+#f2fs .ft-table td.how { min-width: 200px; color: var(--muted); }
+#f2fs .ft-table td.how code { font-size: 0.74rem; display: inline-block; margin: 1px 0; }
+#f2fs .ft-table td:nth-child(2), #f2fs .ft-table td:nth-child(3) { background: color-mix(in srgb, var(--link) 4%, transparent); }
+#f2fs .ft-table tr[data-diff] td:nth-child(3) { box-shadow: inset 3px 0 0 var(--link); }
+#f2fs .ft-table tbody tr:hover th, #f2fs .ft-table tbody tr:hover td { background: color-mix(in srgb, var(--fg) 4%, var(--bg)); }
+#f2fs .ft-table tbody tr:last-child > * { border-bottom: 0; }
+#f2fs .ft .sym {
+  --c: var(--muted);
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  font-size: 0.78rem; font-weight: 700; line-height: 1; color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent); margin-right: 6px; vertical-align: middle;
+}
+#f2fs .c-y .sym { --c: var(--f-main); }
+#f2fs .c-n .sym { --c: var(--f-warn); }
+#f2fs .c-p .sym { --c: var(--f-data); }
+#f2fs .c-w .sym { --c: var(--f-node); }
+#f2fs .c-na .sym { background: transparent; }
+#f2fs .ft-legend > span { display: inline-flex; align-items: center; }
+#f2fs .ft-refs { font-size: 0.8rem; margin-top: 8px; }

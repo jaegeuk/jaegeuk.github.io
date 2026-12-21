@@ -603,6 +603,42 @@
     });
   }
 
+  /* ---------------- feature comparison table ---------------- */
+  var ft = root.querySelector('.ft');
+  if (ft) {
+    var group = 'all', onlyDiff = false, q = '';
+    var tbody = ft.querySelector('tbody');
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+    var order = rows.slice(), asc = 0;
+    function apply() {
+      var shown = 0;
+      rows.forEach(function (tr) {
+        var ok = (group === 'all' || tr.getAttribute('data-g') === group) &&
+          (!onlyDiff || tr.hasAttribute('data-diff')) &&
+          (!q || tr.textContent.toLowerCase().indexOf(q) >= 0);
+        tr.hidden = !ok; if (ok) shown++;
+      });
+      ft.querySelector('.ft-empty').hidden = shown > 0;
+    }
+    ft.querySelectorAll('.ft-chips button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        group = b.getAttribute('data-g');
+        ft.querySelectorAll('.ft-chips button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        apply();
+      });
+    });
+    ft.querySelector('.ft-diff input').addEventListener('change', function (e) { onlyDiff = e.target.checked; apply(); });
+    ft.querySelector('.ft-q').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); apply(); });
+    var sortTh = ft.querySelector('th[data-sort]');
+    function nameOf(tr) { var el = tr.querySelector('th .l-' + lang) || tr.querySelector('th'); return el.textContent.trim(); }
+    sortTh.addEventListener('click', function () {
+      asc = asc === 1 ? -1 : asc === -1 ? 0 : 1;
+      var list = asc ? rows.slice().sort(function (a, b) { return asc * nameOf(a).localeCompare(nameOf(b), lang); }) : order;
+      list.forEach(function (tr) { tbody.appendChild(tr); });
+      sortTh.setAttribute('aria-sort', asc === 1 ? 'ascending' : asc === -1 ? 'descending' : 'none');
+    });
+  }
+
   /* The sidebar EN / 한국어 switch (site.js) owns the language; it calls F2fsMap.setLang. */
   window.F2fsMap = { setLang: function (l) { if (l !== lang) { lang = l; drawMap(); } } };
   lang = window.SITE_LANG === 'ko' ? 'ko' : 'en';
