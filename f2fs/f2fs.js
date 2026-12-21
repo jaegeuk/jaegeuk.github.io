@@ -1,13 +1,13 @@
 /* F2FS tab: an interactive map of the on-disk layout,
-   the index tree and the write / reclaim path. Content follows fs/f2fs on the g-dev-test branch
-   (github.com/Sys-AI-Foundation/f2fs, Linux 7.4 + f2fs patches up to 2026-12-17). */
+   the index tree and the write / reclaim path. Content follows the latest fs/f2fs source
+   (github.com/Sys-AI-Foundation/f2fs, patches up to 2026-12-17). */
 (function () {
   'use strict';
 
   var root = document.getElementById('f2fs');
   if (!root) return;
 
-  var SRC = 'https://github.com/Sys-AI-Foundation/f2fs/blob/g-dev-test/';
+  var SRC = 'https://github.com/Sys-AI-Foundation/f2fs/blob/HEAD/';
   var lang = 'en';
 
   /* ---------------- language ---------------- */
@@ -95,8 +95,8 @@
     geom: {
       t: { en: 'Block → segment → section → zone', ko: '블록 → 세그먼트 → 섹션 → 존' },
       b: [
-        { en: 'Block: the I/O unit, from 4 KB up to the kernel page size. On g-dev-test a block may also be smaller than a page (subpage blocks), e.g. 4 KB blocks on a 16 KB-page kernel; /sys/fs/f2fs/features/subpage_block says whether the running kernel can mount that.',
-          ko: '블록: I/O 단위로, 4 KB부터 커널 페이지 크기까지입니다. g-dev-test에서는 블록이 페이지보다 작을 수도 있습니다(subpage block). 예: 16 KB 페이지 커널에서 4 KB 블록. 실행 중인 커널이 이를 마운트할 수 있는지는 /sys/fs/f2fs/features/subpage_block으로 알 수 있습니다.' },
+        { en: 'Block: the I/O unit, from 4 KB up to the kernel page size. A block may also be smaller than a page (subpage blocks), e.g. 4 KB blocks on a 16 KB-page kernel; /sys/fs/f2fs/features/subpage_block says whether the running kernel can mount that.',
+          ko: '블록: I/O 단위로, 4 KB부터 커널 페이지 크기까지입니다. 블록이 페이지보다 작을 수도 있습니다(subpage block). 예: 16 KB 페이지 커널에서 4 KB 블록. 실행 중인 커널이 이를 마운트할 수 있는지는 /sys/fs/f2fs/features/subpage_block으로 알 수 있습니다.' },
         { en: 'Segment: 512 blocks (2 MB with 4 KB blocks, 8 MB with 16 KB blocks). The unit SIT and SSA track, and the unit a log fills before moving on.',
           ko: '세그먼트: 블록 512개(4 KB 블록이면 2 MB, 16 KB 블록이면 8 MB). SIT와 SSA가 추적하는 단위이고, 로그가 하나를 다 채우면 다음으로 넘어갑니다.' },
         { en: 'Section: N segments (mkfs -s). The unit of garbage collection — a whole section is cleaned and freed together. On zoned devices a section matches a device zone.',
@@ -114,8 +114,8 @@
           ko: '로그를 하나만 두지 않고 노드/데이터 각각 핫·웜·콜드로 여섯 개를 둡니다. 수명이 비슷한 블록이 같은 세그먼트에 모이므로, 세그먼트가 "전부 유효" 아니면 "전부 무효"가 되기 쉬워서 정리 비용이 싸집니다.' },
         { en: 'Node: hot = direct nodes of directories, warm = direct nodes of regular files, cold = indirect nodes.',
           ko: '노드: 핫 = 디렉터리의 direct 노드, 웜 = 일반 파일의 direct 노드, 콜드 = indirect 노드.' },
-        { en: 'Data (as the 7.4 code decides it): cold = blocks moved by GC, files marked cold (cold extension list) and compressed data; hot = files with few dirty blocks (≤ 16 by default — the per-inode counter now counts blocks, not pages — which covers most directory blocks), hot-extension files, atomic-write COW data and in-place-update candidates; otherwise the age extent cache or the write-lifetime hint decides, defaulting to warm.',
-          ko: '데이터(7.4 코드 기준): 콜드 = GC가 옮기는 블록, 콜드로 표시된 파일(콜드 확장자 목록), 압축 데이터. 핫 = 더티 블록이 적은 파일(기본 16개 이하 — inode별 카운터는 이제 페이지가 아니라 블록을 셈 — 디렉터리 블록 대부분이 여기 해당), 핫 확장자 파일, atomic write의 COW 데이터, 제자리 갱신 대상. 그 밖에는 age extent cache나 write-lifetime 힌트가 정하고, 기본값은 웜입니다.' },
+        { en: 'Data (as the current code decides it): cold = blocks moved by GC, files marked cold (cold extension list) and compressed data; hot = files with few dirty blocks (≤ 16 by default — the per-inode counter now counts blocks, not pages — which covers most directory blocks), hot-extension files, atomic-write COW data and in-place-update candidates; otherwise the age extent cache or the write-lifetime hint decides, defaulting to warm.',
+          ko: '데이터(현재 코드 기준): 콜드 = GC가 옮기는 블록, 콜드로 표시된 파일(콜드 확장자 목록), 압축 데이터. 핫 = 더티 블록이 적은 파일(기본 16개 이하 — inode별 카운터는 이제 페이지가 아니라 블록을 셈 — 디렉터리 블록 대부분이 여기 해당), 핫 확장자 파일, atomic write의 COW 데이터, 제자리 갱신 대상. 그 밖에는 age extent cache나 write-lifetime 힌트가 정하고, 기본값은 웜입니다.' },
         { en: 'Two more logs live only in memory: one for pinned files (consecutive addresses) and one for ATGC, which recycles space across all data temperatures. active_logs=2 or 4 folds the six into fewer.',
           ko: '메모리에만 있는 로그가 두 개 더 있습니다: 연속 주소가 필요한 pinned 파일용, 그리고 모든 온도의 데이터 영역에서 공간을 재활용하는 ATGC용. active_logs=2 또는 4로 여섯 개를 줄일 수도 있습니다.' }
       ],
@@ -226,8 +226,8 @@
     cache: {
       t: { en: 'F2FS block cache (node · meta · compressed)', ko: 'F2FS 블록 캐시 (노드 · 메타 · 압축)' },
       b: [
-        { en: 'New in the 7.4 code: node blocks, metadata blocks (CP, SIT, NAT, SSA) and compressed blocks are no longer kept in the page cache of hidden meta/node inodes. F2FS has its own block cache: a radix tree (keyed by node ID for nodes, block address for meta and compressed data) plus an LRU list and a shrinker.',
-          ko: '7.4 코드의 새 구조입니다. 노드 블록, 메타 블록(CP, SIT, NAT, SSA), 압축 블록을 더 이상 숨겨진 meta/node inode의 page cache에 두지 않습니다. F2FS 전용 블록 캐시를 씁니다: radix tree(노드는 노드 ID, 메타·압축 데이터는 블록 주소가 키)와 LRU 목록, shrinker.' },
+        { en: 'A recent change: node blocks, metadata blocks (CP, SIT, NAT, SSA) and compressed blocks are no longer kept in the page cache of hidden meta/node inodes. F2FS has its own block cache: a radix tree (keyed by node ID for nodes, block address for meta and compressed data) plus an LRU list and a shrinker.',
+          ko: '최근 바뀐 구조입니다. 노드 블록, 메타 블록(CP, SIT, NAT, SSA), 압축 블록을 더 이상 숨겨진 meta/node inode의 page cache에 두지 않습니다. F2FS 전용 블록 캐시를 씁니다: radix tree(노드는 노드 ID, 메타·압축 데이터는 블록 주소가 키)와 LRU 목록, shrinker.' },
         { en: 'Entries carry their own refcount, dirty and writeback state, and writeback of node/meta blocks is driven from this cache. Its memory is allocated as reclaimable. Compressed-cache entries record their owner inode themselves, so folio.private no longer carries it.',
           ko: '엔트리마다 참조 카운트와 dirty·writeback 상태를 따로 가지고, 노드/메타 블록의 writeback도 이 캐시에서 진행됩니다. 메모리는 회수 가능(reclaimable)으로 할당합니다. 압축 캐시 엔트리는 주인 inode를 직접 기록하므로 folio.private에 더 이상 넣지 않습니다.' }
       ],
@@ -606,7 +606,7 @@
   /* ---------------- feature comparison table ---------------- */
   var ft = root.querySelector('.ft');
   if (ft) {
-    var group = 'all', onlyDiff = false, q = '';
+    var group = 'all', q = '';
     var tbody = ft.querySelector('tbody');
     var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
     var order = rows.slice(), asc = 0;
@@ -614,7 +614,6 @@
       var shown = 0;
       rows.forEach(function (tr) {
         var ok = (group === 'all' || tr.getAttribute('data-g') === group) &&
-          (!onlyDiff || tr.hasAttribute('data-diff')) &&
           (!q || tr.textContent.toLowerCase().indexOf(q) >= 0);
         tr.hidden = !ok; if (ok) shown++;
       });
@@ -627,7 +626,6 @@
         apply();
       });
     });
-    ft.querySelector('.ft-diff input').addEventListener('change', function (e) { onlyDiff = e.target.checked; apply(); });
     ft.querySelector('.ft-q').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); apply(); });
     var sortTh = ft.querySelector('th[data-sort]');
     function nameOf(tr) { var el = tr.querySelector('th .l-' + lang) || tr.querySelector('th'); return el.textContent.trim(); }
