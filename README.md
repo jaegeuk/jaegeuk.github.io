@@ -7,6 +7,6 @@ Personal homepage of Jaegeuk Kim, served by GitHub Pages at <https://jaegeuk.git
 - `f2fs/` — F2FS tab: interactive layout map (`f2fs.js`, `f2fs.css`); follows the site EN / 한국어 switch
 - `notes/` — standalone explainer pages, one folder each (e.g. `notes/memory/`)
 - `guitar/` — electric guitar study page (fretboard explorer, chords, metronome, roadmap)
-- `tv/` — standalone TV Cast page (`index.html`, `tv.css`, `tv.js`, `qr.js`, `manifest.webmanifest`): play local phone/PC video files (live mirroring or ≤250 MB MP4 transfer) and search/launch OnDemandKorea on an LG Smart TV or projector browser via WebRTC (PeerJS) and pure-JS SVG QR pairing
+- `tv/` — standalone TV Cast page (`index.html`, `tv.css`, `tv.js`, `qr.js`): play local phone/PC video files (live mirroring or ≤250 MB MP4 transfer) and open the OnDemandKorea homepage on an LG Smart TV or projector browser via WebRTC (PeerJS) and pure-JS SVG QR pairing
 
 No build step: edit the files and push to `master`.
