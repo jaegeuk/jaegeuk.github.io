@@ -38,13 +38,36 @@
   var OSD_HIDE_MS = 4000;
   var STATS_INTERVAL_MS = 1500;
 
+  var ODK_ORIGIN = 'https://www.ondemandkorea.com';
+  var ODK_MAX_URL_LEN = 1024;
+  var ODK_MAX_QUERY_LEN = 100;
+  var ODK_MAX_PHONE_HISTORY = 10;
+  var ODK_MAX_TV_HISTORY = 6;
+  var ODK_AUTO_NAV_MS = 250;
+  var ODK_CATEGORIES = [
+    { path: '/',                     en: 'Home',      ko: '홈' },
+    { path: '/category/drama',       en: 'Drama',     ko: '드라마' },
+    { path: '/category/variety',     en: 'Variety',   ko: '예능' },
+    { path: '/category/movies',      en: 'Movies',    ko: '영화' },
+    { path: '/category/korean-news', en: 'News',      ko: '뉴스' },
+    { path: '/category/documentary', en: 'Docu',      ko: '다큐' },
+    { path: '/player/live',          en: 'Live',      ko: '실시간' },
+    { path: '/user/favorites',       en: 'Favorites', ko: '찜 목록' }
+  ];
+
   /* TODO(security): 4-digit room codes on the public PeerJS broker favor quick
-   * home-LAN pairing over strong authentication.
+   * home-LAN pairing over strong authentication. Remote navigation is strictly
+   * allow-listed to https://www.ondemandkorea.com viewing/search paths and can
+   * be switched from auto-open to manual confirmation on the TV.
    */
   var STORAGE_KEYS = {
     lang: 'lang',
     tvRoom: 'tvcast_room',
-    lastRoom: 'tvcast_last_room'
+    lastRoom: 'tvcast_last_room',
+    tab: 'tvcast_tab',
+    odkHistory: 'tvcast_odk_history',
+    tvOdkHistory: 'tvcast_tv_odk_history',
+    tvOdkAuto: 'tvcast_odk_auto'
   };
 
   /* ==================== I18N ==================== */
@@ -113,7 +136,31 @@
       mediaErrGeneric: 'The TV browser could not decode or load this video.',
       netLan: 'LAN P2P',
       netDirect: 'Direct P2P',
-      netRelay: 'Relay'
+      netRelay: 'Relay',
+      odkOpenHome: 'Open ODK on TV',
+      odkSearchTv: 'Search on TV',
+      odkPlayTv: 'Play on TV',
+      odkPasteSend: 'Play copied ODK link on TV',
+      odkPasteDetected: 'Play on TV: {label}',
+      odkSending: 'Sending to TV: {label}…',
+      odkConnectingSend: 'Connecting to room {code} to open "{label}"…',
+      odkNeedRoom: 'Enter the 4-digit room code above to send this to your TV.',
+      odkTvAway: 'Room {code} is not on /tv/. Press Back on the TV remote to return to /tv/, then try again.',
+      odkOpenedAuto: 'Opened on TV: {label}. Press Back on the TV remote to return to /tv/ before sending another.',
+      odkOpenedConfirm: 'Sent to TV: {label}. Press [OK] on the TV remote to open it.',
+      odkTvNavigated: 'TV moved to OnDemandKorea. Press Back on the TV remote to return to /tv/.',
+      odkClipEmpty: 'No OnDemandKorea link found in the clipboard. Copy an episode address from your browser first.',
+      odkClipBlocked: 'Clipboard access was blocked. Paste the ODK address into the box above.',
+      odkInvalidUrl: 'Only OnDemandKorea viewing and search links are supported.',
+      odkTagSearch: 'Search',
+      odkTagVod: 'Video',
+      odkTagLive: 'Live',
+      odkTagPage: 'Page',
+      odkRemove: 'Remove',
+      tvOdkAutoOn: 'Auto-open: On',
+      tvOdkAutoOff: 'Auto-open: Off',
+      tvOdkOpening: 'Opening OnDemandKorea…',
+      tvOdkConfirm: 'Press [OK] on your remote to open OnDemandKorea.'
     },
     ko: {
       pageTitle: 'TV 연결 · Jaegeuk Kim',
@@ -179,7 +226,31 @@
       mediaErrGeneric: 'TV 브라우저에서 이 영상을 불러오거나 재생할 수 없습니다.',
       netLan: 'LAN P2P',
       netDirect: 'Direct P2P',
-      netRelay: 'Relay'
+      netRelay: 'Relay',
+      odkOpenHome: 'TV에서 ODK 열기',
+      odkSearchTv: 'TV에서 검색',
+      odkPlayTv: 'TV에서 바로 재생',
+      odkPasteSend: '복사한 주소 TV에서 재생',
+      odkPasteDetected: 'TV에서 재생: {label}',
+      odkSending: 'TV로 보내는 중: {label}…',
+      odkConnectingSend: '{code}번 방에 연결해 "{label}" 여는 중…',
+      odkNeedRoom: '위에서 TV의 4자리 방 코드를 입력하면 바로 전송됩니다.',
+      odkTvAway: '{code}번 방이 /tv/에 없습니다. TV 리모컨으로 뒤로 가기를 눌러 /tv/로 돌아온 뒤 다시 눌러 주세요.',
+      odkOpenedAuto: 'TV에서 열었습니다: {label}. 다른 영상을 보내려면 TV에서 뒤로 가기를 누른 뒤 보내세요.',
+      odkOpenedConfirm: 'TV로 보냈습니다: {label}. TV 리모컨에서 [확인]을 누르세요.',
+      odkTvNavigated: 'TV가 OnDemandKorea로 이동했습니다. 다른 영상을 보내려면 TV에서 뒤로 가기를 누르세요.',
+      odkClipEmpty: '클립보드에 OnDemandKorea 주소가 없습니다. 브라우저에서 영상 주소를 먼저 복사해 주세요.',
+      odkClipBlocked: '클립보드 읽기가 차단되었습니다. 위 검색창에 ODK 주소를 직접 붙여넣어 주세요.',
+      odkInvalidUrl: 'OnDemandKorea 검색·시청 주소만 열 수 있습니다.',
+      odkTagSearch: '검색',
+      odkTagVod: '영상',
+      odkTagLive: '실시간',
+      odkTagPage: '페이지',
+      odkRemove: '삭제',
+      tvOdkAutoOn: '자동 열기: 켜짐',
+      tvOdkAutoOff: '자동 열기: 꺼짐',
+      tvOdkOpening: 'OnDemandKorea로 이동 중…',
+      tvOdkConfirm: '리모컨에서 [확인]을 누르면 OnDemandKorea가 열립니다.'
     }
   };
 
@@ -237,6 +308,122 @@
     var m = String(mime || '').toLowerCase();
     if (m === 'video/mp4' || m === 'video/x-m4v') return true;
     return /\.(mp4|m4v)$/i.test(String(name || ''));
+  }
+
+  function buildOdkUrl(path, locale) {
+    var prefix = locale === 'en' ? '/en' : '';
+    if (!path || path === '/') return ODK_ORIGIN + (prefix ? prefix + '/' : '/');
+    return ODK_ORIGIN + prefix + path;
+  }
+
+  function buildOdkSearchUrl(rawQuery, locale) {
+    var q = sanitizeText(rawQuery, ODK_MAX_QUERY_LEN);
+    if (!q) return buildOdkUrl('/', locale);
+    return buildOdkUrl('/search', locale) + '?q=' + encodeURIComponent(q);
+  }
+
+  function sanitizeOdkUrl(raw) {
+    if (typeof raw !== 'string') return null;
+    var s = trimStr(raw);
+    if (!s || s.length > ODK_MAX_URL_LEN) return null;
+    if (/[\x00-\x1f\x7f\s\\]/.test(s)) return null;
+
+    if (/^(?:www\.)?ondemandkorea\.com(?:\/|\?|#|$)/i.test(s)) {
+      s = 'https://' + s;
+    } else if (/^http:\/\/(?:www\.)?ondemandkorea\.com(?:\/|\?|#|$)/i.test(s)) {
+      s = 'https://' + s.slice(7);
+    }
+    if (!/^https:\/\//i.test(s)) return null;
+
+    var parsed = null;
+    if (typeof URL === 'function') {
+      try { parsed = new URL(s); } catch (e) { return null; }
+    } else if (typeof document !== 'undefined') {
+      var a = document.createElement('a');
+      a.href = s;
+      parsed = a;
+    } else {
+      return null;
+    }
+
+    if (String(parsed.protocol || '').toLowerCase() !== 'https:') return null;
+    if (parsed.username || parsed.password) return null;
+    if (parsed.port && parsed.port !== '443') return null;
+    var host = String(parsed.hostname || '').toLowerCase();
+    if (host !== 'www.ondemandkorea.com' && host !== 'ondemandkorea.com') return null;
+
+    var pathname = String(parsed.pathname || '/');
+    if (pathname.indexOf('..') >= 0 || pathname.indexOf('//') >= 0 || pathname.indexOf('\\') >= 0) return null;
+    if (/%2e|%2f|%5c/i.test(pathname)) return null;
+
+    var lm = /^\/(en|ko)(\/.*)?$/.exec(pathname);
+    var localePrefix = (lm && lm[1] === 'en') ? '/en' : '';
+    var sub = lm ? (lm[2] || '/') : pathname;
+    if (sub.length > 1 && sub.charAt(sub.length - 1) === '/') {
+      sub = sub.slice(0, -1);
+    }
+
+    var rawSearch = String(parsed.search || '');
+    var safeSearch = /^\?[A-Za-z0-9_.~=&%-]{1,200}$/.test(rawSearch) ? rawSearch : '';
+    var kind = '';
+    var search = '';
+    var label = '';
+    var qv = '';
+    var contentId = '';
+    var m;
+
+    if (sub === '/') {
+      kind = 'home';
+      label = 'OnDemandKorea';
+    } else if (sub === '/search') {
+      kind = 'search';
+      var sq = parseQuery(rawSearch);
+      qv = sanitizeText(sq.q || '', ODK_MAX_QUERY_LEN);
+      search = qv ? '?q=' + encodeURIComponent(qv) : '';
+      label = qv || 'OnDemandKorea';
+    } else if (sub === '/tvguide') {
+      kind = 'other';
+      label = 'TV Guide';
+    } else if (sub === '/user/favorites') {
+      kind = 'favorites';
+      label = 'Favorites';
+    } else if (/^\/player\/live(?:\/[A-Za-z0-9_-]+)?$/.test(sub)) {
+      kind = 'live';
+      var lq = parseQuery(rawSearch);
+      var channelId = (lq.channelId && /^[A-Za-z0-9_-]+$/.test(lq.channelId)) ? lq.channelId : '';
+      search = safeSearch || (channelId ? '?channelId=' + channelId : '');
+      label = channelId ? 'Live #' + channelId : 'Live';
+    } else if ((m = /^\/player\/vod\/([A-Za-z0-9._-]+)$/.exec(sub))) {
+      kind = 'vod';
+      var vq = parseQuery(rawSearch);
+      if (vq.contentId && /^\d+$/.test(vq.contentId)) contentId = vq.contentId;
+      search = safeSearch || (contentId ? '?contentId=' + contentId : '');
+      label = m[1].replace(/-+/g, ' ');
+    } else if ((m = /^\/category\/([A-Za-z0-9-]+)$/.exec(sub))) {
+      kind = 'category';
+      label = m[1].replace(/-+/g, ' ');
+    } else if (/^\/shorts(?:\/[A-Za-z0-9._-]+)?$/.test(sub)) {
+      kind = 'other';
+      label = 'Shorts';
+    } else {
+      return null;
+    }
+
+    return {
+      href: ODK_ORIGIN + localePrefix + sub + search,
+      kind: kind,
+      label: label,
+      query: qv,
+      contentId: contentId
+    };
+  }
+
+  function extractOdkUrl(raw) {
+    if (typeof raw !== 'string' || !raw) return null;
+    var m = /(?:^|[\s([{"'\x60])((?:https?:\/\/)?(?:www\.)?ondemandkorea\.com(?:[/?#][^\s<>"']*)?)(?=$|[\s)\]>'"}\x60]|[.,;!](?:$|\s))/i.exec(raw);
+    if (!m) return null;
+    var cand = m[1].replace(/[.,;!)\]>'"}\x60]+$/, '');
+    return sanitizeOdkUrl(cand);
   }
 
   function computeScaledSize(srcW, srcH, maxW, maxH) {
@@ -423,6 +610,10 @@
       isValidRoomCode: isValidRoomCode,
       isSmartTvUa: isSmartTvUa,
       isMp4File: isMp4File,
+      buildOdkUrl: buildOdkUrl,
+      buildOdkSearchUrl: buildOdkSearchUrl,
+      sanitizeOdkUrl: sanitizeOdkUrl,
+      extractOdkUrl: extractOdkUrl,
       computeScaledSize: computeScaledSize,
       preferH264Sdp: preferH264Sdp,
       isPrivateIp: isPrivateIp,
@@ -445,6 +636,11 @@
     return Array.prototype.slice.call(list || []);
   }
 
+  function clearNode(node) {
+    if (!node) return;
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
   function handlePromise(p, onOk, onErr) {
     if (p && typeof p.then === 'function') {
       p.then(
@@ -462,6 +658,10 @@
 
   function storageSet(key, val) {
     try { window.localStorage.setItem(key, val); } catch (e) { /* private mode */ }
+  }
+
+  function storageRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (e) { /* private mode */ }
   }
 
   function generateRoomCode() {
@@ -547,6 +747,18 @@
     tvTransferFill: byId('tv-transfer-fill'),
     tvTransferMeta: byId('tv-transfer-meta'),
     tvTransferCancelBtn: byId('tv-transfer-cancel-btn'),
+    tvOdkAutoBtn: byId('tv-odk-auto-btn'),
+    tvOdkAutoLabel: byId('tv-odk-auto-label'),
+    tvOdkLinks: byId('tv-odk-links'),
+    tvOdkRecentWrap: byId('tv-odk-recent-wrap'),
+    tvOdkRecentClear: byId('tv-odk-recent-clear'),
+    tvOdkRecentList: byId('tv-odk-recent-list'),
+    tvOdkOverlay: byId('tv-odk-overlay'),
+    tvOdkTitle: byId('tv-odk-title'),
+    tvOdkStatus: byId('tv-odk-status'),
+    tvOdkUrl: byId('tv-odk-url'),
+    tvOdkOpen: byId('tv-odk-open'),
+    tvOdkCancel: byId('tv-odk-cancel'),
 
     tvStage: byId('tv-stage'),
     tvVideo: byId('tv-video'),
@@ -626,6 +838,20 @@
     fileCastLabel: byId('file-cast-label'),
     fileStopBtn: byId('file-stop-btn'),
 
+    odkForm: byId('odk-form'),
+    odkInput: byId('odk-input'),
+    odkSendBtn: byId('odk-send-btn'),
+    odkSendLabel: byId('odk-send-label'),
+    odkBrowseLink: byId('odk-browse-link'),
+    odkPasteSendBtn: byId('odk-paste-send-btn'),
+    odkPasteLabel: byId('odk-paste-label'),
+    odkFeedback: byId('odk-feedback'),
+    odkInstallBtn: byId('odk-install-btn'),
+    odkCatGrid: byId('odk-cat-grid'),
+    odkHistoryWrap: byId('odk-history-wrap'),
+    odkHistoryClear: byId('odk-history-clear'),
+    odkHistoryList: byId('odk-history-list'),
+
     phoneToast: byId('phone-toast')
   };
 
@@ -668,11 +894,22 @@
   var tvIncomingFileConn = null;
   var tvSuppressSyncUntil = 0;
   var tvLastStateSentAt = 0;
+  var tvOdkAutoOpen = storageGet(STORAGE_KEYS.tvOdkAuto) !== '0';
+  var tvOdkNavTimer = null;
 
   /* Sender state */
   var phoneTargetRoom = '';
   var phoneAutoConnectRoom = '';
   var phoneConnectTimer = null;
+  var activePane = 'file';
+  var pendingOdk = null;
+  var lastSentOdkLabel = '';
+  var odkLastSentUrl = '';
+  var odkExpectDisconnectUntil = 0;
+  var odkAwaitingReturn = false;
+  var odkLastBrowseQuery = '';
+  var odkDetectedClip = null;
+  var deferredInstallPrompt = null;
   var activeCast = ''; /* '' | 'file-mirror' | 'file-sending' | 'file-transfer' */
   var activeCastLabelVars = null;
   var castToken = 0;
@@ -726,13 +963,22 @@
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-lang') === lang ? 'true' : 'false');
     }
+    var phNodes = toArray(doc.querySelectorAll('[data-ph-en]'));
+    for (i = 0; i < phNodes.length; i++) {
+      phNodes[i].setAttribute('placeholder', phNodes[i].getAttribute(lang === 'ko' ? 'data-ph-ko' : 'data-ph-en') || '');
+    }
     doc.title = t(mode === 'tv' ? 'pageTitleTv' : 'pageTitle');
     renderTvStatus();
     renderPhoneStatus();
     renderBanner();
     renderTvUnlockBtn();
+    renderTvOdkCard();
     renderPhoneMuteBtn();
     renderFileCastUi();
+    renderOdkInputUi();
+    renderOdkPasteBtn();
+    renderOdkCategories();
+    renderOdkHistory();
     renderActiveBar();
     renderTvOsdLabels();
     renderTvUnmuteText();
@@ -1253,10 +1499,11 @@
     el.tvTransferCard.hidden = true;
     renderTvRoomAndQr();
     renderTvUnlockBtn();
+    renderTvOdkCard();
     setTvStatus('loading', 'tvLoading');
 
     setTimeout(function () {
-      if (mode === 'tv' && el.tvStage.hidden) {
+      if (mode === 'tv' && el.tvStage.hidden && el.tvOdkOverlay.hidden) {
         safeFocus(el.tvUnlockAudioBtn);
       }
     }, 100);
@@ -1485,6 +1732,10 @@
 
       case 'sync':
         onTvSync(msg);
+        break;
+
+      case 'odk-open':
+        onTvOdkOpen(msg);
         break;
     }
   }
@@ -1733,7 +1984,7 @@
     setChip(el.tvStatFps, '', false);
     setChip(el.tvStatBitrate, '', false);
     updateWakeLock(false);
-    if (mode === 'tv') {
+    if (mode === 'tv' && el.tvOdkOverlay.hidden) {
       safeFocus(el.tvUnlockAudioBtn);
     }
   }
@@ -1984,6 +2235,24 @@
     var isRew = code === 412 || key === 'MediaRewind';
     var isFf = code === 417 || key === 'MediaFastForward';
 
+    if (!el.tvOdkOverlay.hidden) {
+      var odkBtns = [el.tvOdkOpen, el.tvOdkCancel];
+      if (isBack) {
+        e.preventDefault();
+        dismissTvOdkOverlay();
+      } else if (code === 37 || code === 38) {
+        e.preventDefault();
+        moveFocusInList(odkBtns, -1);
+      } else if (code === 39 || code === 40) {
+        e.preventDefault();
+        moveFocusInList(odkBtns, 1);
+      } else if (isEnter && odkBtns.indexOf(doc.activeElement) < 0) {
+        e.preventDefault();
+        el.tvOdkOpen.click();
+      }
+      return;
+    }
+
     if (!tvStageKind) return;
 
     /* Media error overlay. */
@@ -2060,11 +2329,24 @@
       phoneAutoConnectRoom = autoRoom;
     } else if (isValidRoomCode(saved)) {
       el.phoneRoomInput.value = saved;
-      phoneAutoConnectRoom = '';
+      phoneAutoConnectRoom = pendingOdk ? saved : '';
     } else {
       phoneAutoConnectRoom = '';
     }
 
+    el.odkPasteSendBtn.hidden = !(navigator.clipboard && typeof navigator.clipboard.readText === 'function');
+    renderOdkInputUi();
+    renderOdkPasteBtn();
+    renderOdkCategories();
+    renderOdkHistory();
+    if (pendingOdk) {
+      if (phoneAutoConnectRoom) {
+        setNotice(el.odkFeedback, t('odkConnectingSend', { code: phoneAutoConnectRoom, label: pendingOdk.label }), '');
+      } else {
+        setNotice(el.odkFeedback, t('odkNeedRoom'), 'warn');
+        safeFocus(el.phoneRoomInput);
+      }
+    }
     renderPhoneMuteBtn();
     renderFileCastUi();
     renderPhoneConnButtons();
@@ -2196,6 +2478,9 @@
         el.phoneConnectBtn.disabled = false;
         setPhoneStatus('error', 'phoneError');
         setPhoneHint(t('phoneRoomNotFound', { code: phoneTargetRoom }));
+        if (pendingOdk) {
+          setNotice(el.odkFeedback, t('odkTvAway', { code: phoneTargetRoom }), 'warn');
+        }
         return;
       }
       if (!called) {
@@ -2227,6 +2512,9 @@
       el.phoneConnectBtn.disabled = false;
       setPhoneStatus('error', 'phoneError');
       setPhoneHint(t('phoneConnectTimeout', { code: code }));
+      if (pendingOdk) {
+        setNotice(el.odkFeedback, t('odkTvAway', { code: code }), 'warn');
+      }
       renderPhoneConnButtons();
     }, 12000);
 
@@ -2238,6 +2526,11 @@
       setPhoneStatus('connected', 'phoneConnected', { code: code });
       renderPhoneConnButtons();
       startStatsLoop();
+      if (pendingOdk) {
+        var queued = pendingOdk;
+        pendingOdk = null;
+        sendOdkToTv(queued.info, queued.label, false);
+      }
     });
 
     conn.on('data', function (msg) {
@@ -2256,7 +2549,12 @@
       renderPhoneConnButtons();
       if (wasOpen && mode === 'phone') {
         setPhoneStatus('idle', 'phoneIdle');
-        setPhoneHint(t('phoneDisconnected'));
+        if (Date.now() < odkExpectDisconnectUntil) {
+          odkExpectDisconnectUntil = 0;
+          setPhoneHint(t('odkTvNavigated'));
+        } else {
+          setPhoneHint(t('phoneDisconnected'));
+        }
       }
     }
 
@@ -2307,6 +2605,10 @@
         break;
       case 'tv-state':
         onSenderTvState(msg);
+        break;
+      case 'odk-ack':
+        odkExpectDisconnectUntil = msg.autoOpen ? (Date.now() + 10000) : 0;
+        setNotice(el.odkFeedback, t(msg.autoOpen ? 'odkOpenedAuto' : 'odkOpenedConfirm', { label: lastSentOdkLabel || 'OnDemandKorea' }), 'ok');
         break;
     }
   }
@@ -3127,6 +3429,374 @@
     }
   }
 
+  /* ==================== ONDEMANDKOREA ==================== */
+  function selectPane(name, persist) {
+    activePane = name === 'odk' ? 'odk' : 'file';
+    var tabs = toArray(doc.querySelectorAll('.sender-tabs [role="tab"]'));
+    for (var i = 0; i < tabs.length; i++) {
+      var paneName = tabs[i].getAttribute('data-pane');
+      var sel = paneName === activePane;
+      tabs[i].setAttribute('aria-selected', sel ? 'true' : 'false');
+      var pane = byId('pane-' + paneName);
+      if (pane) pane.hidden = !sel;
+    }
+    if (persist) storageSet(STORAGE_KEYS.tab, activePane);
+  }
+
+  function readOdkHistory(key, limit) {
+    var raw = storageGet(key);
+    if (!raw) return [];
+    var arr;
+    try { arr = JSON.parse(raw); } catch (e) { return []; }
+    if (!arr || typeof arr.length !== 'number') return [];
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < limit; i++) {
+      var item = arr[i];
+      if (!item || typeof item !== 'object') continue;
+      var info = sanitizeOdkUrl(item.url);
+      if (!info) continue;
+      out.push({
+        url: info.href,
+        kind: info.kind,
+        query: info.query,
+        label: sanitizeText(item.label || '', 80) || info.label
+      });
+    }
+    return out;
+  }
+
+  function addOdkHistory(key, limit, info, label) {
+    var list = readOdkHistory(key, limit);
+    var entry = {
+      url: info.href,
+      kind: info.kind,
+      query: info.query,
+      label: sanitizeText(label || '', 80) || info.label
+    };
+    var next = [entry];
+    for (var i = 0; i < list.length && next.length < limit; i++) {
+      if (list[i].url !== info.href) next.push(list[i]);
+    }
+    storageSet(key, JSON.stringify(next));
+    return next;
+  }
+
+  function removeOdkHistory(key, limit, url) {
+    var list = readOdkHistory(key, limit);
+    var next = [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url !== url) next.push(list[i]);
+    }
+    storageSet(key, JSON.stringify(next));
+  }
+
+  function shouldSaveOdkHistory(info) {
+    if (!info) return false;
+    if (info.kind === 'search') return !!info.query;
+    return info.kind === 'vod' || info.kind === 'other' || (info.kind === 'live' && info.href.indexOf('?') >= 0);
+  }
+
+  function odkTagText(kind) {
+    if (kind === 'search') return t('odkTagSearch');
+    if (kind === 'vod') return t('odkTagVod');
+    if (kind === 'live') return t('odkTagLive');
+    return t('odkTagPage');
+  }
+
+  function renderOdkInputUi() {
+    var val = trimStr(el.odkInput.value);
+    var info = extractOdkUrl(val);
+    if (info) {
+      el.odkSendLabel.textContent = t('odkPlayTv');
+      el.odkBrowseLink.setAttribute('href', info.href);
+    } else if (val) {
+      el.odkSendLabel.textContent = t('odkSearchTv');
+      el.odkBrowseLink.setAttribute('href', buildOdkSearchUrl(val, lang));
+    } else {
+      el.odkSendLabel.textContent = t('odkOpenHome');
+      el.odkBrowseLink.setAttribute('href', buildOdkUrl('/', lang));
+    }
+  }
+
+  function renderOdkPasteBtn() {
+    if (odkDetectedClip) {
+      el.odkPasteLabel.textContent = t('odkPasteDetected', { label: odkDetectedClip.label });
+      el.odkPasteSendBtn.className = 'btn btn-toggle odk-paste-btn is-ready';
+    } else {
+      el.odkPasteLabel.textContent = t('odkPasteSend');
+      el.odkPasteSendBtn.className = 'btn btn-toggle odk-paste-btn' + (odkAwaitingReturn ? ' is-ready' : '');
+    }
+  }
+
+  function renderOdkCategories() {
+    clearNode(el.odkCatGrid);
+    for (var i = 0; i < ODK_CATEGORIES.length; i++) {
+      (function (cat) {
+        var btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'odk-cat-btn';
+        var label = lang === 'ko' ? cat.ko : cat.en;
+        btn.textContent = label;
+        btn.addEventListener('click', function () {
+          var info = sanitizeOdkUrl(buildOdkUrl(cat.path, lang));
+          if (info) sendOdkToTv(info, 'ODK · ' + label, false);
+        });
+        el.odkCatGrid.appendChild(btn);
+      })(ODK_CATEGORIES[i]);
+    }
+  }
+
+  function renderOdkHistory() {
+    var list = readOdkHistory(STORAGE_KEYS.odkHistory, ODK_MAX_PHONE_HISTORY);
+    clearNode(el.odkHistoryList);
+    el.odkHistoryWrap.hidden = list.length === 0;
+    for (var i = 0; i < list.length; i++) {
+      (function (item) {
+        var li = doc.createElement('li');
+        var openBtn = doc.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'odk-history-open';
+        var tag = doc.createElement('span');
+        tag.className = 'odk-tag';
+        tag.textContent = odkTagText(item.kind);
+        var text = doc.createElement('span');
+        text.className = 'odk-history-label';
+        text.textContent = item.label;
+        openBtn.appendChild(tag);
+        openBtn.appendChild(text);
+        openBtn.addEventListener('click', function () {
+          if (item.kind === 'search' && item.query) {
+            el.odkInput.value = item.query;
+            renderOdkInputUi();
+          }
+          var info = sanitizeOdkUrl(item.url);
+          if (info) sendOdkToTv(info, item.label, true);
+        });
+
+        var delBtn = doc.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm btn-ghost';
+        delBtn.setAttribute('aria-label', t('odkRemove'));
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', function () {
+          removeOdkHistory(STORAGE_KEYS.odkHistory, ODK_MAX_PHONE_HISTORY, item.url);
+          renderOdkHistory();
+        });
+
+        li.appendChild(openBtn);
+        li.appendChild(delBtn);
+        el.odkHistoryList.appendChild(li);
+      })(list[i]);
+    }
+  }
+
+  function renderTvOdkCard() {
+    el.tvOdkAutoBtn.setAttribute('aria-pressed', tvOdkAutoOpen ? 'true' : 'false');
+    el.tvOdkAutoLabel.textContent = t(tvOdkAutoOpen ? 'tvOdkAutoOn' : 'tvOdkAutoOff');
+
+    clearNode(el.tvOdkLinks);
+    var i;
+    for (i = 0; i < ODK_CATEGORIES.length; i++) {
+      var cat = ODK_CATEGORIES[i];
+      var a = doc.createElement('a');
+      a.className = i === 0 ? 'btn btn-primary' : 'btn btn-ghost';
+      a.setAttribute('href', buildOdkUrl(cat.path, lang));
+      a.setAttribute('rel', 'noopener noreferrer');
+      a.textContent = i === 0 ? 'OnDemandKorea' : (lang === 'ko' ? cat.ko : cat.en);
+      el.tvOdkLinks.appendChild(a);
+    }
+
+    var recent = readOdkHistory(STORAGE_KEYS.tvOdkHistory, ODK_MAX_TV_HISTORY);
+    clearNode(el.tvOdkRecentList);
+    el.tvOdkRecentWrap.hidden = recent.length === 0;
+    for (i = 0; i < recent.length; i++) {
+      var item = recent[i];
+      var ra = doc.createElement('a');
+      ra.className = 'btn btn-sm btn-ghost';
+      ra.setAttribute('href', item.url);
+      ra.setAttribute('rel', 'noopener noreferrer');
+      ra.textContent = (item.kind === 'search' ? odkTagText('search') + ': ' : '') + item.label;
+      el.tvOdkRecentList.appendChild(ra);
+    }
+  }
+
+  function formatVodLabel(info, hintTitle) {
+    var cleanHint = sanitizeText(hintTitle || '', 80)
+      .replace(/\s*[|\-–—]\s*OnDemandKorea\s*$/i, '');
+    if (cleanHint) return cleanHint;
+    var base = info.label;
+    if (info.kind === 'vod' && odkLastBrowseQuery) {
+      base = odkLastBrowseQuery + ' · ' + info.label;
+    }
+    if (info.contentId) base += ' #' + info.contentId;
+    return sanitizeText(base, 80);
+  }
+
+  function sendOdkToTv(info, customLabel, saveHistory) {
+    var label = sanitizeText(customLabel || '', 80) || info.label;
+    if (saveHistory !== false && shouldSaveOdkHistory(info)) {
+      addOdkHistory(STORAGE_KEYS.odkHistory, ODK_MAX_PHONE_HISTORY, info, label);
+      renderOdkHistory();
+    }
+    if (isConnected()) {
+      pendingOdk = null;
+      lastSentOdkLabel = label;
+      odkLastSentUrl = info.href;
+      odkExpectDisconnectUntil = Date.now() + 8000;
+      odkAwaitingReturn = false;
+      odkDetectedClip = null;
+      if (info.kind === 'vod') odkLastBrowseQuery = '';
+      renderOdkPasteBtn();
+      sendCtrl({ type: 'odk-open', url: info.href, label: label });
+      setNotice(el.odkFeedback, t('odkSending', { label: label }), '');
+      return;
+    }
+
+    pendingOdk = { info: info, label: label };
+    var code = trimStr(el.phoneRoomInput.value);
+    if (!isValidRoomCode(code)) {
+      var saved = storageGet(STORAGE_KEYS.lastRoom);
+      if (isValidRoomCode(saved)) code = saved;
+    }
+    if (isValidRoomCode(code)) {
+      setNotice(el.odkFeedback, t('odkConnectingSend', { code: code, label: label }), '');
+      if (phoneStatus.state !== 'loading' || phoneTargetRoom !== code) {
+        connectToRoom(code);
+      }
+    } else {
+      setNotice(el.odkFeedback, t('odkNeedRoom'), 'warn');
+      safeFocus(el.phoneRoomInput);
+    }
+  }
+
+  function submitOdkInput() {
+    var val = trimStr(el.odkInput.value);
+    if (!val) {
+      var home = sanitizeOdkUrl(buildOdkUrl('/', lang));
+      if (home) sendOdkToTv(home, 'OnDemandKorea', false);
+      return;
+    }
+    var extracted = extractOdkUrl(val);
+    if (extracted) {
+      sendOdkToTv(extracted, formatVodLabel(extracted, ''), true);
+      el.odkInput.value = '';
+      renderOdkInputUi();
+      return;
+    }
+    if (/^https?:\/\//i.test(val) || /ondemandkorea\.com/i.test(val)) {
+      setNotice(el.odkFeedback, t('odkInvalidUrl'), 'error');
+      return;
+    }
+    var searchInfo = sanitizeOdkUrl(buildOdkSearchUrl(val, lang));
+    if (searchInfo) {
+      sendOdkToTv(searchInfo, searchInfo.query, true);
+    }
+  }
+
+  function peekClipboardIfGranted() {
+    if (mode !== 'phone' || activePane !== 'odk') return;
+    if (!navigator.permissions || typeof navigator.permissions.query !== 'function') return;
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') return;
+    try {
+      handlePromise(navigator.permissions.query({ name: 'clipboard-read' }), function (status) {
+        if (!status || status.state !== 'granted') return;
+        handlePromise(navigator.clipboard.readText(), function (text) {
+          var info = extractOdkUrl(text);
+          if (info && info.href !== odkLastSentUrl) {
+            odkDetectedClip = info;
+            renderOdkPasteBtn();
+          }
+        });
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  function pasteAndSendOdk() {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+      setNotice(el.odkFeedback, t('odkClipBlocked'), 'warn');
+      return;
+    }
+    handlePromise(
+      navigator.clipboard.readText(),
+      function (text) {
+        var info = extractOdkUrl(text);
+        if (!info) {
+          odkDetectedClip = null;
+          renderOdkPasteBtn();
+          setNotice(el.odkFeedback, t('odkClipEmpty'), 'warn');
+          return;
+        }
+        sendOdkToTv(info, formatVodLabel(info, ''), true);
+      },
+      function () {
+        setNotice(el.odkFeedback, t('odkClipBlocked'), 'warn');
+      }
+    );
+  }
+
+  function onTvOdkOpen(msg) {
+    var info = sanitizeOdkUrl(msg.url);
+    if (!info) return;
+    var label = sanitizeText(msg.label || '', 80) || info.label;
+    if (shouldSaveOdkHistory(info)) {
+      addOdkHistory(STORAGE_KEYS.tvOdkHistory, ODK_MAX_TV_HISTORY, info, label);
+      renderTvOdkCard();
+    }
+    sendCtrl({ type: 'odk-ack', url: info.href, autoOpen: tvOdkAutoOpen });
+
+    if (tvOdkNavTimer) {
+      clearTimeout(tvOdkNavTimer);
+      tvOdkNavTimer = null;
+    }
+    el.tvOdkTitle.textContent = (info.kind === 'search' && info.query ? odkTagText('search') + ': ' : '') + label;
+    el.tvOdkStatus.textContent = t(tvOdkAutoOpen ? 'tvOdkOpening' : 'tvOdkConfirm');
+    el.tvOdkUrl.textContent = info.href;
+    el.tvOdkOpen.setAttribute('href', info.href);
+    el.tvOdkOverlay.hidden = false;
+    safeFocus(el.tvOdkOpen);
+    setTimeout(function () {
+      if (!el.tvOdkOverlay.hidden) safeFocus(el.tvOdkOpen);
+    }, 80);
+
+    if (tvOdkAutoOpen) {
+      tvOdkNavTimer = setTimeout(function () {
+        tvOdkNavTimer = null;
+        if (mode !== 'tv' || el.tvOdkOverlay.hidden) return;
+        window.location.href = info.href;
+      }, ODK_AUTO_NAV_MS);
+    }
+  }
+
+  function dismissTvOdkOverlay() {
+    if (tvOdkNavTimer) {
+      clearTimeout(tvOdkNavTimer);
+      tvOdkNavTimer = null;
+    }
+    el.tvOdkOverlay.hidden = true;
+    if (mode !== 'tv') return;
+    if (!el.tvUnmuteOverlay.hidden) safeFocus(el.tvUnmuteBtn);
+    else if (tvStageKind) safeFocus(el.tvCtlPlay);
+    else safeFocus(el.tvUnlockAudioBtn);
+  }
+
+  function consumeSharedOdkQuery() {
+    if (!query.url && !query.text) return false;
+    var info = extractOdkUrl(query.url || '') || extractOdkUrl(query.text || '');
+    if (window.history && typeof window.history.replaceState === 'function') {
+      try {
+        var keep = isValidRoomCode(query.room) ? '?room=' + query.room : '?mode=phone';
+        window.history.replaceState(null, '', window.location.pathname + keep);
+      } catch (e) { /* ignore */ }
+    }
+    if (!info) return false;
+    var label = formatVodLabel(info, query.title || '');
+    if (shouldSaveOdkHistory(info)) {
+      addOdkHistory(STORAGE_KEYS.odkHistory, ODK_MAX_PHONE_HISTORY, info, label);
+    }
+    pendingOdk = { info: info, label: label };
+    return true;
+  }
+
   /* ==================== MODE SWITCHING ==================== */
   function setMode(nextMode, updateUrl, roomParam) {
     var target = nextMode === 'tv' ? 'tv' : 'phone';
@@ -3134,6 +3804,7 @@
     stopSenderCast(false);
     abortTvIncomingTransfer(false);
     closeTvStage(false);
+    dismissTvOdkOverlay();
     stopStatsLoop();
     destroyPeer();
     hideBanner();
@@ -3160,7 +3831,7 @@
     var m = (query.mode || '').toLowerCase();
     if (m === 'tv') return 'tv';
     if (m === 'phone' || m === 'sender' || m === 'pc') return 'phone';
-    if (isValidRoomCode(query.room)) return 'phone';
+    if (isValidRoomCode(query.room) || pendingOdk) return 'phone';
     if (window.webOSSystem || window.PalmSystem || isSmartTvUa(navigator.userAgent)) return 'tv';
     return 'phone';
   }
@@ -3233,6 +3904,16 @@
     el.tvTransferCancelBtn.addEventListener('click', function () {
       abortTvIncomingTransfer(true);
     });
+    el.tvOdkAutoBtn.addEventListener('click', function () {
+      tvOdkAutoOpen = !tvOdkAutoOpen;
+      storageSet(STORAGE_KEYS.tvOdkAuto, tvOdkAutoOpen ? '1' : '0');
+      renderTvOdkCard();
+    });
+    el.tvOdkRecentClear.addEventListener('click', function () {
+      storageRemove(STORAGE_KEYS.tvOdkHistory);
+      renderTvOdkCard();
+    });
+    el.tvOdkCancel.addEventListener('click', dismissTvOdkOverlay);
 
     /* TV stage & OSD */
     el.tvUnmuteBtn.addEventListener('click', confirmTvUnmute);
@@ -3297,6 +3978,51 @@
     });
     el.phoneDisconnectBtn.addEventListener('click', disconnectPhone);
     el.phoneStopAllBtn.addEventListener('click', function () { stopSenderCast(true); });
+
+    /* Sender tabs */
+    var tabs = toArray(doc.querySelectorAll('.sender-tabs [role="tab"]'));
+    for (i = 0; i < tabs.length; i++) {
+      (function (tab) {
+        tab.addEventListener('click', function () {
+          selectPane(tab.getAttribute('data-pane'), true);
+        });
+      })(tabs[i]);
+    }
+
+    /* OnDemandKorea */
+    el.odkInput.addEventListener('input', renderOdkInputUi);
+    el.odkForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitOdkInput();
+    });
+    function markOdkBrowse() {
+      var val = trimStr(el.odkInput.value);
+      odkLastBrowseQuery = (val && !extractOdkUrl(val)) ? sanitizeText(val, 40) : '';
+      odkAwaitingReturn = true;
+    }
+    el.odkBrowseLink.addEventListener('click', markOdkBrowse);
+    el.odkBrowseLink.addEventListener('contextmenu', markOdkBrowse);
+    el.odkPasteSendBtn.addEventListener('click', pasteAndSendOdk);
+    el.odkHistoryClear.addEventListener('click', function () {
+      storageRemove(STORAGE_KEYS.odkHistory);
+      renderOdkHistory();
+    });
+    el.odkInstallBtn.addEventListener('click', function () {
+      if (!deferredInstallPrompt) return;
+      var ev = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      el.odkInstallBtn.hidden = true;
+      try { handlePromise(ev.prompt()); } catch (e) { /* ignore */ }
+    });
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      el.odkInstallBtn.hidden = false;
+    });
+    window.addEventListener('appinstalled', function () {
+      deferredInstallPrompt = null;
+      el.odkInstallBtn.hidden = true;
+    });
 
     /* File picker & drag-and-drop */
     el.fileInput.addEventListener('change', function () {
@@ -3415,8 +4141,12 @@
     /* Global listeners */
     doc.addEventListener('keydown', onTvKeyDown);
     doc.addEventListener('visibilitychange', function () {
-      if (doc.visibilityState === 'visible' && wakeLockWanted) {
-        updateWakeLock(true);
+      if (doc.visibilityState === 'visible') {
+        if (wakeLockWanted) updateWakeLock(true);
+        if (mode === 'phone' && activePane === 'odk') {
+          if (odkAwaitingReturn) renderOdkPasteBtn();
+          peekClipboardIfGranted();
+        }
       }
     });
     window.addEventListener('beforeunload', function () {
@@ -3424,10 +4154,17 @@
         try { peer.destroy(); } catch (e) { /* ignore */ }
       }
     });
+    window.addEventListener('pageshow', function (e) {
+      if (e && e.persisted && mode === 'tv') {
+        setMode('tv', false, tvRoomCode);
+      }
+    });
   }
 
   /* ==================== BOOT ==================== */
+  var hasSharedOdk = consumeSharedOdkQuery();
   bindEvents();
   applyLang(lang);
+  selectPane((hasSharedOdk || query.tab === 'odk' || storageGet(STORAGE_KEYS.tab) === 'odk') ? 'odk' : 'file', false);
   setMode(detectInitialMode(), false, query.room || '');
 })();
