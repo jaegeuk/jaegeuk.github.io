@@ -106,7 +106,11 @@
       <ol id="history" class="k-history"></ol>
       <ol id="songbook" class="k-history k-book" hidden></ol>
       <p id="history-empty" class="k-hint">아직 부른 곡이 없습니다.</p>
-      <p class="k-rec-tools"><button type="button" id="export-btn" class="k-btn">기록 내려받기 (CSV)</button></p>
+      <p class="k-rec-tools" id="rec-tools">
+        <button type="button" id="drive-btn" class="k-btn k-primary">Google Drive에 저장</button>
+        <button type="button" id="export-btn" class="k-btn">CSV 내려받기</button>
+      </p>
+      <p id="drive-hint" class="k-hint" hidden>공유 창에서 <b>Drive</b>를 고르면 내 Google Drive에 <b>노래방-기록</b> 파일로 저장됩니다.</p>
     </section>
 
     <details class="k-card k-faq">

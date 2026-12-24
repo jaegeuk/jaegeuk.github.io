@@ -572,7 +572,7 @@
     recent.hidden = recView !== 'recent';
     book.hidden = recView !== 'songs';
     $('history-empty').hidden = log.length > 0;
-    $('export-btn').hidden = !log.length;
+    $('rec-tools').hidden = !log.length;
     if (!log.length) { $('rec-summary').textContent = ''; return; }
 
     var best = log.reduce(function (m, h) { return h.score > m.score ? h : m; }, log[0]);
@@ -620,19 +620,38 @@
   $('rec-recent').addEventListener('click', function () { setRecView('recent'); });
   $('rec-songs').addEventListener('click', function () { setRecView('songs'); });
 
-  $('export-btn').addEventListener('click', function () {
+  function csvFile() {
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     var rows = [['날짜', '시간', '곡', '점수', '음정', '안정감', '참여', '성량', '음역', '링크']];
     log.forEach(function (h) {
-      var d = new Date(h.at), r = h.r || {};
-      rows.push([d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), hm(h.at),
-        h.title, h.score, r.acc, r.stab, r.part, r.vol, r.range, h.id ? 'https://youtu.be/' + h.id : '']);
+      var r = h.r || {};
+      rows.push([ymd(new Date(h.at)), hm(h.at), shortTitle(h.title), h.score, r.acc, r.stab, r.part, r.vol, r.range, h.id ? 'https://youtu.be/' + h.id : '']);
     });
     var csv = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n');
+    var name = '노래방-기록-' + ymd(new Date()).replace(/-/g, '') + '.csv';
+    return new File([csv], name, { type: 'text/csv' });
+  }
+  function download(f) {
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = '노래방-기록.csv';
+    a.href = URL.createObjectURL(f);
+    a.download = f.name;
     document.body.appendChild(a); a.click(); a.remove();
+  }
+  $('export-btn').addEventListener('click', function () { download(csvFile()); });
+
+  /* Google Drive: the phone's share sheet has "Drive" (save to Drive) when the Drive app is installed. */
+  $('drive-btn').addEventListener('click', function () {
+    var f = csvFile();
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      $('drive-hint').hidden = false;
+      navigator.share({ files: [f], title: '노래방 기록' }).catch(function (e) {
+        if (e && e.name !== 'AbortError') { download(f); status('공유를 열지 못해 파일로 내려받았습니다. Drive 앱에서 올려 주세요.', true); }
+      });
+    } else {
+      download(f);
+      status('이 브라우저는 바로 공유가 안 돼서 파일로 내려받았습니다. drive.google.com에 올려 주세요.');
+    }
   });
 
   /* ---- shared from the YouTube app (Web Share Target) ---- */
