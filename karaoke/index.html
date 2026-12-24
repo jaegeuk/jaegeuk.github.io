@@ -120,6 +120,20 @@
         <button type="button" id="drive-btn" class="k-btn k-primary">Google Drive에 저장</button>
         <button type="button" id="export-btn" class="k-btn">CSV 내려받기</button>
       </p>
+      <details id="sync-box" class="k-sync">
+        <summary>Drive 자동 저장 · <span id="sync-state">꺼짐</span></summary>
+        <p class="k-hint">부를 때마다 점수와 반주 목록이 내 Google Drive의 <b>노래방 기록</b> 시트에 자동으로 쌓입니다. 처음 한 번만 컴퓨터에서 설정하세요.</p>
+        <ol class="k-hint k-steps">
+          <li><a href="https://script.google.com/create" target="_blank" rel="noopener">script.google.com/create</a>를 열고 <a href="https://github.com/jaegeuk/jaegeuk.github.io/blob/master/karaoke/drive-sync.gs" target="_blank" rel="noopener">설치 코드</a>를 통째로 붙여 넣은 뒤 저장</li>
+          <li><b>배포 → 새 배포 → 웹 앱</b>, 실행 사용자 <b>나</b>, 액세스 <b>모든 사용자</b>로 배포하고 권한 허용</li>
+          <li>나온 <b>웹 앱 URL</b>을 아래에 붙여 넣고 연결</li>
+        </ol>
+        <form id="sync-form" class="k-row" autocomplete="off">
+          <input id="sync-url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" aria-label="웹 앱 URL">
+          <button type="submit" class="k-btn k-primary">연결</button>
+        </form>
+        <p id="sync-msg" class="k-hint"></p>
+      </details>
       <p id="drive-hint" class="k-hint" hidden>공유 창에서 <b>Drive</b>를 고르면 내 Google Drive에 <b>노래방-기록</b>(점수)과 <b>노래방-반주목록</b>(다시 부를 곡 링크) 두 파일이 저장됩니다.</p>
     </section>
 

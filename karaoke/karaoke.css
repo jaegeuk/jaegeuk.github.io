@@ -149,3 +149,8 @@ body.big { overflow: hidden; }
 .k-row select { font: inherit; font-size: 0.9rem; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--fg); }
 .k-row[hidden] { display: none; }
 .k-book .fav.on { color: #d69a00; border-color: #d69a00; }
+.k-sync { margin: 12px 0 0; border-top: 1px solid var(--rule); padding-top: 8px; }
+.k-sync summary { cursor: pointer; color: var(--link); font-size: 0.92rem; }
+.k-sync #sync-state.on { color: #1f9d6b; font-weight: 600; }
+.k-steps { padding-left: 1.3em; }
+.k-steps li { padding: 2px 0; }

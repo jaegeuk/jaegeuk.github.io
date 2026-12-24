@@ -275,6 +275,7 @@
     if (song.title && (!e.title || song.titled || e.title === song.id)) e.title = song.title;
     save('karaoke-library-v1', lib);
     if (typeof renderHistory === 'function') renderHistory();
+    if (typeof syncSong === 'function') syncSong(song.id);
   }
 
   function ytId(s) {
@@ -514,6 +515,7 @@
       if (log.length > 2000) log.length = 2000;
       save('karaoke-log-v1', log);
       renderHistory();
+      syncScore(rec);
     }
 
     var box = $('score');
@@ -666,11 +668,11 @@
         a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'YouTube';
         a.title = 'YouTube 앱에서 열기 (프로젝터로 캐스트)';
         acts.appendChild(a);
-        var star = mk(b.fav ? '★' : '☆', '즐겨찾기', function () { lib[b.id].fav = !lib[b.id].fav; save('karaoke-library-v1', lib); renderHistory(); });
+        var star = mk(b.fav ? '★' : '☆', '즐겨찾기', function () { lib[b.id].fav = !lib[b.id].fav; save('karaoke-library-v1', lib); renderHistory(); syncSong(b.id); });
         star.className = b.fav ? 'fav on' : 'fav';
         mk('✕', '목록에서 빼기', function () {
           if (!confirm('"' + shortTitle(b.title) + '"을(를) 반주 목록에서 뺄까요? 점수 기록은 남습니다.')) return;
-          delete lib[b.id]; save('karaoke-library-v1', lib); renderHistory();
+          delete lib[b.id]; save('karaoke-library-v1', lib); renderHistory(); syncSong(b.id, true);
         });
       }
       book.appendChild(li);
@@ -731,6 +733,87 @@
       status('이 브라우저는 바로 공유가 안 돼서 파일로 내려받았습니다. drive.google.com에 올려 주세요.');
     }
   });
+
+  /* ---- Drive auto-save: posts to the user's own Apps Script web app (drive-sync.gs) ---- */
+  var syncUrl = load('karaoke-sync-url', '');
+  var pending = load('karaoke-sync-pending', { scores: [], songs: {} });
+  var flushing = false;
+
+  function songRow(id, removed) {
+    if (removed) return { id: id, removed: true };
+    var b = songBook().filter(function (x) { return x.id === id; })[0];
+    if (!b) return null;
+    return { id: id, title: b.title, short: shortTitle(b.title), fav: b.fav, n: b.n, best: b.best, last: b.last };
+  }
+  function syncScore(rec) {
+    if (!syncUrl) return;
+    pending.scores.push(Object.assign({}, rec, { title: shortTitle(rec.title) }));
+    if (rec.id) pending.songs[rec.id] = true;
+    save('karaoke-sync-pending', pending);
+    flush();
+  }
+  function syncSong(id, removed) {
+    if (!syncUrl || !id) return;
+    pending.songs[id] = removed ? 'removed' : true;
+    save('karaoke-sync-pending', pending);
+    clearTimeout(syncSong.t);
+    syncSong.t = setTimeout(flush, 1500);              // batch quick changes
+  }
+  function flush() {
+    if (!syncUrl || flushing) return;
+    var ids = Object.keys(pending.songs);
+    if (!pending.scores.length && !ids.length) return;
+    var sendScores = pending.scores.slice();
+    var songs = ids.map(function (id) { return songRow(id, pending.songs[id] === 'removed'); }).filter(Boolean);
+    flushing = true;
+    fetch(syncUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                     body: JSON.stringify({ scores: sendScores, songs: songs }) })
+      .then(function () {
+        pending.scores = pending.scores.slice(sendScores.length);
+        ids.forEach(function (id) { delete pending.songs[id]; });
+        save('karaoke-sync-pending', pending);
+        save('karaoke-sync-last', Date.now());
+        syncUi();
+      })
+      .catch(function () { syncUi('지금은 보내지 못했습니다. 인터넷이 연결되면 다시 보냅니다.'); })
+      .then(function () { flushing = false; });
+  }
+  function syncUi(msg) {
+    var st = $('sync-state');
+    st.textContent = syncUrl ? '켜짐' : '꺼짐';
+    st.classList.toggle('on', !!syncUrl);
+    var last = load('karaoke-sync-last', 0);
+    var waiting = pending.scores.length + Object.keys(pending.songs).length;
+    var box = $('sync-msg');
+    box.textContent = msg || (syncUrl ? (last ? '마지막 저장 ' + day(last) + ' ' + hm(last) : '연결됨') + (waiting ? ' · 보낼 것 ' + waiting + '개' : '') : '');
+    var sheet = load('karaoke-sync-sheet', '');
+    if (syncUrl && sheet && !msg) {
+      var a = document.createElement('a'); a.href = sheet; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '노래방 기록 시트 열기';
+      box.appendChild(document.createTextNode(' · ')); box.appendChild(a);
+    }
+    if (syncUrl && !$('sync-url').value) $('sync-url').value = syncUrl;
+  }
+  $('sync-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var u = $('sync-url').value.trim();
+    if (u && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) { syncUi('script.google.com 으로 시작하는 웹 앱 URL을 넣어 주세요.'); return; }
+    syncUrl = u;
+    save('karaoke-sync-url', u);
+    save('karaoke-sync-sheet', '');
+    if (!u) { syncUi(); return; }
+    // send everything once; the script skips scores it already has
+    pending = { scores: log.map(function (h) { return Object.assign({}, h, { title: shortTitle(h.title) }); }), songs: {} };
+    songBook().forEach(function (b) { if (b.id) pending.songs[b.id] = true; });
+    save('karaoke-sync-pending', pending);
+    syncUi('연결하는 중…');
+    fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.url) save('karaoke-sync-sheet', j.url);
+      syncUi();
+    }).catch(function () {}).then(flush);
+  });
+  window.addEventListener('online', flush);
+  syncUi();
+  flush();
 
   /* ---- shared from the YouTube app (Web Share Target) ---- */
   function cleanTitle(t) {
