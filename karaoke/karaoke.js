@@ -1144,21 +1144,21 @@
       acts.className = 'acts';
       li.appendChild(acts);
       var mk = function (label, title, fn) { var x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.title = title; x.onclick = fn; acts.appendChild(x); return x; };
-      if (b.id) mk('📺', 'YouTube 앱으로 틀고(캐스트) 채점', function () { castSing({ id: b.id, title: b.title, titled: true }); });
-      mk('🎤', '듣기 채점', function () { startListen({ id: b.id, title: b.title, titled: true }); window.scrollTo(0, 0); });
+      // one action: sing it (book it if a song is on); blocked videos go through the YouTube app
       if (b.id) {
-        mk('▶', '여기서 재생', function () { play({ id: b.id, title: b.title, titled: true }); window.scrollTo(0, 0); });
-        var a = document.createElement('a');
-        a.href = 'https://www.youtube.com/watch?v=' + b.id;
-        a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'YouTube';
-        a.title = 'YouTube 앱에서 열기 (프로젝터로 캐스트)';
-        acts.appendChild(a);
+        var song = { id: b.id, title: b.title, titled: true };
+        var appOnly = playable[b.id] === false;
+        var go = mk(appOnly ? '📺 부르기' : '▶ 부르기', appOnly ? 'YouTube 앱(프로젝터)으로 부르기' : '부르기 (곡이 나오는 중이면 예약)', function () {
+          if (appOnly) { castSing(song); return; }
+          if (!micStream) micOn().catch(function () {});
+          if (!current || current.done) play(song);
+          else { queue.push(song); save('karaoke-queue-v1', queue); renderQueue(); status('예약했습니다: ' + shortTitle(b.title)); }
+        });
+        go.className = 'go';
         var star = mk(b.fav ? '★' : '☆', '즐겨찾기', function () { lib[b.id].fav = !lib[b.id].fav; save('karaoke-library-v1', lib); renderHistory(); syncSong(b.id); });
         star.className = b.fav ? 'fav on' : 'fav';
-        mk('✕', '목록에서 빼기', function () {
-          if (!confirm('"' + shortTitle(b.title) + '"을(를) 반주 목록에서 뺄까요? 점수 기록은 남습니다.')) return;
-          removeSongs([b.key]); renderHistory();
-        });
+      } else {
+        mk('🎤 듣기 채점', '다른 곳에서 틀고 채점', function () { startListen({ id: null, title: b.title }); window.scrollTo(0, 0); });
       }
       book.appendChild(li);
     });
