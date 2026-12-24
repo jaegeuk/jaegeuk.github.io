@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>집 노래방 · Jaegeuk Kim</title>
+  <meta name="description" content="YouTube 노래방 반주를 틀고 마이크로 부르면, 노래가 끝날 때 점수가 나오는 집 노래방 페이지.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="karaoke.css">
+</head>
+<body>
+  <main class="k-main">
+    <p class="crumb"><a href="../#hobbies">&larr; Jaegeuk Kim</a></p>
+    <header class="k-head">
+      <h1>집 노래방</h1>
+      <button type="button" id="mic-btn" class="k-btn k-primary">🎤 마이크 켜기</button>
+    </header>
+    <div class="k-meter" id="mic-row" hidden>
+      <span class="k-meter-bar"><i id="mic-level"></i></span>
+      <span id="mic-note" class="k-note">—</span>
+    </div>
+    <p id="status" class="k-status" role="status">마이크를 켜고 노래를 예약하세요. 폰 화면을 프로젝터로 미러링하면 큰 화면에서 점수가 나옵니다.</p>
+
+    <!-- stage: player + live pitch + score; goes full screen in landscape or with 크게 보기 -->
+    <div id="stage" class="stage">
+      <div class="stage-video"><div id="yt"></div>
+        <div id="stage-empty" class="stage-empty"><b>🎤</b><span>노래를 예약하면 여기서 반주가 나옵니다</span></div>
+      </div>
+      <canvas id="live" class="live" width="520" height="150" aria-hidden="true"></canvas>
+      <button type="button" id="stage-exit" class="stage-exit">✕ 작게</button>
+
+      <div id="score" class="score" hidden>
+        <div class="score-card">
+          <p id="score-title" class="score-title"></p>
+          <p class="score-num"><span id="score-num">0</span><small>점</small></p>
+          <p id="score-msg" class="score-msg"></p>
+          <div id="score-bars" class="score-bars"></div>
+          <div class="score-actions">
+            <button type="button" id="score-next" class="k-btn k-primary">다음 곡 ▶</button>
+            <button type="button" id="score-again" class="k-btn">다시 부르기</button>
+            <button type="button" id="score-close" class="k-btn">닫기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="k-controls">
+      <button type="button" id="big-btn" class="k-btn">🖥 크게 보기</button>
+      <button type="button" id="finish-btn" class="k-btn" disabled>지금 점수 보기</button>
+      <button type="button" id="skip-btn" class="k-btn" disabled>다음 곡 ⏭</button>
+    </div>
+
+    <section class="k-card">
+      <h2>노래 예약</h2>
+      <form id="add-form" class="k-row" autocomplete="off">
+        <input id="add-url" inputmode="url" placeholder="YouTube 노래방 영상 링크" aria-label="YouTube 링크">
+        <button type="button" id="paste-btn" class="k-btn" title="클립보드에서 붙여넣기">붙여넣기</button>
+        <button type="submit" class="k-btn k-primary">예약</button>
+      </form>
+      <form id="find-form" class="k-row" autocomplete="off">
+        <input id="find-q" placeholder="노래 제목으로 YouTube에서 찾기" aria-label="노래 제목">
+        <button type="submit" class="k-btn">찾기 ↗</button>
+      </form>
+      <p class="k-hint">찾기를 누르면 YouTube가 열립니다. 마음에 드는 노래방 영상에서 <b>공유 → 링크 복사</b> 후 돌아와 <b>붙여넣기</b>를 누르세요.</p>
+      <ol id="queue" class="k-queue"></ol>
+      <p id="queue-empty" class="k-hint">예약된 곡이 없습니다.</p>
+    </section>
+
+    <section class="k-card">
+      <h2>최근 점수</h2>
+      <ol id="history" class="k-history"></ol>
+      <p id="history-empty" class="k-hint">아직 부른 곡이 없습니다.</p>
+    </section>
+
+    <details class="k-card k-faq">
+      <summary>점수는 어떻게 매기나요?</summary>
+      <p>YouTube 반주에는 "정답 멜로디" 데이터가 없어서, 기계 노래방처럼 악보와 비교하지는 못합니다. 대신 마이크로 들리는 목소리를 이렇게 봅니다.</p>
+      <ul>
+        <li><b>음정</b> — 한 음을 낼 때 도·레·미 사이에 걸치지 않고 음에 딱 맞는지</li>
+        <li><b>안정감</b> — 길게 낸 음이 흔들리지 않는지</li>
+        <li><b>참여</b> — 곡 길이 중 실제로 노래한 비율</li>
+        <li><b>성량</b> — 반주보다 목소리가 또렷하게 들리는지</li>
+        <li><b>음역</b> — 낮은 음부터 높은 음까지 얼마나 넓게 불렀는지</li>
+      </ul>
+      <p>폰 마이크는 반주와 목소리를 같이 듣습니다. 전주·간주에 들리는 반주 크기를 기준으로 삼고, 그보다 크게 들리는 음만 목소리로 셉니다. 폰은 스피커보다 부르는 사람 쪽에 가깝게 두세요.</p>
+      <p>프로젝터로 보려면 폰 화면을 미러링(iPhone은 AirPlay 화면 미러링)하고 폰을 가로로 돌리세요. 소리는 미러링을 타고 프로젝터로 갑니다.</p>
+    </details>
+  </main>
+  <script src="karaoke.js"></script>
+</body>
+</html>

@@ -1,0 +1,563 @@
+/* 집 노래방: YouTube karaoke backing tracks + a scorer that listens through the device mic.
+ *
+ * The YouTube video has no melody data, so the score is about the voice itself:
+ *   음정   pitch lands on a semitone (after removing the singer's own tuning offset)
+ *   안정감 held notes do not wobble
+ *   참여   share of the song that was sung
+ *   성량   voice stands out over the backing track
+ *   음역   span from low notes to high notes
+ * A frame counts as voice when it is pitched and louder than the recent backing-track level.
+ */
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var HOP = 25;                 // ms between analysis frames
+  var NOTE_KO = ['도', '도#', '레', '레#', '미', '파', '파#', '솔', '솔#', '라', '라#', '시'];
+
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function status(t, err) { var s = $('status'); s.textContent = t || ''; s.classList.toggle('err', !!err); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ================================================================ audio in */
+  var ac = null, analyser = null, buf = null, micStream = null, sr = 48000;
+  var live = { db: -100, midi: null, voiced: false, floor: -60 };
+  var dbRing = [];              // recent frame levels, for the backing-track floor
+
+  function audioCtx() {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+
+  function micOn() {
+    if (micStream) return Promise.resolve();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status('이 브라우저는 마이크를 쓸 수 없습니다. Chrome이나 Safari로 열어 주세요.', true);
+      return Promise.reject();
+    }
+    audioCtx();
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    }).then(function (s) {
+      micStream = s;
+      sr = ac.sampleRate;
+      var src = ac.createMediaStreamSource(s);
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = 0;
+      src.connect(analyser);
+      buf = new Float32Array(analyser.fftSize);
+      setInterval(tick, HOP);
+      $('mic-row').hidden = false;
+      var b = $('mic-btn');
+      b.textContent = '🎤 마이크 켜짐';
+      b.setAttribute('aria-pressed', 'true');
+      keepAwake();
+      status(player && current ? '' : '노래를 예약하세요.');
+    }).catch(function (e) {
+      status('마이크를 켜지 못했습니다. 브라우저 주소창의 권한 설정에서 마이크를 허용해 주세요.', true);
+      throw e;
+    });
+  }
+  $('mic-btn').addEventListener('click', function () { micOn().catch(function () {}); });
+
+  /* Pitch: McLeod normalised square difference on a 2x-downsampled window. */
+  var ds = new Float32Array(1024);
+  function detectPitch(x) {
+    var n = ds.length, i, j;
+    var off = x.length - n * 2;
+    for (i = 0; i < n; i++) ds[i] = 0.5 * (x[off + 2 * i] + x[off + 2 * i + 1]);
+    var rate = sr / 2;
+    var minLag = Math.floor(rate / 1100), maxLag = Math.min(n - 1, Math.ceil(rate / 75));
+    var nsdf = detectPitch.nsdf || (detectPitch.nsdf = new Float32Array(1024));
+    for (var lag = minLag; lag <= maxLag; lag++) {
+      var r = 0, m = 0;
+      for (j = 0; j < n - lag; j++) { var a = ds[j], b = ds[j + lag]; r += a * b; m += a * a + b * b; }
+      nsdf[lag] = m > 0 ? 2 * r / m : 0;
+    }
+    // key maxima between positive-going zero crossings
+    var peaks = [], best = 0, k = minLag;
+    while (k < maxLag && nsdf[k] > 0) k++;
+    for (; k < maxLag; k++) {
+      if (nsdf[k] > 0 && nsdf[k] > nsdf[k - 1] && nsdf[k] >= nsdf[k + 1]) {
+        peaks.push(k);
+        if (nsdf[k] > best) best = nsdf[k];
+      }
+    }
+    if (!peaks.length || best < 0.5) return null;
+    for (i = 0; i < peaks.length; i++) {
+      var p = peaks[i];
+      if (nsdf[p] >= 0.9 * best) {
+        var y0 = nsdf[p - 1], y1 = nsdf[p], y2 = nsdf[p + 1];
+        var d = (y0 - 2 * y1 + y2) !== 0 ? 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2) : 0;
+        return { f: rate / (p + d), clarity: y1 };
+      }
+    }
+    return null;
+  }
+
+  function percentile(arr, q) {
+    if (!arr.length) return -60;
+    var s = arr.slice().sort(function (a, b) { return a - b; });
+    return s[Math.min(s.length - 1, Math.floor(q * s.length))];
+  }
+
+  var tickN = 0;
+  function tick() {
+    analyser.getFloatTimeDomainData(buf);
+    var sum = 0, i;
+    for (i = buf.length - 2048; i < buf.length; i++) sum += buf[i] * buf[i];
+    var db = 10 * Math.log10(sum / 2048 + 1e-12);
+    live.db = db;
+
+    dbRing.push(db);
+    if (dbRing.length > 480) dbRing.shift();          // ~12 s
+    if (++tickN % 8 === 0) live.floor = percentile(dbRing, 0.2);
+
+    var pr = db > -65 ? detectPitch(buf) : null;
+    var voiced = !!(pr && pr.clarity > 0.8 && pr.f > 75 && pr.f < 1100 && db > live.floor + 5);
+    live.voiced = voiced;
+    live.midi = voiced ? 69 + 12 * Math.log2(pr.f / 440) : null;
+    if (scoring) scoreFrame(db, live.midi);
+    trace.push(live.midi);
+    if (trace.length > 240) trace.shift();            // 6 s of pitch for the live view
+  }
+
+  /* ================================================================ scoring */
+  var scoring = false;
+  var S = null;
+  function resetScore() {
+    S = { frames: 0, voiced: 0, above: [], segs: [], seg: null };
+  }
+  resetScore();
+
+  function closeSeg() {
+    var g = S.seg;
+    S.seg = null;
+    if (!g || g.m.length < 8) return;                 // shorter than 200 ms: a passing note
+    var m = g.m.slice().sort(function (a, b) { return a - b; });
+    var med = m[m.length >> 1];
+    var dev = g.m.map(function (x) { return Math.abs(x - med) * 100; }).sort(function (a, b) { return a - b; });
+    S.segs.push({ med: med, mad: dev[dev.length >> 1] * 1.48, n: g.m.length });
+  }
+
+  function scoreFrame(db, midi) {
+    S.frames++;
+    if (midi == null) { if (S.seg && ++S.seg.gap > 3) closeSeg(); return; }
+    S.voiced++;
+    S.above.push(db - live.floor);
+    var g = S.seg;
+    if (g && Math.abs(midi - g.ref) < 0.75) {
+      g.m.push(midi);
+      g.gap = 0;
+      g.ref = g.ref * 0.8 + midi * 0.2;
+    } else {
+      closeSeg();
+      S.seg = { m: [midi], ref: midi, gap: 0 };
+    }
+  }
+
+  function finalScore() {
+    closeSeg();
+    var songSec = S.frames * HOP / 1000, singSec = S.voiced * HOP / 1000;
+    var segs = S.segs, total = 0;
+    segs.forEach(function (s) { total += s.n; });
+    var r = { songSec: songSec, singSec: singSec };
+    if (singSec < 4 || !segs.length) { r.score = singSec < 1 ? 0 : 40; r.empty = true; return r; }
+
+    // 참여: about 40% of a song is sung notes once breaths and interludes are taken out
+    r.part = clamp(singSec / Math.max(20, songSec * 0.4));
+
+    // 음정: remove the singer's overall tuning offset (circular mean), then see how close notes sit to a semitone
+    var cx = 0, cy = 0;
+    segs.forEach(function (s) { var a = 2 * Math.PI * s.med; cx += Math.cos(a) * s.n; cy += Math.sin(a) * s.n; });
+    var offset = Math.atan2(cy, cx) / (2 * Math.PI);
+    var close = 0;
+    segs.forEach(function (s) {
+      var d = s.med - offset;
+      d = Math.abs(d - Math.round(d)) * 100;          // cents from the nearest semitone
+      if (d < 20) close += s.n;
+    });
+    r.acc = clamp((close / total - 0.4) / 0.45);      // 0.4 = singing at random pitches
+
+    // 안정감: typical wobble inside held notes (vibrato ~20 cents is fine)
+    var mad = 0;
+    segs.forEach(function (s) { mad += Math.min(100, s.mad) * s.n; });
+    mad /= total;
+    r.stab = clamp(1 - (mad - 12) / 45);
+
+    // 성량: how far the voice rises over the backing track
+    var above = S.above.slice().sort(function (a, b) { return a - b; });
+    r.vol = clamp((above[above.length >> 1] - 5) / 12);
+
+    // 음역: 10th–90th percentile of note pitches
+    var meds = segs.map(function (s) { return s.med; }).sort(function (a, b) { return a - b; });
+    r.range = clamp((meds[Math.floor(meds.length * 0.9)] - meds[Math.floor(meds.length * 0.1)] - 4) / 8);
+
+    var w = 0.25 * r.part + 0.3 * r.acc + 0.2 * r.stab + 0.15 * r.vol + 0.1 * r.range;
+    r.score = Math.max(0, Math.min(100, Math.round(55 + 45 * w)));
+    return r;
+  }
+
+  /* ================================================================ live view */
+  var trace = [];
+  var cv = $('live'), cx2 = cv.getContext('2d');
+  function noteName(m) { var n = Math.round(m); return NOTE_KO[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1); }
+  function draw() {
+    requestAnimationFrame(draw);
+    if (analyser) {
+      var lvl = clamp((live.db + 60) / 55);
+      $('mic-level').style.width = (lvl * 100).toFixed(0) + '%';
+      $('mic-note').textContent = live.midi != null ? noteName(live.midi) : '—';
+    }
+    cv.hidden = !analyser || !current;
+    if (cv.hidden) return;
+    var W = cv.width, H = cv.height;
+    cx2.clearRect(0, 0, W, H);
+    cx2.fillStyle = 'rgba(0,0,0,0.45)';
+    cx2.fillRect(0, 0, W, H);
+    // pitch window follows the recent notes
+    var ms = trace.filter(function (m) { return m != null; });
+    var mid = ms.length ? ms.reduce(function (a, b) { return a + b; }, 0) / ms.length : 60;
+    var lo = mid - 9, hi = mid + 9;
+    cx2.strokeStyle = 'rgba(255,255,255,0.08)';
+    cx2.lineWidth = 1;
+    for (var n = Math.ceil(lo); n <= hi; n++) {
+      var yy = H - (n - lo) / (hi - lo) * H;
+      cx2.beginPath(); cx2.moveTo(0, yy); cx2.lineTo(W, yy); cx2.stroke();
+    }
+    var step = W / 240;
+    for (var i = 0; i < trace.length; i++) {
+      var m = trace[i];
+      if (m == null) continue;
+      var y = H - (m - lo) / (hi - lo) * H;
+      var dev = Math.abs(m - Math.round(m));
+      cx2.fillStyle = dev < 0.2 ? '#f5c542' : '#7fb0ea';
+      cx2.fillRect(W - (trace.length - i) * step, y - 3, Math.max(2, step), 6);
+    }
+    cx2.fillStyle = '#fff';
+    cx2.font = 'bold 40px system-ui, sans-serif';
+    cx2.fillText(live.midi != null ? noteName(live.midi) : '🎤', 14, 46);
+    var lvl2 = clamp((live.db + 60) / 55);
+    cx2.fillStyle = scoring ? '#1f9d6b' : '#777';
+    cx2.fillRect(12, H - 14, (W - 24) * lvl2, 6);
+  }
+  requestAnimationFrame(draw);
+
+  /* ================================================================ YouTube */
+  var player = null, playerReady = false, current = null, pendingId = null;
+  var queue = load('karaoke-queue-v1', []);
+  var history = load('karaoke-history-v1', []);
+
+  function ytId(s) {
+    s = (s || '').trim();
+    if (/^[\w-]{11}$/.test(s)) return s;
+    var m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/.exec(s);
+    return m ? m[1] : null;
+  }
+
+  function loadYT() {
+    if (loadYT.p) return loadYT.p;
+    loadYT.p = new Promise(function (res) {
+      if (window.YT && YT.Player) return res();
+      window.onYouTubeIframeAPIReady = res;
+      var s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = function () { status('YouTube를 불러오지 못했습니다. 인터넷 연결을 확인하세요.', true); };
+      document.head.appendChild(s);
+    });
+    return loadYT.p;
+  }
+
+  function play(song) {
+    current = song;
+    resetScore();
+    scoring = false;
+    $('score').hidden = true;
+    $('stage-empty').hidden = true;
+    $('finish-btn').disabled = false;
+    updateSkip();
+    if (!micStream) status('🎤 마이크를 켜야 점수가 나옵니다.');
+    else status('');
+    loadYT().then(function () {
+      if (player && playerReady) { player.loadVideoById(song.id); return; }
+      pendingId = song.id;
+      if (player) return;
+      player = new YT.Player('yt', {
+        width: '100%', height: '100%', videoId: song.id,
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0 },
+        events: {
+          onReady: function () {
+            playerReady = true;
+            if (pendingId && pendingId !== song.id) player.loadVideoById(pendingId);
+            else player.playVideo();
+          },
+          onStateChange: onState,
+          onError: function (e) {
+            var why = e.data === 101 || e.data === 150 ? '이 영상은 다른 페이지에서 재생할 수 없게 막혀 있습니다' : '영상을 재생할 수 없습니다';
+            status(why + '. 다른 노래방 영상을 골라 주세요.', true);
+          }
+        }
+      });
+    });
+  }
+
+  function onState(e) {
+    var s = e.data;
+    if (s === 1) {                                     // playing
+      if (current && !current.titled && player.getVideoData) {
+        var t = player.getVideoData().title;
+        if (t) { current.title = t; current.titled = true; }
+      }
+      scoring = !!analyser;
+      if (!analyser) status('🎤 마이크를 켜면 지금부터 채점합니다.');
+    } else if (s === 2 || s === 3) {                   // paused / buffering
+      scoring = false;
+    } else if (s === 0) {                              // ended
+      scoring = false;
+      showScore();
+    }
+  }
+
+  function nextSong() {
+    if (!queue.length) return false;
+    var s = queue.shift();
+    save('karaoke-queue-v1', queue);
+    renderQueue();
+    play(s);
+    return true;
+  }
+  function updateSkip() { $('skip-btn').disabled = !queue.length; $('score-next').hidden = !queue.length; }
+
+  /* ================================================================ queue UI */
+  function renderQueue() {
+    var ol = $('queue');
+    ol.innerHTML = '';
+    queue.forEach(function (s, i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="t"></span><button type="button" data-a="now">지금</button><button type="button" data-a="del" aria-label="삭제">✕</button>';
+      li.querySelector('.t').textContent = s.title || s.id;
+      li.querySelector('[data-a=now]').onclick = function () { queue.splice(i, 1); save('karaoke-queue-v1', queue); renderQueue(); play(s); };
+      li.querySelector('[data-a=del]').onclick = function () { queue.splice(i, 1); save('karaoke-queue-v1', queue); renderQueue(); };
+      ol.appendChild(li);
+    });
+    $('queue-empty').hidden = queue.length > 0;
+    updateSkip();
+  }
+
+  function fetchTitle(song) {
+    fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + song.id))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && j.title) { song.title = j.title; song.titled = true; save('karaoke-queue-v1', queue); renderQueue(); }
+      }).catch(function () {});
+  }
+
+  function addSong(text) {
+    var id = ytId(text);
+    if (!id) { status('YouTube 링크를 알아보지 못했습니다. 영상의 공유 → 링크 복사로 받은 주소를 넣어 주세요.', true); return; }
+    var song = { id: id, title: '' };
+    if (!micStream) micOn().catch(function () {});
+    if (!current || current.done) { fetchTitle(song); play(song); return; }
+    queue.push(song);
+    save('karaoke-queue-v1', queue);
+    renderQueue();
+    fetchTitle(song);
+    status('예약했습니다. 지금 곡이 끝나면 이어서 나옵니다.');
+  }
+
+  $('add-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('add-url').value;
+    if (!v.trim()) return;
+    $('add-url').value = '';
+    addSong(v);
+  });
+  $('paste-btn').addEventListener('click', function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { $('add-url').focus(); status('입력칸을 길게 눌러 붙여넣어 주세요.'); return; }
+    navigator.clipboard.readText().then(function (t) {
+      if (ytId(t)) addSong(t); else { $('add-url').value = t; status('클립보드에 YouTube 링크가 없습니다.', true); }
+    }).catch(function () { $('add-url').focus(); status('입력칸을 길게 눌러 붙여넣어 주세요.'); });
+  });
+  $('find-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = $('find-q').value.trim();
+    if (!q) return;
+    if (!/노래방|karaoke|MR|inst/i.test(q)) q += ' 노래방';
+    window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank');
+  });
+
+  $('finish-btn').addEventListener('click', function () {
+    if (!current) return;
+    if (player && player.pauseVideo) player.pauseVideo();
+    scoring = false;
+    showScore();
+  });
+  $('skip-btn').addEventListener('click', function () { nextSong(); });
+
+  /* ================================================================ score screen */
+  var LABELS = [['acc', '음정'], ['stab', '안정감'], ['part', '참여'], ['vol', '성량'], ['range', '음역']];
+  function message(r) {
+    if (r.empty) return '노래 소리를 거의 듣지 못했어요. 폰을 부르는 사람 쪽에 두세요.';
+    var s = r.score;
+    if (s >= 98) return '완벽해요! 앵콜! 앵콜!';
+    if (s >= 93) return '가수 데뷔해도 되겠어요';
+    if (s >= 88) return '노래 실력이 대단해요';
+    if (s >= 82) return '잘 불렀어요!';
+    if (s >= 75) return '분위기 최고!';
+    if (s >= 68) return '조금만 더 연습하면 고득점!';
+    return '다음 곡은 더 잘할 수 있어요';
+  }
+
+  function showScore() {
+    if (!current) return;
+    var r = finalScore();
+    var song = current;
+    current.done = true;
+    history.unshift({ title: song.title || song.id, id: song.id, score: r.score, at: Date.now() });
+    history = history.slice(0, 30);
+    save('karaoke-history-v1', history);
+    renderHistory();
+
+    var box = $('score');
+    box.classList.remove('done');
+    box.hidden = false;
+    $('score-title').textContent = song.title || '';
+    $('score-msg').textContent = '';
+    var bars = $('score-bars');
+    bars.innerHTML = '';
+    if (!r.empty) {
+      LABELS.forEach(function (l) {
+        var v = Math.round((r[l[0]] || 0) * 100);
+        bars.insertAdjacentHTML('beforeend', '<b>' + l[1] + '</b><span class="bar"><i data-w="' + v + '"></i></span><span>' + v + '</span>');
+      });
+    }
+    updateSkip();
+    (queue.length ? $('score-next') : $('score-again')).focus();
+
+    // drumroll, count up, then the reveal
+    var num = $('score-num'), t0 = performance.now(), dur = r.score ? 2600 : 600;
+    var stopRoll = drumroll(dur);
+    (function step(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      num.textContent = p < 1 ? Math.floor(Math.random() * 100) : r.score;
+      if (p < 1) { setTimeout(function () { requestAnimationFrame(step); }, 45); return; }
+      stopRoll();
+      box.classList.add('done');
+      $('score-msg').textContent = message(r);
+      bars.querySelectorAll('i').forEach(function (i) { i.style.width = i.getAttribute('data-w') + '%'; });
+      if (r.score >= 70) fanfare(r.score >= 90);
+      if (r.score >= 90) confetti(box);
+    })(t0);
+  }
+
+  $('score-next').addEventListener('click', function () { nextSong(); });
+  $('score-again').addEventListener('click', function () {
+    var s = current;
+    if (!s) return;
+    $('score').hidden = true;
+    s.done = false;
+    resetScore();
+    if (player && player.seekTo) { player.seekTo(0, true); player.playVideo(); }
+  });
+  $('score-close').addEventListener('click', function () { $('score').hidden = true; });
+
+  function renderHistory() {
+    var ol = $('history');
+    ol.innerHTML = '';
+    var best = history.reduce(function (m, h) { return Math.max(m, h.score); }, 0);
+    history.slice(0, 15).forEach(function (h) {
+      var li = document.createElement('li');
+      if (h.score === best && best > 0) li.className = 'best';
+      var d = new Date(h.at);
+      li.innerHTML = '<span class="s">' + h.score + '</span><span class="t">' + esc(h.title) + '</span><span class="d">' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>';
+      ol.appendChild(li);
+    });
+    $('history-empty').hidden = history.length > 0;
+  }
+
+  /* ---- sounds (through the same output as the video, so they reach the speakers) ---- */
+  function drumroll(ms) {
+    var c = audioCtx();
+    var len = Math.ceil(c.sampleRate * (ms / 1000 + 0.1));
+    var b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+    var hit = Math.floor(c.sampleRate / 22);
+    for (var i = 0; i < len; i++) {
+      var ph = (i % hit) / hit;
+      var env = Math.exp(-ph * 9) * (0.35 + 0.65 * i / len);
+      d[i] = (Math.random() * 2 - 1) * env * 0.5;
+    }
+    var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7;
+    g.gain.value = 0.9;
+    src.buffer = b; src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start();
+    return function () { try { src.stop(); } catch (e) {} crash(); };
+  }
+  function crash() {
+    var c = audioCtx(), len = c.sampleRate * 1.2;
+    var b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.35)) * 0.4;
+    var src = c.createBufferSource(), f = c.createBiquadFilter();
+    f.type = 'highpass'; f.frequency.value = 4000;
+    src.buffer = b; src.connect(f); f.connect(c.destination); src.start();
+  }
+  function fanfare(big) {
+    var c = audioCtx(), t = c.currentTime + 0.05;
+    var notes = big ? [[60, 0, .14], [64, .14, .14], [67, .28, .14], [72, .42, .7], [67, .42, .7], [76, .42, .7]]
+                    : [[67, 0, .15], [72, .15, .6], [76, .15, .6]];
+    notes.forEach(function (n) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.value = 440 * Math.pow(2, (n[0] - 69) / 12);
+      var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      g.gain.setValueAtTime(0, t + n[1]);
+      g.gain.linearRampToValueAtTime(0.12, t + n[1] + 0.02);
+      g.gain.setValueAtTime(0.12, t + n[1] + n[2] * 0.7);
+      g.gain.linearRampToValueAtTime(0, t + n[1] + n[2]);
+      o.connect(lp); lp.connect(g); g.connect(c.destination);
+      o.start(t + n[1]); o.stop(t + n[1] + n[2] + 0.05);
+    });
+  }
+  function confetti(box) {
+    var colors = ['#f5c542', '#7fb0ea', '#e0533d', '#4fc797', '#c9c3ff'];
+    for (var i = 0; i < 70; i++) {
+      var p = document.createElement('i');
+      p.className = 'confetti';
+      p.style.left = Math.random() * 100 + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+      p.style.animationDelay = Math.random() * 0.6 + 's';
+      box.appendChild(p);
+      setTimeout(function (el) { el.remove(); }, 5500, p);
+    }
+  }
+
+  /* ================================================================ big screen */
+  function setBig(on) {
+    document.body.classList.toggle('big', on);
+    var de = document.documentElement;
+    if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(function () {});
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+  }
+  $('big-btn').addEventListener('click', function () { setBig(true); });
+  $('stage-exit').addEventListener('click', function () { setBig(false); });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) document.body.classList.remove('big'); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setBig(false); });
+
+  var wake = null;
+  function keepAwake() {
+    if (!('wakeLock' in navigator)) return;
+    navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && wake) keepAwake(); });
+
+  renderQueue();
+  renderHistory();
+
+  /* test hook: lets a page script read the scorer (not used by the page itself) */
+  window.__karaoke = { finalScore: finalScore, live: live, state: function () { return S; } };
+})();
