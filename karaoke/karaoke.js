@@ -460,7 +460,7 @@
   function keyUi() {
     $('key-state').textContent = ytKey ? 'YouTube 키 있음' : 'YouTube 키 없음';
     $('key-state').classList.toggle('on', !!ytKey);
-    $('find-hint').textContent = ytKey ? '금영·TJ 노래방 영상만 찾습니다.' :
+    $('find-hint').textContent = ytKey ? '노래방 영상을 모두 보여 주고, 이 페이지에서 재생되는 영상은 ✓로 표시합니다.' :
       '지금은 찾기를 누르면 YouTube가 열립니다. 아래 검색 설정에 YouTube 키를 넣으면 이 페이지 안에서 찾아 보여 줍니다.';
     if (ytKey && !$('key-input').value) $('key-input').value = ytKey;
   }
@@ -485,14 +485,14 @@
   }
   function unesc(t) { var x = document.createElement('textarea'); x.innerHTML = t; return x.value; }
 
-  var KARAOKE_CO = /금영|KY\s*(Karaoke|ENTER|노래방)|KYKaraoke|TJ\s*(노래방|Karaoke|미디어|미디어)|TJKaraoke|태진|Ziller/i;
+  // karaoke backing-track videos only (any channel): 노래방, karaoke, MR, inst, 반주, 금영, TJ
+  var KARAOKE = /노래방|karaoke|가라오케|\bMR\b|inst|반주|금영|TJ|태진|Ziller/i;
   var searchSeq = 0;
   $('find-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var raw = $('find-q').value.trim();
     if (!raw) return;
-    // only the two karaoke companies' channels: 금영 (KY) and TJ
-    var q = raw.replace(/\s*(TJ|태진|금영|KY|노래방|karaoke)\s*/gi, ' ').trim() + ' 금영노래방|TJ노래방';
+    var q = /노래방|karaoke|MR|inst/i.test(raw) ? raw : raw + ' 노래방';
     if (!ytKey) { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank'); return; }
     var seq = ++searchSeq;
     var ol = $('results');
@@ -518,14 +518,14 @@
                        thumb: (it.snippet.thumbnails.medium || it.snippet.thumbnails.default || {}).url,
                        dur: x ? isoDur(x.contentDetails.duration) : '', sec: x ? isoSec(x.contentDetails.duration) : 0,
                        embeddable: !x || x.status.embeddable !== false };
-            }).filter(function (r) { return KARAOKE_CO.test(r.ch + ' ' + r.title); });
+            }).filter(function (r) { return KARAOKE.test(r.ch + ' ' + r.title); });
           });
       })
       .then(function (rows) {
         if (!rows || seq !== searchSeq) return;
-        if (!rows.length) { $('find-hint').textContent = '금영·TJ 노래방 영상을 찾지 못했습니다. 제목이나 가수 이름을 바꿔 보세요.'; return; }
+        if (!rows.length) { $('find-hint').textContent = '노래방 영상을 찾지 못했습니다. 제목이나 가수 이름을 바꿔 보세요.'; return; }
         rows.forEach(function (r) { ol.appendChild(resultRow(r)); });
-        $('find-hint').textContent = rows.length + '개 · 누르면 예약, 📺는 YouTube 앱(프로젝터)으로 바로 부르기';
+        probeAll(rows, seq);
       })
       .catch(function (err) {
         var reason = err && err.errors && err.errors[0] && err.errors[0].reason;
@@ -563,6 +563,64 @@
     return li;
   }
 
+  /* Load each result muted in a hidden player: blocked videos fail at once with error 101/150. */
+  function probeAll(rows, seq) {
+    var todo = rows.filter(function (r) { return playable[r.id] === undefined; });
+    var shown = rows.length;
+    var done = function () {
+      if (seq !== searchSeq) return;
+      var ok = document.querySelectorAll('#results li.ok').length;
+      $('find-hint').textContent = shown + '개 · ✓ 여기서 재생 ' + ok + '개 · 누르면 예약, 📺는 YouTube 앱(프로젝터)으로 부르기';
+    };
+    if (!todo.length) { done(); return; }
+    $('find-hint').textContent = shown + '개 · 여기서 재생되는지 확인하는 중…';
+    loadYT().then(function () {
+      var lanes = 3, idx = 0, running = 0;
+      var next = function () {
+        if (seq !== searchSeq) return;
+        if (idx >= todo.length) { if (!running) done(); return; }
+        var r = todo[idx++];
+        running++;
+        probe(r.id, function (ok) {
+          running--;
+          if (ok !== null) { playable[r.id] = ok; save('karaoke-playable-v1', playable); }
+          var li = document.querySelector('#results li[data-id="' + r.id + '"]');
+          if (li) {
+            li.classList.toggle('ok', ok === true);
+            li.querySelector('.st').textContent = ok === true ? '✓ 여기서 재생' : ok === false ? '📺로만' : '';
+          }
+          next();
+        });
+      };
+      for (var k = 0; k < lanes; k++) next();
+    });
+  }
+  function probe(id, cb) {
+    var box = document.createElement('div');
+    box.className = 'probe';
+    var inner = document.createElement('div');
+    box.appendChild(inner);
+    document.body.appendChild(box);
+    var finished = false, p = null;
+    var end = function (ok) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(t);
+      try { p && p.destroy(); } catch (e) {}
+      box.remove();
+      cb(ok);
+    };
+    var t = setTimeout(function () { end(null); }, 7000);   // no answer: show it, unchecked
+    p = new YT.Player(inner, {
+      width: 200, height: 113, videoId: id,
+      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1 },
+      events: {
+        onReady: function () { try { p.mute(); p.playVideo(); } catch (e) {} },
+        onStateChange: function (e) { if (e.data === 1 || e.data === 3) end(true); },
+        onError: function (e) { end(e.data === 101 || e.data === 150 || e.data === 100 || e.data === 2 ? false : null); }
+      }
+    });
+  }
   keyUi();
 
   $('finish-btn').addEventListener('click', function () {
