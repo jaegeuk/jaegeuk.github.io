@@ -1,6 +1,6 @@
 /* 집 노래방 service worker: makes the page installable (and a YouTube share target).
    Network first; falls back to the last copy of the page files when offline. */
-var CACHE = 'karaoke-v1';
+var CACHE = 'karaoke-v2';
 var SHELL = ['./', 'index.html', 'karaoke.css', 'karaoke.js', '../style.css', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
@@ -15,5 +15,14 @@ self.addEventListener('fetch', function (e) {
     return r;
   }).catch(function () {
     return caches.match(e.request, { ignoreSearch: true }).then(function (m) { return m || caches.match('./'); });
+  }));
+});
+
+/* tapping the score notification brings the karaoke page back */
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) if (list[i].url.indexOf('/karaoke/') >= 0 && 'focus' in list[i]) return list[i].focus();
+    return self.clients.openWindow('./');
   }));
 });

@@ -180,3 +180,4 @@ body.big { overflow: hidden; }
 .k-results button { font: inherit; font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--link); background: transparent; color: var(--link); cursor: pointer; white-space: nowrap; }
 .k-results button:disabled { opacity: .35; }
 .probe { position: fixed; left: 0; bottom: 0; width: 200px; height: 113px; opacity: 0.01; pointer-events: none; z-index: -1; }
+.k-results button.cast { border-color: var(--rule); color: var(--fg); padding: 4px 8px; }
