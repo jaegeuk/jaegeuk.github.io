@@ -475,7 +475,8 @@
   function keyUi() {
     $('key-state').textContent = ytKey ? 'YouTube 키 있음' : 'YouTube 키 없음';
     $('key-state').classList.toggle('on', !!ytKey);
-    $('find-hint').textContent = ytKey ? '노래방 영상을 모두 보여 주고, 이 페이지에서 재생되는 영상은 ✓로 표시합니다.' :
+    $('find-hint').textContent = cat && cat.items.length ? '노래 목록 ' + cat.items.length.toLocaleString() + '곡에서 찾습니다. 입력하면 바로 나와요 (초성도 됨).' :
+      ytKey ? '노래방 영상을 모두 보여 주고, 이 페이지에서 재생되는 영상은 ✓로 표시합니다. ⚙에서 노래 목록을 만들어 두면 더 빨라요.' :
       '지금은 찾기를 누르면 YouTube가 열립니다. 아래 검색 설정에 YouTube 키를 넣으면 이 페이지 안에서 찾아 보여 줍니다.';
     if (ytKey && !$('key-input').value) $('key-input').value = ytKey;
   }
@@ -508,6 +509,17 @@
     var raw = $('find-q').value.trim();
     if (!raw) return;
     if (ytId(raw)) { $('find-q').value = ''; addSong(raw); return; }   // a pasted link: book it
+    if (cat.items.length) { catSearch(raw); return; }
+    apiSearch(raw);
+  });
+  var liveT = 0;
+  $('find-q').addEventListener('input', function () {
+    if (!cat.items.length) return;
+    clearTimeout(liveT);
+    var v = this.value.trim();
+    liveT = setTimeout(function () { if (v && !ytId(v)) catSearch(v); else if (!v) { $('results').innerHTML = ''; keyUi(); } }, 150);
+  });
+  function apiSearch(raw) {
     var q = /노래방|karaoke|MR|inst/i.test(raw) ? raw : raw + ' 노래방';
     if (!ytKey) { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank'); return; }
     var seq = ++searchSeq;
@@ -552,7 +564,189 @@
                   '검색하지 못했습니다. 인터넷 연결을 확인하세요.';
         $('find-hint').textContent = msg;
       });
+  }
+
+  /* ============================================ 노래 목록: 금영·TJ channel catalogs on the phone */
+  var CAT_CH = [
+    { key: 'KY', name: '금영', q: 'KY Karaoke 금영노래방', match: /KY\s*Karaoke|금영/i, plays: true },
+    { key: 'TJ', name: 'TJ', q: 'TJ Karaoke TJ노래방', match: /TJ\s*Karaoke|TJ\s*노래방|태진|Ziller/i, plays: false }
+  ];
+  var cat = { items: [], meta: load('karaoke-cat-meta', {}), busy: false };
+  function idb() {
+    if (idb.p) return idb.p;
+    idb.p = new Promise(function (res, rej) {
+      var r = indexedDB.open('karaoke', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('cat'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+    return idb.p;
+  }
+  function idbGet(k) { return idb().then(function (db) { return new Promise(function (res) { var q = db.transaction('cat').objectStore('cat').get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(null); }; }); }); }
+  function idbPut(k, v) { return idb().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('cat', 'readwrite'); t.objectStore('cat').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }); }
+  function idbDel(k) { return idb().then(function (db) { return new Promise(function (res) { var t = db.transaction('cat', 'readwrite'); t.objectStore('cat').delete(k); t.oncomplete = res; t.onerror = res; }); }); }
+
+  function buildIndex(lists) {
+    var out = [];
+    CAT_CH.forEach(function (c) {
+      (lists[c.key] || []).forEach(function (it) {
+        var st = shortTitle(it[1]);
+        out.push({ id: it[0], title: it[1], st: st, n: norm(st), ini: initials(st), ch: c.key });
+      });
+    });
+    cat.items = out;
+  }
+  function catLoad() {
+    if (!window.indexedDB) return Promise.resolve();
+    return Promise.all(CAT_CH.map(function (c) { return idbGet('list-' + c.key); })).then(function (vals) {
+      var lists = {};
+      CAT_CH.forEach(function (c, i) { lists[c.key] = (vals[i] && vals[i].items) || []; });
+      buildIndex(lists);
+      catUi();
+      keyUi();
+    }).catch(function () {});
+  }
+
+  function catSearch(raw) {
+    var seq = ++searchSeq;
+    var n = norm(raw), cho = /^[ㄱ-ㅎ]+$/.test(n);
+    var hits = [];
+    for (var i = 0; i < cat.items.length && hits.length < 400; i++) {
+      var it = cat.items[i];
+      var pos = cho ? it.ini.indexOf(n) : it.n.indexOf(n);
+      if (pos >= 0) hits.push({ it: it, pos: pos });
+    }
+    // starts-with first, then plays-here (금영) first, then shorter titles
+    hits.sort(function (a, b) {
+      return (a.pos === 0 ? 0 : 1) - (b.pos === 0 ? 0 : 1) ||
+             (a.it.ch === 'KY' ? 0 : 1) - (b.it.ch === 'KY' ? 0 : 1) ||
+             a.it.st.length - b.it.st.length;
+    });
+    var ol = $('results');
+    ol.innerHTML = '';
+    if (seq !== searchSeq) return;
+    hits.slice(0, 60).forEach(function (h, k) {
+      var it = h.it;
+      ol.appendChild(resultRow({ id: it.id, title: it.title, ch: it.ch === 'KY' ? '금영' : 'TJ',
+        thumb: 'https://i.ytimg.com/vi/' + it.id + '/mqdefault.jpg', dur: '', sec: 0, embeddable: true,
+        def: it.ch === 'KY' }, k));
+    });
+    sortResults();
+    var hint = $('find-hint');
+    hint.textContent = hits.length ? '노래 목록에서 ' + (hits.length >= 400 ? '400개 이상' : hits.length + '개') + ' · ' : '노래 목록에 없습니다. ';
+    if (ytKey) {
+      var more = document.createElement('a');
+      more.href = '#'; more.textContent = 'YouTube에서 더 찾기';
+      more.onclick = function (e) { e.preventDefault(); apiSearch(raw); };
+      hint.appendChild(more);
+    }
+  }
+
+  function api(path) {
+    return fetch('https://www.googleapis.com/youtube/v3/' + path + '&key=' + encodeURIComponent(ytKey))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) throw j.error; return j; });
+  }
+  function findChannel(c) {
+    if (cat.meta[c.key] && cat.meta[c.key].uploads) return Promise.resolve(cat.meta[c.key]);
+    return api('search?part=snippet&type=channel&maxResults=10&q=' + encodeURIComponent(c.q)).then(function (j) {
+      var hit = (j.items || []).filter(function (x) { return c.match.test(x.snippet.channelTitle || x.snippet.title); })[0];
+      if (!hit) throw { message: c.name + ' 채널을 찾지 못했습니다' };
+      var id = hit.snippet.channelId || hit.id.channelId;
+      return api('channels?part=contentDetails,snippet&id=' + id).then(function (k) {
+        var ch = k.items && k.items[0];
+        if (!ch) throw { message: c.name + ' 채널 정보를 읽지 못했습니다' };
+        cat.meta[c.key] = { id: id, title: ch.snippet.title, uploads: ch.contentDetails.relatedPlaylists.uploads };
+        save('karaoke-cat-meta', cat.meta);
+        return cat.meta[c.key];
+      });
+    });
+  }
+  /* Read a channel's uploads, newest first: 50 per request, 1 quota unit each (a search costs 100).
+     With an existing list, stop at the first known video; an unfinished first build resumes. */
+  function fetchChannel(c, onProgress) {
+    return Promise.all([findChannel(c), idbGet('list-' + c.key)]).then(function (r) {
+      var m = r[0], old = (r[1] && r[1].items) || [], known = {};
+      old.forEach(function (it) { known[it[0]] = true; });
+      var resume = r[1] && r[1].resume, fresh = [], total = 0;
+      var start = resume && resume.token ? resume.token : null;
+      var saveAll = function (doneToken) {
+        var items = resume ? old.concat(fresh) : fresh.concat(old);
+        return idbPut('list-' + c.key, { items: items, updated: Date.now(), resume: doneToken ? { token: doneToken } : null })
+          .then(function () { return items.length; });
+      };
+      var lastToken = start;
+      var wrapped = function (token) {
+        return api('playlistItems?part=snippet&maxResults=50&playlistId=' + m.uploads +
+                   '&fields=nextPageToken,pageInfo/totalResults,items(snippet(title,resourceId/videoId))' + (token ? '&pageToken=' + token : ''))
+          .then(function (j) {
+            total = (j.pageInfo && j.pageInfo.totalResults) || total;
+            var stop = false;
+            (j.items || []).forEach(function (x) {
+              var id = x.snippet.resourceId && x.snippet.resourceId.videoId, t = x.snippet.title;
+              if (!id || !t || /^(Private|Deleted) video$/.test(t)) return;
+              if (known[id]) { if (!resume) stop = true; return; }
+              if (/ - /.test(t)) { fresh.push([id, t]); known[id] = true; }
+            });
+            onProgress(c, old.length + fresh.length, total);
+            lastToken = j.nextPageToken || null;
+            if (fresh.length % 2000 < 50 && fresh.length >= 2000 && lastToken) saveAll(lastToken).catch(function () {});  // keep progress
+            if (stop || !j.nextPageToken) return saveAll(null);
+            return wrapped(j.nextPageToken);
+          });
+      };
+      return wrapped(start).catch(function (err) {
+        // out of quota or offline: keep what we have and resume from here next time
+        return saveAll(lastToken).then(function () { throw err; });
+      });
+    });
+  }
+
+  function catUi(msg) {
+    var parts = [];
+    CAT_CH.forEach(function (c) {
+      var n = cat.items.filter(function (it) { return it.ch === c.key; }).length;
+      if (n) parts.push(c.name + ' ' + n.toLocaleString() + '곡');
+    });
+    var upd = load('karaoke-cat-updated', 0);
+    $('cat-state').textContent = msg || (parts.length ? parts.join(' · ') + (upd ? ' · ' + day(upd) + ' 업데이트' : '') : '아직 없음');
+    $('cat-btn').textContent = cat.items.length ? '목록 업데이트' : '노래 목록 만들기';
+    $('cat-btn').disabled = cat.busy;
+    $('cat-clear').hidden = !cat.items.length || cat.busy;
+  }
+  $('cat-btn').addEventListener('click', function () {
+    if (!ytKey) { catUi('먼저 아래 검색 설정에 YouTube 키를 넣어 주세요.'); $('key-box').open = true; return; }
+    if (cat.busy) return;
+    cat.busy = true;
+    var prog = {};
+    var bar = $('cat-progress');
+    bar.hidden = false;
+    var show = function (c, got, total) {
+      prog[c.key] = [got, total];
+      var t = CAT_CH.map(function (x) { var p = prog[x.key]; return p ? x.name + ' ' + p[0].toLocaleString() + (p[1] ? ' / ' + p[1].toLocaleString() : '') : ''; }).filter(Boolean).join(' · ');
+      catUi('받는 중… ' + t);
+      var g = 0, tt = 0;
+      Object.keys(prog).forEach(function (k) { g += prog[k][0]; tt += prog[k][1] || prog[k][0]; });
+      bar.querySelector('i').style.width = (tt ? Math.min(100, g / tt * 100) : 0).toFixed(1) + '%';
+    };
+    var errs = [];
+    CAT_CH.reduce(function (p, c) {
+      return p.then(function () { return fetchChannel(c, show).catch(function (e) { errs.push(c.name + ': ' + ((e && e.errors && e.errors[0] && e.errors[0].reason === 'quotaExceeded') ? '오늘 한도를 다 써서 멈췄습니다(내일 이어서 받기)' : (e && e.message) || '실패')); }); });
+    }, Promise.resolve()).then(function () {
+      save('karaoke-cat-updated', Date.now());
+      cat.busy = false;
+      bar.hidden = true;
+      return catLoad();
+    }).then(function () {
+      catUi(errs.length ? errs.join(' / ') : null);
+      if (!errs.length) status('노래 목록을 저장했습니다. 이제 🔍 찾기에서 바로 검색됩니다.');
+    });
   });
+  $('cat-clear').addEventListener('click', function () {
+    if (!confirm('저장한 노래 목록을 지울까요? (내 노래와 점수 기록은 그대로입니다)')) return;
+    Promise.all(CAT_CH.map(function (c) { return idbDel('list-' + c.key); })).then(function () { cat.items = []; catUi(); keyUi(); });
+  });
+  catLoad();
 
   /* badge: plays right here (top of the list) / only in the YouTube app (bottom) */
   function setBadge(li, ok) {
@@ -576,7 +770,7 @@
     li.querySelector('b').textContent = shortTitle(r.title);
     li.querySelector('b').title = r.title;
     li.querySelector('small').textContent = r.ch + (r.dur ? ' · ' + r.dur : '');
-    var here = playable[r.id] === false || !r.embeddable ? false : playable[r.id];
+    var here = !r.embeddable ? false : playable[r.id] !== undefined ? playable[r.id] : r.def;
     setBadge(li, here);
     var pick = function () {
       var song = { id: r.id, title: r.title, titled: true, sec: r.sec };

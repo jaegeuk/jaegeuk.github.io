@@ -261,3 +261,7 @@ body.big .k-nav, body.big .k-top { display: none; }
 .k-results li.ok .st { color: #1f9d6b; font-weight: 600; }
 .k-results li.app .st { color: var(--muted); }
 .k-book button.go { border-color: var(--link); color: var(--link); font-weight: 600; padding: 6px 14px; }
+.k-catbar { display: flex; margin: 6px 0 10px; }
+.k-catbar div { flex: 1; height: 8px; border-radius: 4px; background: var(--tint); overflow: hidden; }
+.k-catbar i { display: block; height: 100%; width: 0; background: var(--link); transition: width .3s; }
+.k-catbar[hidden] { display: none; }
