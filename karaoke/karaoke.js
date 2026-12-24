@@ -413,7 +413,9 @@
     e.preventDefault();
     var q = $('find-q').value.trim();
     if (!q) return;
-    if (!/노래방|karaoke|MR|inst/i.test(q)) q += ' 노래방';
+    // 금영 (KY) videos play inside this page; TJ official videos are blocked here
+    q = q.replace(/\s*(TJ|태진|노래방|karaoke)\s*/gi, ' ').trim();
+    if (!/금영|KY/i.test(q)) q += ' 금영노래방';
     window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank');
   });
 
