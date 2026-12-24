@@ -460,8 +460,8 @@
   function keyUi() {
     $('key-state').textContent = ytKey ? 'YouTube 키 있음' : 'YouTube 키 없음';
     $('key-state').classList.toggle('on', !!ytKey);
-    $('find-hint').textContent = ytKey ? '여기서 재생되는 노래방 영상만 보여 줍니다. 누르면 바로 예약돼요.' :
-      '지금은 찾기를 누르면 YouTube가 열립니다. 아래 검색 설정에 YouTube 키를 넣으면 이 페이지 안에서, 재생되는 영상만 찾아 줍니다.';
+    $('find-hint').textContent = ytKey ? '제목 뒤에 "노래방"을 붙여 이 페이지 안에서 찾습니다.' :
+      '지금은 찾기를 누르면 YouTube가 열립니다. 아래 검색 설정에 YouTube 키를 넣으면 이 페이지 안에서 찾아 보여 줍니다.';
     if (ytKey && !$('key-input').value) $('key-input').value = ytKey;
   }
   $('key-form').addEventListener('submit', function (e) {
@@ -497,7 +497,7 @@
     ol.innerHTML = '';
     $('find-hint').textContent = '찾는 중…';
     var base = 'https://www.googleapis.com/youtube/v3/';
-    fetch(base + 'search?part=snippet&type=video&videoEmbeddable=true&maxResults=20&relevanceLanguage=ko&q=' +
+    fetch(base + 'search?part=snippet&type=video&maxResults=25&relevanceLanguage=ko&q=' +
           encodeURIComponent(q) + '&key=' + encodeURIComponent(ytKey))
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -516,13 +516,13 @@
                        thumb: (it.snippet.thumbnails.medium || it.snippet.thumbnails.default || {}).url,
                        dur: x ? isoDur(x.contentDetails.duration) : '', sec: x ? isoSec(x.contentDetails.duration) : 0,
                        embeddable: !x || x.status.embeddable !== false };
-            }).filter(function (r) { return r.embeddable && playable[r.id] !== false; });
+            });
           });
       })
       .then(function (rows) {
         if (!rows || seq !== searchSeq) return;
         rows.forEach(function (r) { ol.appendChild(resultRow(r)); });
-        probeAll(rows, seq);
+        $('find-hint').textContent = rows.length + '개 · 누르면 예약, 📺는 YouTube 앱(프로젝터)으로 바로 부르기';
       })
       .catch(function (err) {
         var reason = err && err.errors && err.errors[0] && err.errors[0].reason;
@@ -541,8 +541,9 @@
     li.querySelector('img').src = r.thumb || '';
     li.querySelector('b').textContent = r.title;
     li.querySelector('small').textContent = r.ch + (r.dur ? ' · ' + r.dur : '');
-    li.querySelector('.st').textContent = playable[r.id] ? '✓ 재생됨' : '확인 중';
-    if (playable[r.id]) li.classList.add('ok');
+    var here = playable[r.id] === false || !r.embeddable ? false : playable[r.id];
+    li.querySelector('.st').textContent = here === false ? '📺로만' : here ? '✓ 여기서 재생' : '';
+    if (here) li.classList.add('ok');
     var pick = function () {
       var song = { id: r.id, title: r.title, titled: true, sec: r.sec };
       if (!micStream) micOn().catch(function () {});
@@ -559,64 +560,6 @@
     return li;
   }
 
-  /* Load each result muted in a hidden player: blocked videos fail at once with error 101/150. */
-  function probeAll(rows, seq) {
-    var todo = rows.filter(function (r) { return playable[r.id] === undefined; });
-    var shown = rows.length;
-    var done = function () {
-      if (seq !== searchSeq) return;
-      var left = document.querySelectorAll('#results li:not(.blocked)').length;
-      $('find-hint').textContent = left ? '여기서 재생되는 영상 ' + left + '개 · 누르면 바로 예약돼요.' : '찾은 영상이 모두 여기서 재생이 막혀 있습니다. 다른 제목으로 찾아보세요.';
-    };
-    if (!todo.length) { done(); return; }
-    $('find-hint').textContent = shown + '개 찾음 · 여기서 재생되는지 확인하는 중…';
-    loadYT().then(function () {
-      var lanes = 3, idx = 0, running = 0;
-      var next = function () {
-        if (seq !== searchSeq) return;
-        if (idx >= todo.length) { if (!running) done(); return; }
-        var r = todo[idx++];
-        running++;
-        probe(r.id, function (ok) {
-          running--;
-          if (ok !== null) { playable[r.id] = ok; save('karaoke-playable-v1', playable); }
-          var li = document.querySelector('#results li[data-id="' + r.id + '"]');
-          if (li) {
-            if (ok === false) li.classList.add('blocked');
-            else { li.classList.toggle('ok', ok === true); li.querySelector('.st').textContent = ok ? '✓ 재생됨' : ''; }
-          }
-          next();
-        });
-      };
-      for (var k = 0; k < lanes; k++) next();
-    });
-  }
-  function probe(id, cb) {
-    var box = document.createElement('div');
-    box.className = 'probe';
-    var inner = document.createElement('div');
-    box.appendChild(inner);
-    document.body.appendChild(box);
-    var finished = false, p = null;
-    var end = function (ok) {
-      if (finished) return;
-      finished = true;
-      clearTimeout(t);
-      try { p && p.destroy(); } catch (e) {}
-      box.remove();
-      cb(ok);
-    };
-    var t = setTimeout(function () { end(null); }, 7000);   // no answer: show it, unchecked
-    p = new YT.Player(inner, {
-      width: 200, height: 113, videoId: id,
-      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1 },
-      events: {
-        onReady: function () { try { p.mute(); p.playVideo(); } catch (e) {} },
-        onStateChange: function (e) { if (e.data === 1 || e.data === 3) end(true); },
-        onError: function (e) { end(e.data === 101 || e.data === 150 || e.data === 100 || e.data === 2 ? false : null); }
-      }
-    });
-  }
   keyUi();
 
   $('finish-btn').addEventListener('click', function () {
