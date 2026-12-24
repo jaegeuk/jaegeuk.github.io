@@ -53,7 +53,7 @@
       startAnalysis(src);
       $('mic-row').hidden = false;
       var b = $('mic-btn');
-      b.textContent = '🎤 마이크 켜짐';
+      b.textContent = '🎤 켜짐';
       b.setAttribute('aria-pressed', 'true');
       keepAwake();
       status(player && current ? '' : '노래를 예약하세요.');
@@ -358,7 +358,7 @@
       $('linked').hidden = false;
       $('linked-title').textContent = shortTitle(song.title || '');
       $('linked-text').textContent = '프로젝터에서 반주가 나옵니다. 부르세요!';
-      $('linked-pause').textContent = '⏸ 일시정지';
+      boardPaused = false;
       linkSend({ type: 'play', id: song.id, title: shortTitle(song.title || '') });
       if (!micStream) micOn().catch(function () {});
       status('');
@@ -429,6 +429,7 @@
       ol.appendChild(li);
     });
     $('queue-empty').hidden = queue.length > 0;
+    $('queue-count').textContent = queue.length ? queue.length : '';
     updateSkip();
   }
 
@@ -462,10 +463,10 @@
     addSong(v);
   });
   $('paste-btn').addEventListener('click', function () {
-    if (!navigator.clipboard || !navigator.clipboard.readText) { $('add-url').focus(); status('입력칸을 길게 눌러 붙여넣어 주세요.'); return; }
+    if (!navigator.clipboard || !navigator.clipboard.readText) { $('find-q').focus(); status('입력칸을 길게 눌러 붙여넣어 주세요.'); return; }
     navigator.clipboard.readText().then(function (t) {
-      if (ytId(t)) addSong(t); else { $('add-url').value = t; status('클립보드에 YouTube 링크가 없습니다.', true); }
-    }).catch(function () { $('add-url').focus(); status('입력칸을 길게 눌러 붙여넣어 주세요.'); });
+      if (ytId(t)) addSong(t); else { $('find-q').value = t; status('클립보드에 YouTube 링크가 없습니다. 제목이면 찾기를 누르세요.'); }
+    }).catch(function () { $('find-q').focus(); status('입력칸을 길게 눌러 붙여넣어 주세요.'); });
   });
   /* ---- search: in the page with a YouTube API key, keeping only videos that play here ---- */
   var ytKey = load('karaoke-yt-key', '');
@@ -506,6 +507,7 @@
     e.preventDefault();
     var raw = $('find-q').value.trim();
     if (!raw) return;
+    if (ytId(raw)) { $('find-q').value = ''; addSong(raw); return; }   // a pasted link: book it
     var q = /노래방|karaoke|MR|inst/i.test(raw) ? raw : raw + ' 노래방';
     if (!ytKey) { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank'); return; }
     var seq = ++searchSeq;
@@ -638,7 +640,8 @@
   keyUi();
 
   $('finish-btn').addEventListener('click', function () {
-    if (!current) return;
+    if (listenMode) { endListen(0); return; }
+    if (!current || current.done) return;
     if (linkOpen()) linkSend({ type: 'pause' });
     if (player && player.pauseVideo) player.pauseVideo();
     scoring = false;
@@ -773,7 +776,8 @@
   function linkSendQueue() { linkSend({ type: 'queue', list: queue.map(function (q) { return shortTitle(q.title || q.id); }) }); }
   function linkUi(msg, err) {
     var on = linkOpen();
-    $('link-btn').textContent = on ? '📽 프로젝터 ' + link.code + ' 연결됨' : '📽 프로젝터 연결';
+    $('link-btn').textContent = on ? '📽 ' + link.code : '📽 연결';
+    document.body.classList.toggle('linked', on);
     $('link-btn').classList.toggle('on', on);
     $('link-off').hidden = !on;
     var m = $('link-msg');
@@ -811,7 +815,6 @@
           save('karaoke-link-code', code);
           linkUi();
           linkSendQueue();
-          $('link-box').hidden = true;
           if (!micStream) status('🎤 마이크를 켜 두세요. 곡을 고르면 프로젝터에서 반주가 나옵니다.');
         });
         c.on('data', onBoard);
@@ -839,10 +842,10 @@
       scoring = !!analyser;
       if (m.dur && !current.sec) { current.sec = Math.round(m.dur); libTouch(current); }
       if (!analyser) status('🎤 마이크를 켜면 지금부터 채점합니다.');
-      $('linked-pause').textContent = '⏸ 일시정지';
+      boardPaused = false;
     } else if (m.s === 'paused' || m.s === 'buffering') {
       scoring = false;
-      if (m.s === 'paused') $('linked-pause').textContent = '▶ 계속';
+      if (m.s === 'paused') boardPaused = true;
     } else if (m.s === 'ended') {
       scoring = false;
       showScore();
@@ -869,9 +872,9 @@
     status('');
   }
   $('link-btn').addEventListener('click', function () {
-    var box = $('link-box');
-    box.hidden = !box.hidden;
-    if (!box.hidden) { linkUi(); if (!linkOpen()) $('link-code').focus(); }
+    openTab('set');
+    linkUi();
+    if (!linkOpen()) $('link-code').focus();
   });
   $('link-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -887,15 +890,18 @@
     if (link.conn) { var c = link.conn; link.conn = null; c.close(); }
     linkUi('프로젝터 ' + code + ' 연결을 끊었습니다.');
   });
+  var boardPaused = false;
   $('linked-pause').addEventListener('click', function () {
-    var paused = this.textContent.indexOf('계속') >= 0;
-    linkSend({ type: paused ? 'resume' : 'pause' });
+    if (linkOpen()) { linkSend({ type: boardPaused ? 'resume' : 'pause' }); return; }
+    if (player && player.getPlayerState) { if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo(); }
   });
   $('linked-stop').addEventListener('click', function () {
-    linkSend({ type: 'stop' });
+    if (listenMode) stopListen();
+    if (linkOpen()) linkSend({ type: 'stop' });
+    else if (player && player.stopVideo) try { player.stopVideo(); } catch (e) {}
     scoring = false;
     $('linked').hidden = true;
-    $('stage-empty').hidden = false;
+    $('blocked').hidden = true;
     if (current) current.done = true;
   });
   (function () {
@@ -1488,6 +1494,63 @@
   renderQueue();
   renderHistory();
   handleShare();
+
+  /* ================================================================ tabs */
+  function openTab(name) {
+    var tab = name === 'songs' || name === 'recent' ? 'rec' : name;
+    document.querySelectorAll('.k-tab').forEach(function (t) { t.hidden = t.getAttribute('data-tab') !== tab; });
+    document.querySelectorAll('.k-nav button').forEach(function (b) {
+      if (b.getAttribute('data-go') === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    if (tab === 'rec') { $('rec-title').textContent = name === 'songs' ? '⭐ 내 노래' : '🏆 점수 기록'; setRecView(name); }
+    if (name === 'find' && !$('results').children.length) setTimeout(function () { $('find-q').focus(); }, 50);
+    save('karaoke-tab', name);
+  }
+  document.querySelectorAll('.k-nav button').forEach(function (b) {
+    b.addEventListener('click', function () { openTab(b.getAttribute('data-go')); window.scrollTo(0, 0); });
+  });
+  openTab(load('karaoke-tab', 'find'));
+
+  /* ================================================================ now playing */
+  function fmtTime(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function updateNow() {
+    var active = !!(current && !current.done);
+    var lab = '지금 부르는 곡', title, sub;
+    if (listenMode) {
+      lab = listenCast ? '📺 YouTube 앱에서 재생 중' : '🎤 듣는 중';
+      title = shortTitle(current.title || '');
+      sub = fmtTime((performance.now() - listenT0) / 1000) + ' · 끝나면 자동으로 점수';
+    } else if (active && !$('blocked').hidden) {
+      lab = '⛔ 여기서 재생이 막힌 곡';
+      title = shortTitle(current.title || current.id || '');
+      sub = '아래 📺를 누르면 프로젝터 YouTube 앱에서 부를 수 있어요';
+    } else if (active) {
+      lab = linkOpen() ? '📽 프로젝터에서 재생 중' : '▶ 재생 중';
+      title = shortTitle(current.title || current.id || '');
+      sub = !micStream ? '🎤 위쪽 마이크를 켜야 채점돼요' : scoring ? '🎤 채점 중' : (linkOpen() && boardPaused) || (!linkOpen() && player && player.getPlayerState && player.getPlayerState() === 2) ? '일시정지' : '준비 중…';
+    } else if (queue.length) {
+      title = '다음 곡 · ' + shortTitle(queue[0].title || queue[0].id);
+      sub = '⏭를 누르면 시작합니다';
+    } else {
+      title = '예약한 곡이 없어요';
+      sub = '🔍 찾기에서 노래를 고르세요';
+    }
+    $('now-label').textContent = lab;
+    $('now-title').textContent = title;
+    $('now-sub').textContent = sub;
+    $('finish-btn').disabled = !(active || listenMode);
+    $('linked-pause').hidden = !active || listenMode;
+    $('linked-pause').textContent = (linkOpen() ? boardPaused : player && player.getPlayerState && player.getPlayerState() === 2) ? '▶' : '⏸';
+    $('linked-stop').hidden = !(active || listenMode);
+    $('skip-btn').disabled = !queue.length;
+    $('now').classList.toggle('on', active || listenMode);
+    // the phone's video area only shows when it has something to show
+    var stageNeeded = !$('score').hidden || !$('blocked').hidden || !$('listen').hidden || document.body.classList.contains('big') ||
+      (active && !linkOpen() && !!player);
+    $('stage').hidden = !stageNeeded;
+  }
+  setInterval(updateNow, 400);
+  updateNow();
 
   /* test hook: lets a page script read the scorer (not used by the page itself) */
   window.__karaoke = { finalScore: finalScore, live: live, state: function () { return S; } };

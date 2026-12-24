@@ -12,26 +12,38 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 </head>
-<body>
+<body class="kapp">
+  <header class="k-top">
+    <a class="k-back" href="../#hobbies" aria-label="Jaegeuk Kim 홈">&larr;</a>
+    <h1>🎤 집 노래방</h1>
+    <button type="button" id="mic-btn" class="k-chip">🎤 마이크 켜기</button>
+    <button type="button" id="link-btn" class="k-chip">📽 연결</button>
+    <div class="k-meter" id="mic-row" hidden><span class="k-meter-bar"><i id="mic-level"></i></span></div>
+  </header>
+
   <main class="k-main">
-    <p class="crumb"><a href="../#hobbies">&larr; Jaegeuk Kim</a></p>
-    <header class="k-head">
-      <h1>집 노래방</h1>
-      <button type="button" id="mic-btn" class="k-btn k-primary">🎤 마이크 켜기</button>
-    </header>
-    <div class="k-meter" id="mic-row" hidden>
-      <span class="k-meter-bar"><i id="mic-level"></i></span>
-    </div>
-    <div id="install-row" class="k-install" hidden>
-      <button type="button" id="install-btn" class="k-btn">📲 앱으로 설치</button>
-      <span class="k-hint">설치하면 YouTube 앱의 <b>공유</b> 메뉴에 <b>집 노래방</b>이 생깁니다.</span>
-    </div>
+    <!-- now playing: the main controls -->
+    <section id="now" class="k-now">
+      <p class="k-now-label" id="now-label">지금 부르는 곡</p>
+      <p class="k-now-title" id="now-title">예약한 곡이 없어요</p>
+      <p class="k-now-sub" id="now-sub">아래 🔍 찾기에서 노래를 고르세요</p>
+      <div id="linked" class="k-now-linked" hidden>
+        <span id="linked-title" hidden></span><span id="linked-text" hidden></span>
+      </div>
+      <div class="k-now-btns">
+        <button type="button" id="finish-btn" class="k-btn k-primary k-big" disabled>⏹ 끝내고 점수</button>
+        <button type="button" id="linked-pause" class="k-btn k-mid">⏸</button>
+        <button type="button" id="skip-btn" class="k-btn k-mid" disabled title="다음 곡">⏭</button>
+        <button type="button" id="linked-stop" class="k-btn k-mid" title="그만">✕</button>
+      </div>
+    </section>
+
     <div id="shared" class="k-shared" hidden>
       <p><span class="k-hint">YouTube에서 받은 곡</span><br><b id="shared-title"></b></p>
       <button type="button" id="shared-go" class="k-btn k-primary">🎤 듣기 채점 시작</button>
       <button type="button" id="shared-here" class="k-btn">여기서 재생</button>
     </div>
-    <p id="status" class="k-status" role="status">마이크를 켜고 노래를 예약하세요. 폰 화면을 프로젝터로 미러링하면 큰 화면에서 점수가 나옵니다.</p>
+    <p id="status" class="k-status" role="status"></p>
 
     <!-- stage: player + live pitch + score; goes full screen in landscape or with 크게 보기 -->
     <div id="stage" class="stage">
@@ -45,15 +57,6 @@
           <button type="button" id="blocked-cast" class="k-btn k-primary">📺 YouTube 앱으로 부르기</button>
           <button type="button" id="blocked-listen" class="k-btn">🎤 듣기 채점 시작</button>
           <a id="blocked-open" class="k-btn" target="_blank" rel="noopener">YouTube에서 보기 ↗</a>
-        </span>
-      </div>
-      <div id="linked" class="stage-msg" hidden>
-        <b class="listen-mic">📽</b>
-        <b id="linked-title"></b>
-        <span id="linked-text">프로젝터에서 반주가 나옵니다. 부르세요!</span>
-        <span class="stage-msg-btns">
-          <button type="button" id="linked-pause" class="k-btn">⏸ 일시정지</button>
-          <button type="button" id="linked-stop" class="k-btn">⏹ 그만</button>
         </span>
       </div>
       <div id="listen" class="stage-msg" hidden>
@@ -80,63 +83,33 @@
       </div>
     </div>
 
-    <div id="link-box" class="k-card k-link" hidden>
-      <h2>📽 프로젝터 연결</h2>
-      <p class="k-hint">프로젝터 브라우저에서 <code>jaegeuk.github.io/k</code>를 열고 OK를 누르면 코드 4자리가 나옵니다. 연결하면 반주와 점수가 프로젝터 큰 화면에 나오고, 폰은 마이크와 리모컨이 됩니다.</p>
-      <form id="link-form" class="k-row" autocomplete="off">
-        <input id="link-code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="프로젝터 코드">
-        <button type="submit" class="k-btn k-primary">연결</button>
-        <button type="button" id="link-off" class="k-btn" hidden>끊기</button>
-      </form>
-      <p id="link-msg" class="k-hint"></p>
-    </div>
-    <div class="k-controls">
-      <button type="button" id="link-btn" class="k-btn">📽 프로젝터 연결</button>
-      <button type="button" id="big-btn" class="k-btn">🖥 크게 보기</button>
-      <button type="button" id="listen-btn" class="k-btn" title="프로젝터의 YouTube 앱 등 다른 곳에서 반주를 틀 때">📺 다른 곳에서 틀고 채점</button>
-      <button type="button" id="finish-btn" class="k-btn" disabled>지금 점수 보기</button>
-      <button type="button" id="skip-btn" class="k-btn" disabled>다음 곡 ⏭</button>
-    </div>
 
-    <section class="k-card">
-      <h2>노래 예약</h2>
-      <form id="add-form" class="k-row" autocomplete="off">
-        <input id="add-url" inputmode="url" placeholder="YouTube 노래방 영상 링크" aria-label="YouTube 링크">
-        <button type="button" id="paste-btn" class="k-btn" title="클립보드에서 붙여넣기">붙여넣기</button>
-        <button type="submit" class="k-btn k-primary">예약</button>
+    <!-- 🔍 찾기 -->
+    <section class="k-tab" id="tab-find" data-tab="find">
+      <form id="find-form" class="k-row k-search" autocomplete="off">
+        <input id="find-q" type="search" placeholder="노래 제목·가수, 또는 YouTube 링크" aria-label="노래 찾기">
+        <button type="button" id="paste-btn" class="k-btn" title="링크 붙여넣기">📋</button>
+        <button type="submit" class="k-btn k-primary">찾기</button>
       </form>
-      <form id="find-form" class="k-row" autocomplete="off">
-        <input id="find-q" type="search" placeholder="노래 제목이나 가수로 노래방 영상 찾기" aria-label="노래 제목">
-        <button type="submit" class="k-btn">찾기</button>
-      </form>
+      <form id="add-form" hidden><input id="add-url"></form>
       <p id="find-hint" class="k-hint"></p>
       <ol id="results" class="k-results"></ol>
-      <details id="key-box" class="k-sync">
-        <summary>검색 설정 · <span id="key-state">YouTube 키 없음</span></summary>
-        <p class="k-hint">YouTube API 키를 넣으면 이 페이지 안에서 노래방 영상을 검색해 보여 줍니다. 키는 이 폰에만 저장됩니다.</p>
-        <ol class="k-hint k-steps">
-          <li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>에서 프로젝트를 고르거나 만들고 <b>YouTube Data API v3</b>를 <b>사용</b></li>
-          <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">사용자 인증 정보</a> → <b>사용자 인증 정보 만들기 → API 키</b></li>
-          <li>키 수정에서 <b>웹사이트</b> 제한: <code>https://jaegeuk.github.io/*</code>, API 제한: <b>YouTube Data API v3</b></li>
-          <li>키를 아래에 붙여 넣고 저장</li>
-        </ol>
-        <form id="key-form" class="k-row" autocomplete="off">
-          <input id="key-input" placeholder="AIza…" aria-label="YouTube API 키">
-          <button type="submit" class="k-btn k-primary">저장</button>
-        </form>
-      </details>
-      <ol id="queue" class="k-queue"></ol>
-      <p id="queue-empty" class="k-hint">예약된 곡이 없습니다.</p>
     </section>
 
-    <section class="k-card">
-      <div class="k-rec-head">
-        <h2>기록</h2>
-        <div class="k-seg" role="tablist" aria-label="기록 보기">
-          <button type="button" role="tab" id="rec-recent" aria-selected="true">최근</button>
-          <button type="button" role="tab" id="rec-songs" aria-selected="false">반주 목록</button>
-        </div>
+    <!-- 📋 예약 -->
+    <section class="k-tab" id="tab-queue" data-tab="queue" hidden>
+      <h2>예약한 곡</h2>
+      <ol id="queue" class="k-queue"></ol>
+      <p id="queue-empty" class="k-hint">예약된 곡이 없습니다. 🔍 찾기에서 곡을 누르면 여기에 쌓입니다.</p>
+    </section>
+
+    <!-- ⭐ 내 노래 / 🏆 점수: one list, two views -->
+    <section class="k-tab" id="tab-rec" data-tab="rec" hidden>
+      <div class="k-seg" role="tablist" aria-label="기록 보기" hidden>
+        <button type="button" role="tab" id="rec-recent" aria-selected="true">최근</button>
+        <button type="button" role="tab" id="rec-songs" aria-selected="false">반주 목록</button>
       </div>
+      <h2 id="rec-title">내 노래</h2>
       <div class="k-selbar">
         <p id="rec-summary" class="k-hint"></p>
         <button type="button" id="sel-toggle" class="k-btn k-small">선택</button>
@@ -147,7 +120,7 @@
         <button type="button" id="sel-cancel" class="k-btn k-small">취소</button>
       </div>
       <div id="rec-find" class="k-row" hidden>
-        <input id="rec-search" type="search" placeholder="반주 목록 검색 (제목·가수, 초성 ㄴㄴㄴㅂ도 됨)" aria-label="반주 목록 검색">
+        <input id="rec-search" type="search" placeholder="내 노래 검색 (초성 ㄴㄴㄴㅂ도 됨)" aria-label="내 노래 검색">
         <select id="rec-sort" aria-label="정렬">
           <option value="recent">최근</option>
           <option value="count">많이 부른</option>
@@ -159,11 +132,29 @@
       <ol id="history" class="k-history"></ol>
       <ol id="songbook" class="k-history k-book" hidden></ol>
       <p id="history-empty" class="k-hint">아직 부른 곡이 없습니다.</p>
-      <p class="k-rec-tools" id="rec-tools">
-        <button type="button" id="drive-btn" class="k-btn k-primary">Google Drive에 저장</button>
-        <button type="button" id="export-btn" class="k-btn">CSV 내려받기</button>
-      </p>
-      <details id="sync-box" class="k-sync">
+    </section>
+
+    <!-- ⚙ 설정 -->
+    <section class="k-tab" id="tab-set" data-tab="set" hidden>
+      <div id="link-box" class="k-card k-link">
+        <h2>📽 프로젝터 연결</h2>
+        <p class="k-hint">프로젝터 브라우저에서 <code>jaegeuk.github.io/k</code>를 열고 OK → 나온 코드 4자리를 입력하세요. 반주와 점수가 프로젝터에 나오고, 폰은 마이크와 리모컨이 됩니다.</p>
+        <form id="link-form" class="k-row" autocomplete="off">
+          <input id="link-code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="프로젝터 코드">
+          <button type="submit" class="k-btn k-primary">연결</button>
+          <button type="button" id="link-off" class="k-btn" hidden>끊기</button>
+        </form>
+        <p id="link-msg" class="k-hint"></p>
+      </div>
+
+      <div class="k-card">
+        <h2>기록 저장</h2>
+        <p class="k-rec-tools" id="rec-tools">
+          <button type="button" id="drive-btn" class="k-btn k-primary">Google Drive에 저장</button>
+          <button type="button" id="export-btn" class="k-btn">CSV 내려받기</button>
+        </p>
+        <p id="drive-hint" class="k-hint" hidden>공유 창에서 <b>Drive</b>를 고르면 <b>노래방-기록</b>(점수)과 <b>노래방-반주목록</b> 두 파일이 저장됩니다.</p>
+      <details id="sync-box" class="k-sync k-set">
         <summary>Drive 자동 저장 · <span id="sync-state">꺼짐</span></summary>
         <p class="k-hint">부를 때마다 점수와 반주 목록이 내 Google Drive의 <b>노래방 기록</b> 시트에 자동으로 쌓입니다. 처음 한 번만 컴퓨터에서 설정하세요.</p>
         <ol class="k-hint k-steps">
@@ -177,27 +168,53 @@
         </form>
         <p id="sync-msg" class="k-hint"></p>
       </details>
-      <p id="drive-hint" class="k-hint" hidden>공유 창에서 <b>Drive</b>를 고르면 내 Google Drive에 <b>노래방-기록</b>(점수)과 <b>노래방-반주목록</b>(다시 부를 곡 링크) 두 파일이 저장됩니다.</p>
-    </section>
+      </div>
 
-    <details class="k-card k-faq">
-      <summary>점수는 어떻게 매기나요?</summary>
-      <p>YouTube 반주에는 "정답 멜로디" 데이터가 없어서, 기계 노래방처럼 악보와 비교하지는 못합니다. 대신 마이크로 들리는 목소리를 이렇게 봅니다.</p>
-      <ul>
-        <li><b>음정</b> — 한 음을 낼 때 도·레·미 사이에 걸치지 않고 음에 딱 맞는지</li>
-        <li><b>안정감</b> — 길게 낸 음이 흔들리지 않는지</li>
-        <li><b>참여</b> — 곡 길이 중 실제로 노래한 비율</li>
-        <li><b>성량</b> — 반주보다 목소리가 또렷하게 들리는지</li>
-        <li><b>음역</b> — 낮은 음부터 높은 음까지 얼마나 넓게 불렀는지</li>
-      </ul>
-      <p>폰 마이크는 반주와 목소리를 같이 듣습니다. 전주·간주에 들리는 반주 크기를 기준으로 삼고, 그보다 크게 들리는 음만 목소리로 셉니다. 폰은 스피커보다 부르는 사람 쪽에 가깝게 두세요.</p>
-      <p><b>TJ 공식 영상처럼 막힌 영상</b>은 프로젝터의 YouTube 앱에서 틀고, 폰에서 <b>📺 다른 곳에서 틀고 채점</b>을 누르세요. 폰은 듣기만 하다가 노래가 끝나고 4초쯤 조용해지면 점수를 보여 줍니다. 이때 점수는 폰 화면에 나옵니다.</p>
-      <p><b>📽 프로젝터 연결 (추천)</b>: 프로젝터 브라우저에서 <code>jaegeuk.github.io/k</code>를 열고 OK를 누른 뒤, 폰에서 <b>📽 프로젝터 연결</b>에 코드 4자리를 넣으세요. 곡을 고르면 프로젝터에서 반주가 나오고, 폰은 마이크로 채점합니다. 영상이 끝나거나 <b>지금 점수 보기</b>를 누르면 프로젝터에 점수가 뜨고, 예약한 다음 곡이 12초 뒤 이어서 나옵니다. TJ 공식 영상처럼 막힌 곡은 📺로 프로젝터 YouTube 앱에서 부르고, 끝난 뒤 브라우저로 돌아오면 점수가 보입니다.</p>
-      <p><b>📺 버튼</b>(예약 목록·반주 목록·검색 결과)을 누르면 YouTube 앱에서 그 곡이 열립니다. YouTube 앱이 프로젝터에 캐스트 중이면 프로젝터에서 재생되고, 이 페이지는 뒤에서 계속 듣다가 노래가 끝나면 <b>알림으로 점수</b>를 보내 줍니다. 알림을 누르면 점수 화면과 <b>다음 곡</b> 버튼이 나옵니다.</p>
-      <p><b>Pixel 등 Android에서 가장 편한 방법</b>: 이 페이지를 앱으로 설치한 뒤, YouTube 앱에서 노래방 영상을 프로젝터로 <b>캐스트</b>하고, 같은 영상에서 <b>공유 → 집 노래방</b>을 누르세요. 제목이 채워진 채로 듣기 채점이 바로 시작되고, 점수는 곡 제목과 함께 기록됩니다.</p>
-      <p>프로젝터로 보려면 폰 화면을 미러링(iPhone은 AirPlay 화면 미러링)하고 폰을 가로로 돌리세요. 소리는 미러링을 타고 프로젝터로 갑니다.</p>
-    </details>
+      <div class="k-card">
+        <h2>검색</h2>
+      <details id="key-box" class="k-sync k-set">
+        <summary>검색 설정 · <span id="key-state">YouTube 키 없음</span></summary>
+        <p class="k-hint">YouTube API 키를 넣으면 이 페이지 안에서 노래방 영상을 검색해 보여 줍니다. 키는 이 폰에만 저장됩니다.</p>
+        <ol class="k-hint k-steps">
+          <li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>에서 프로젝트를 고르거나 만들고 <b>YouTube Data API v3</b>를 <b>사용</b></li>
+          <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">사용자 인증 정보</a> → <b>사용자 인증 정보 만들기 → API 키</b></li>
+          <li>키 수정에서 <b>웹사이트</b> 제한: <code>https://jaegeuk.github.io/*</code>, API 제한: <b>YouTube Data API v3</b></li>
+          <li>키를 아래에 붙여 넣고 저장</li>
+        </ol>
+        <form id="key-form" class="k-row" autocomplete="off">
+          <input id="key-input" placeholder="AIza…" aria-label="YouTube API 키">
+          <button type="submit" class="k-btn k-primary">저장</button>
+        </form>
+      </details>
+      </div>
+
+      <div class="k-card">
+        <h2>기타</h2>
+        <div class="k-other">
+          <button type="button" id="listen-btn" class="k-btn">📺 다른 곳에서 틀고 채점</button>
+          <button type="button" id="big-btn" class="k-btn">🖥 폰 화면 크게 보기</button>
+          <span id="install-row" hidden><button type="button" id="install-btn" class="k-btn">📲 앱으로 설치</button></span>
+        </div>
+        <p class="k-hint">앱으로 설치하면 YouTube 앱의 <b>공유</b> 메뉴에 집 노래방이 생깁니다.</p>
+      </div>
+
+      <details class="k-card k-faq">
+        <summary>사용법과 점수 매기는 법</summary>
+        <p><b>가장 편한 방법</b>: ⚙에서 프로젝터를 연결해 두고, 🔍에서 곡을 누르면 프로젝터에서 반주가 나옵니다. 다 부르면 <b>⏹ 끝내고 점수</b>를 누르거나 영상이 끝날 때 프로젝터에 점수가 뜨고, 예약한 다음 곡이 12초 뒤 이어집니다.</p>
+        <p><b>TJ 공식 영상처럼 막힌 곡</b>은 📺를 누르면 프로젝터 YouTube 앱에서 나옵니다. 폰이 뒤에서 듣고 채점해, 끝나면 알림으로 점수를 알려 주고, 프로젝터 브라우저로 돌아오면 점수가 보입니다.</p>
+        <p><b>점수</b>: YouTube 반주에는 악보 데이터가 없어서 목소리 자체를 봅니다 — 음정(음에 딱 맞는지), 안정감(길게 낸 음이 흔들리지 않는지), 참여(노래한 비율), 성량(반주보다 또렷한지), 음역(낮은 음부터 높은 음까지). 폰은 부르는 사람 쪽에 가깝게 두세요.</p>
+      </details>
+    </section>
   </main>
+
+  <nav class="k-nav" aria-label="메뉴">
+    <button type="button" data-go="find" aria-current="page"><b>🔍</b><span>찾기</span></button>
+    <button type="button" data-go="queue"><b>📋</b><span>예약 <i id="queue-count"></i></span></button>
+    <button type="button" data-go="songs"><b>⭐</b><span>내 노래</span></button>
+    <button type="button" data-go="recent"><b>🏆</b><span>점수</span></button>
+    <button type="button" data-go="set"><b>⚙</b><span>설정</span></button>
+  </nav>
+
   <script src="karaoke.js"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
