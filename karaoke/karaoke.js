@@ -409,15 +409,162 @@
       if (ytId(t)) addSong(t); else { $('add-url').value = t; status('클립보드에 YouTube 링크가 없습니다.', true); }
     }).catch(function () { $('add-url').focus(); status('입력칸을 길게 눌러 붙여넣어 주세요.'); });
   });
+  /* ---- search: in the page with a YouTube API key, keeping only videos that play here ---- */
+  var ytKey = load('karaoke-yt-key', '');
+  var playable = load('karaoke-playable-v1', {});     // videoId → true (plays here) / false (blocked)
+
+  function keyUi() {
+    $('key-state').textContent = ytKey ? 'YouTube 키 있음' : 'YouTube 키 없음';
+    $('key-state').classList.toggle('on', !!ytKey);
+    $('find-hint').textContent = ytKey ? '여기서 재생되는 노래방 영상만 보여 줍니다. 누르면 바로 예약돼요.' :
+      '지금은 찾기를 누르면 YouTube가 열립니다. 아래 검색 설정에 YouTube 키를 넣으면 이 페이지 안에서, 재생되는 영상만 찾아 줍니다.';
+    if (ytKey && !$('key-input').value) $('key-input').value = ytKey;
+  }
+  $('key-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    ytKey = $('key-input').value.trim();
+    save('karaoke-yt-key', ytKey);
+    keyUi();
+    status(ytKey ? 'YouTube 키를 저장했습니다. 이제 찾기가 이 페이지 안에서 됩니다.' : 'YouTube 키를 지웠습니다.');
+    if (ytKey) $('key-box').open = false;
+  });
+
+  function isoDur(d) {
+    var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '');
+    if (!m) return '';
+    var h = +m[1] || 0, mi = +m[2] || 0, se = +m[3] || 0;
+    return (h ? h + ':' + String(mi).padStart(2, '0') : mi) + ':' + String(se).padStart(2, '0');
+  }
+  function unesc(t) { var x = document.createElement('textarea'); x.innerHTML = t; return x.value; }
+
+  var searchSeq = 0;
   $('find-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var q = $('find-q').value.trim();
-    if (!q) return;
-    // 금영 (KY) videos play inside this page; TJ official videos are blocked here
-    q = q.replace(/\s*(TJ|태진|노래방|karaoke)\s*/gi, ' ').trim();
-    if (!/금영|KY/i.test(q)) q += ' 금영노래방';
-    window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank');
+    var raw = $('find-q').value.trim();
+    if (!raw) return;
+    var q = /노래방|karaoke|MR|inst/i.test(raw) ? raw : raw + ' 노래방';
+    if (!ytKey) { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank'); return; }
+    var seq = ++searchSeq;
+    var ol = $('results');
+    ol.innerHTML = '';
+    $('find-hint').textContent = '찾는 중…';
+    var base = 'https://www.googleapis.com/youtube/v3/';
+    fetch(base + 'search?part=snippet&type=video&videoEmbeddable=true&maxResults=20&relevanceLanguage=ko&q=' +
+          encodeURIComponent(q) + '&key=' + encodeURIComponent(ytKey))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.error) throw j.error;
+        var items = (j.items || []).filter(function (it) { return it.id && it.id.videoId; });
+        if (!items.length) { $('find-hint').textContent = '찾은 영상이 없습니다. 다른 제목으로 찾아보세요.'; return null; }
+        var ids = items.map(function (it) { return it.id.videoId; });
+        return fetch(base + 'videos?part=contentDetails,status&id=' + ids.join(',') + '&key=' + encodeURIComponent(ytKey))
+          .then(function (r) { return r.json(); })
+          .then(function (v) {
+            var info = {};
+            (v.items || []).forEach(function (x) { info[x.id] = x; });
+            return items.map(function (it) {
+              var x = info[it.id.videoId];
+              return { id: it.id.videoId, title: unesc(it.snippet.title), ch: unesc(it.snippet.channelTitle),
+                       thumb: (it.snippet.thumbnails.medium || it.snippet.thumbnails.default || {}).url,
+                       dur: x ? isoDur(x.contentDetails.duration) : '', embeddable: !x || x.status.embeddable !== false };
+            }).filter(function (r) { return r.embeddable && playable[r.id] !== false; });
+          });
+      })
+      .then(function (rows) {
+        if (!rows || seq !== searchSeq) return;
+        rows.forEach(function (r) { ol.appendChild(resultRow(r)); });
+        probeAll(rows, seq);
+      })
+      .catch(function (err) {
+        var reason = err && err.errors && err.errors[0] && err.errors[0].reason;
+        var msg = reason === 'quotaExceeded' ? '오늘 검색 한도를 다 썼습니다. 내일 다시 되거나, 그동안은 YouTube 앱에서 찾아 공유해 주세요.' :
+                  reason === 'keyInvalid' || (err && err.code === 400) ? 'YouTube 키가 맞지 않습니다. 검색 설정에서 키를 확인하세요.' :
+                  err && err.code === 403 ? 'YouTube 키가 이 사이트에서 막혀 있습니다. 키의 웹사이트 제한과 YouTube Data API 사용 설정을 확인하세요.' :
+                  '검색하지 못했습니다. 인터넷 연결을 확인하세요.';
+        $('find-hint').textContent = msg;
+      });
   });
+
+  function resultRow(r) {
+    var li = document.createElement('li');
+    li.setAttribute('data-id', r.id);
+    li.innerHTML = '<img alt="" loading="lazy"><span class="m"><b></b><small></small></span><span class="st"></span><button type="button">예약</button>';
+    li.querySelector('img').src = r.thumb || '';
+    li.querySelector('b').textContent = r.title;
+    li.querySelector('small').textContent = r.ch + (r.dur ? ' · ' + r.dur : '');
+    li.querySelector('.st').textContent = playable[r.id] ? '✓ 재생됨' : '확인 중';
+    if (playable[r.id]) li.classList.add('ok');
+    var pick = function () {
+      var song = { id: r.id, title: r.title, titled: true };
+      if (!micStream) micOn().catch(function () {});
+      if (!current || current.done) play(song);
+      else { queue.push(song); save('karaoke-queue-v1', queue); renderQueue(); libTouch(song); status('예약했습니다: ' + shortTitle(r.title)); }
+      li.querySelector('button').textContent = '✓';
+      li.querySelector('button').disabled = true;
+    };
+    li.addEventListener('click', pick);
+    return li;
+  }
+
+  /* Load each result muted in a hidden player: blocked videos fail at once with error 101/150. */
+  function probeAll(rows, seq) {
+    var todo = rows.filter(function (r) { return playable[r.id] === undefined; });
+    var shown = rows.length;
+    var done = function () {
+      if (seq !== searchSeq) return;
+      var left = document.querySelectorAll('#results li:not(.blocked)').length;
+      $('find-hint').textContent = left ? '여기서 재생되는 영상 ' + left + '개 · 누르면 바로 예약돼요.' : '찾은 영상이 모두 여기서 재생이 막혀 있습니다. 다른 제목으로 찾아보세요.';
+    };
+    if (!todo.length) { done(); return; }
+    $('find-hint').textContent = shown + '개 찾음 · 여기서 재생되는지 확인하는 중…';
+    loadYT().then(function () {
+      var lanes = 3, idx = 0, running = 0;
+      var next = function () {
+        if (seq !== searchSeq) return;
+        if (idx >= todo.length) { if (!running) done(); return; }
+        var r = todo[idx++];
+        running++;
+        probe(r.id, function (ok) {
+          running--;
+          if (ok !== null) { playable[r.id] = ok; save('karaoke-playable-v1', playable); }
+          var li = document.querySelector('#results li[data-id="' + r.id + '"]');
+          if (li) {
+            if (ok === false) li.classList.add('blocked');
+            else { li.classList.toggle('ok', ok === true); li.querySelector('.st').textContent = ok ? '✓ 재생됨' : ''; }
+          }
+          next();
+        });
+      };
+      for (var k = 0; k < lanes; k++) next();
+    });
+  }
+  function probe(id, cb) {
+    var box = document.createElement('div');
+    box.className = 'probe';
+    var inner = document.createElement('div');
+    box.appendChild(inner);
+    document.body.appendChild(box);
+    var finished = false, p = null;
+    var end = function (ok) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(t);
+      try { p && p.destroy(); } catch (e) {}
+      box.remove();
+      cb(ok);
+    };
+    var t = setTimeout(function () { end(null); }, 7000);   // no answer: show it, unchecked
+    p = new YT.Player(inner, {
+      width: 200, height: 113, videoId: id,
+      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1 },
+      events: {
+        onReady: function () { try { p.mute(); p.playVideo(); } catch (e) {} },
+        onStateChange: function (e) { if (e.data === 1 || e.data === 3) end(true); },
+        onError: function (e) { end(e.data === 101 || e.data === 150 || e.data === 100 || e.data === 2 ? false : null); }
+      }
+    });
+  }
+  keyUi();
 
   $('finish-btn').addEventListener('click', function () {
     if (!current) return;
@@ -432,6 +579,7 @@
 
   function showBlocked(code) {
     scoring = false;
+    if (current && current.id && (code === 101 || code === 150)) { playable[current.id] = false; save('karaoke-playable-v1', playable); }
     var blocked = code === 101 || code === 150 || code === 100 || code === 2 || code === 5;
     $('blocked').hidden = false;
     $('blocked').querySelector('b').textContent = code === 100 ? '이 영상을 찾을 수 없습니다' :
