@@ -122,7 +122,6 @@
     live.voiced = voiced;
     live.midi = voiced ? 69 + 12 * Math.log2(pr.f / 440) : null;
     if (scoring) scoreFrame(db, live.midi);
-    if (scoring && linkOpen()) linkLive();
     if (listenMode) listenFrame(db);
     trace.push(live.midi);
     if (trace.length > 240) trace.shift();            // 6 s of pitch for the live view
@@ -255,13 +254,13 @@
     if (analyser) {
       var lvl = clamp((live.db + 60) / 55);
       $('mic-level').style.width = (lvl * 100).toFixed(0) + '%';
-      $('mic-note').textContent = live.midi != null ? noteName(live.midi) : '—';
+
     }
     if (listenMode) {
       var sec = Math.floor((performance.now() - listenT0) / 1000);
       $('listen-time').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
     }
-    cv.hidden = !analyser || !current;
+    cv.hidden = true;                                  // live pitch is not shown
     if (cv.hidden) return;
     var W = cv.width, H = cv.height;
     cx2.clearRect(0, 0, W, H);
