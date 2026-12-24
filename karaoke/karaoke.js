@@ -460,7 +460,7 @@
   function keyUi() {
     $('key-state').textContent = ytKey ? 'YouTube 키 있음' : 'YouTube 키 없음';
     $('key-state').classList.toggle('on', !!ytKey);
-    $('find-hint').textContent = ytKey ? '제목 뒤에 "노래방"을 붙여 이 페이지 안에서 찾습니다.' :
+    $('find-hint').textContent = ytKey ? '금영·TJ 노래방 영상만 찾습니다.' :
       '지금은 찾기를 누르면 YouTube가 열립니다. 아래 검색 설정에 YouTube 키를 넣으면 이 페이지 안에서 찾아 보여 줍니다.';
     if (ytKey && !$('key-input').value) $('key-input').value = ytKey;
   }
@@ -485,19 +485,21 @@
   }
   function unesc(t) { var x = document.createElement('textarea'); x.innerHTML = t; return x.value; }
 
+  var KARAOKE_CO = /금영|KY\s*(Karaoke|ENTER|노래방)|KYKaraoke|TJ\s*(노래방|Karaoke|미디어|미디어)|TJKaraoke|태진|Ziller/i;
   var searchSeq = 0;
   $('find-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var raw = $('find-q').value.trim();
     if (!raw) return;
-    var q = /노래방|karaoke|MR|inst/i.test(raw) ? raw : raw + ' 노래방';
+    // only the two karaoke companies' channels: 금영 (KY) and TJ
+    var q = raw.replace(/\s*(TJ|태진|금영|KY|노래방|karaoke)\s*/gi, ' ').trim() + ' 금영노래방|TJ노래방';
     if (!ytKey) { window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank'); return; }
     var seq = ++searchSeq;
     var ol = $('results');
     ol.innerHTML = '';
     $('find-hint').textContent = '찾는 중…';
     var base = 'https://www.googleapis.com/youtube/v3/';
-    fetch(base + 'search?part=snippet&type=video&maxResults=25&relevanceLanguage=ko&q=' +
+    fetch(base + 'search?part=snippet&type=video&maxResults=50&relevanceLanguage=ko&q=' +
           encodeURIComponent(q) + '&key=' + encodeURIComponent(ytKey))
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -516,11 +518,12 @@
                        thumb: (it.snippet.thumbnails.medium || it.snippet.thumbnails.default || {}).url,
                        dur: x ? isoDur(x.contentDetails.duration) : '', sec: x ? isoSec(x.contentDetails.duration) : 0,
                        embeddable: !x || x.status.embeddable !== false };
-            });
+            }).filter(function (r) { return KARAOKE_CO.test(r.ch + ' ' + r.title); });
           });
       })
       .then(function (rows) {
         if (!rows || seq !== searchSeq) return;
+        if (!rows.length) { $('find-hint').textContent = '금영·TJ 노래방 영상을 찾지 못했습니다. 제목이나 가수 이름을 바꿔 보세요.'; return; }
         rows.forEach(function (r) { ol.appendChild(resultRow(r)); });
         $('find-hint').textContent = rows.length + '개 · 누르면 예약, 📺는 YouTube 앱(프로젝터)으로 바로 부르기';
       })
