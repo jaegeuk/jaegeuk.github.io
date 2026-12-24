@@ -573,7 +573,8 @@
     li.setAttribute('data-i', i || 0);
     li.innerHTML = '<img alt="" loading="lazy"><span class="m"><b></b><small></small></span><span class="st"></span><button type="button" class="cast" title="YouTube 앱으로 틀고(캐스트) 채점">📺</button><button type="button" class="pick">예약</button>';
     li.querySelector('img').src = r.thumb || '';
-    li.querySelector('b').textContent = r.title;
+    li.querySelector('b').textContent = shortTitle(r.title);
+    li.querySelector('b').title = r.title;
     li.querySelector('small').textContent = r.ch + (r.dur ? ' · ' + r.dur : '');
     var here = playable[r.id] === false || !r.embeddable ? false : playable[r.id];
     setBadge(li, here);
@@ -1024,13 +1025,23 @@
   $('score-close').addEventListener('click', function () { $('score').hidden = true; cancelAutoNext(); });
 
   /* Shorter titles for lists: drop karaoke-channel tags such as [TJ노래방] or / TJ Karaoke. */
+  /* List titles as "가수 - 노래": drop karaoke-channel tags, and since TJ and 금영 (KY) videos are
+     titled "노래 - 가수", swap those two parts. Titles without a TJ/KY tag are left in their order. */
   function shortTitle(t) {
-    var x = String(t || '')
+    var raw = String(t || '');
+    var x = raw
       .replace(/[\[(【]\s*(TJ|KY|금영|태진)[^\])】]*[\])】]/gi, '')
       .replace(/\s*[\/|]\s*(TJ|KY|금영)\s*(Karaoke|노래방)?.*$/i, '')
       .replace(/\s*[(\[](Karaoke|MR|Inst\.?|노래방)[)\]]/gi, '')
+      .replace(/\s+KARAOKE\b.*$/, '')
+      .replace(/\s+/g, ' ')
       .trim();
-    return x || t;
+    if (!x) return raw;
+    if (/TJ|KY|금영|태진/i.test(raw)) {
+      var k = x.lastIndexOf(' - ');
+      if (k > 0) x = x.slice(k + 3).trim() + ' - ' + x.slice(0, k).trim();
+    }
+    return x;
   }
   function pct(x) { return Math.round((x || 0) * 100); }
   function day(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); }
