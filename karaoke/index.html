@@ -99,10 +99,20 @@
         <h2>기록</h2>
         <div class="k-seg" role="tablist" aria-label="기록 보기">
           <button type="button" role="tab" id="rec-recent" aria-selected="true">최근</button>
-          <button type="button" role="tab" id="rec-songs" aria-selected="false">내 노래 목록</button>
+          <button type="button" role="tab" id="rec-songs" aria-selected="false">반주 목록</button>
         </div>
       </div>
       <p id="rec-summary" class="k-hint"></p>
+      <div id="rec-find" class="k-row" hidden>
+        <input id="rec-search" type="search" placeholder="반주 목록 검색 (제목·가수, 초성 ㄴㄴㄴㅂ도 됨)" aria-label="반주 목록 검색">
+        <select id="rec-sort" aria-label="정렬">
+          <option value="recent">최근</option>
+          <option value="count">많이 부른</option>
+          <option value="score">점수</option>
+          <option value="name">가나다</option>
+        </select>
+      </div>
+      <p id="rec-none" class="k-hint" hidden>찾는 곡이 없습니다.</p>
       <ol id="history" class="k-history"></ol>
       <ol id="songbook" class="k-history k-book" hidden></ol>
       <p id="history-empty" class="k-hint">아직 부른 곡이 없습니다.</p>
@@ -110,7 +120,7 @@
         <button type="button" id="drive-btn" class="k-btn k-primary">Google Drive에 저장</button>
         <button type="button" id="export-btn" class="k-btn">CSV 내려받기</button>
       </p>
-      <p id="drive-hint" class="k-hint" hidden>공유 창에서 <b>Drive</b>를 고르면 내 Google Drive에 <b>노래방-기록</b> 파일로 저장됩니다.</p>
+      <p id="drive-hint" class="k-hint" hidden>공유 창에서 <b>Drive</b>를 고르면 내 Google Drive에 <b>노래방-기록</b>(점수)과 <b>노래방-반주목록</b>(다시 부를 곡 링크) 두 파일이 저장됩니다.</p>
     </section>
 
     <details class="k-card k-faq">
