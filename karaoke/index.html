@@ -43,8 +43,18 @@
         <b>이 영상은 여기서 재생할 수 없게 막혀 있습니다</b>
         <span>TJ 공식 영상은 막혀 있어요(금영은 대부분 됩니다). 프로젝터의 YouTube 앱에서 틀고, 폰은 여기서 듣기만 해서 채점할 수 있습니다.</span>
         <span class="stage-msg-btns">
-          <button type="button" id="blocked-listen" class="k-btn k-primary">🎤 듣기 채점 시작</button>
+          <button type="button" id="blocked-cast" class="k-btn k-primary">📺 YouTube 앱으로 부르기</button>
+          <button type="button" id="blocked-listen" class="k-btn">🎤 듣기 채점 시작</button>
           <a id="blocked-open" class="k-btn" target="_blank" rel="noopener">YouTube에서 보기 ↗</a>
+        </span>
+      </div>
+      <div id="linked" class="stage-msg" hidden>
+        <b class="listen-mic">📽</b>
+        <b id="linked-title"></b>
+        <span id="linked-text">프로젝터에서 반주가 나옵니다. 부르세요!</span>
+        <span class="stage-msg-btns">
+          <button type="button" id="linked-pause" class="k-btn">⏸ 일시정지</button>
+          <button type="button" id="linked-stop" class="k-btn">⏹ 그만</button>
         </span>
       </div>
       <div id="listen" class="stage-msg" hidden>
@@ -71,7 +81,18 @@
       </div>
     </div>
 
+    <div id="link-box" class="k-card k-link" hidden>
+      <h2>📽 프로젝터 연결</h2>
+      <p class="k-hint">프로젝터 브라우저에서 <code>jaegeuk.github.io/k</code>를 열고 OK를 누르면 코드 4자리가 나옵니다. 연결하면 반주와 점수가 프로젝터 큰 화면에 나오고, 폰은 마이크와 리모컨이 됩니다.</p>
+      <form id="link-form" class="k-row" autocomplete="off">
+        <input id="link-code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="프로젝터 코드">
+        <button type="submit" class="k-btn k-primary">연결</button>
+        <button type="button" id="link-off" class="k-btn" hidden>끊기</button>
+      </form>
+      <p id="link-msg" class="k-hint"></p>
+    </div>
     <div class="k-controls">
+      <button type="button" id="link-btn" class="k-btn">📽 프로젝터 연결</button>
       <button type="button" id="big-btn" class="k-btn">🖥 크게 보기</button>
       <button type="button" id="listen-btn" class="k-btn" title="프로젝터의 YouTube 앱 등 다른 곳에서 반주를 틀 때">📺 다른 곳에서 틀고 채점</button>
       <button type="button" id="finish-btn" class="k-btn" disabled>지금 점수 보기</button>
@@ -172,6 +193,7 @@
       </ul>
       <p>폰 마이크는 반주와 목소리를 같이 듣습니다. 전주·간주에 들리는 반주 크기를 기준으로 삼고, 그보다 크게 들리는 음만 목소리로 셉니다. 폰은 스피커보다 부르는 사람 쪽에 가깝게 두세요.</p>
       <p><b>TJ 공식 영상처럼 막힌 영상</b>은 프로젝터의 YouTube 앱에서 틀고, 폰에서 <b>📺 다른 곳에서 틀고 채점</b>을 누르세요. 폰은 듣기만 하다가 노래가 끝나고 4초쯤 조용해지면 점수를 보여 줍니다. 이때 점수는 폰 화면에 나옵니다.</p>
+      <p><b>📽 프로젝터 연결 (추천)</b>: 프로젝터 브라우저에서 <code>jaegeuk.github.io/k</code>를 열고 OK를 누른 뒤, 폰에서 <b>📽 프로젝터 연결</b>에 코드 4자리를 넣으세요. 곡을 고르면 프로젝터에서 반주가 나오고, 폰은 마이크로 채점합니다. 영상이 끝나거나 <b>지금 점수 보기</b>를 누르면 프로젝터에 점수가 뜨고, 예약한 다음 곡이 12초 뒤 이어서 나옵니다. TJ 공식 영상처럼 막힌 곡은 📺로 프로젝터 YouTube 앱에서 부르고, 끝난 뒤 브라우저로 돌아오면 점수가 보입니다.</p>
       <p><b>📺 버튼</b>(예약 목록·반주 목록·검색 결과)을 누르면 YouTube 앱에서 그 곡이 열립니다. YouTube 앱이 프로젝터에 캐스트 중이면 프로젝터에서 재생되고, 이 페이지는 뒤에서 계속 듣다가 노래가 끝나면 <b>알림으로 점수</b>를 보내 줍니다. 알림을 누르면 점수 화면과 <b>다음 곡</b> 버튼이 나옵니다.</p>
       <p><b>Pixel 등 Android에서 가장 편한 방법</b>: 이 페이지를 앱으로 설치한 뒤, YouTube 앱에서 노래방 영상을 프로젝터로 <b>캐스트</b>하고, 같은 영상에서 <b>공유 → 집 노래방</b>을 누르세요. 제목이 채워진 채로 듣기 채점이 바로 시작되고, 점수는 곡 제목과 함께 기록됩니다.</p>
       <p>프로젝터로 보려면 폰 화면을 미러링(iPhone은 AirPlay 화면 미러링)하고 폰을 가로로 돌리세요. 소리는 미러링을 타고 프로젝터로 갑니다.</p>

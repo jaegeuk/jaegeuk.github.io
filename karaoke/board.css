@@ -1,0 +1,37 @@
+/* 집 노래방 — projector screen. Always dark, large type for viewing across the room. */
+body.board { margin: 0; background: #07060f; color: #f2f1ec; overflow: hidden; font-size: clamp(16px, 2.2vw, 40px); }
+.b-full { position: fixed; inset: 0; }
+.b-full[hidden] { display: none; }
+.b-center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .5em; padding: 1em; }
+body.board h1 { font-size: 2.2em; margin: 0; }
+.b-label { margin: 0; color: #a9a6c2; font-size: .9em; }
+.b-label b { color: #fff; }
+.b-big {
+  font: inherit; font-size: 1.3em; font-weight: 700; cursor: pointer;
+  padding: .5em 1.6em; border-radius: 999px; border: 0; color: #120b2e; background: #f5c542;
+}
+.b-big:focus, .b-big:focus-visible { outline: .15em solid #fff; outline-offset: .2em; }
+#b-pair { flex-direction: row; gap: 3em; flex-wrap: wrap; }
+.b-code { margin: .1em 0; font-size: 5.5em; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.b-qr { background: #fff; padding: .4em; border-radius: .4em; width: 8em; height: 8em; }
+.b-qr svg { display: block; width: 100%; height: 100%; }
+.b-idle { background: radial-gradient(ellipse at center, #1d1440, #07060f 70%); }
+.b-queue { list-style: none; margin: 1em 0 0; padding: 0; font-size: 1em; color: #ddd; }
+.b-queue li { padding: .15em 0; }
+.b-queue li:first-child { color: #f5c542; font-weight: 700; font-size: 1.15em; }
+.b-queue li:first-child::before { content: '다음 곡 · '; color: #a9a6c2; font-weight: 400; }
+#b-video { background: #000; }
+#b-video iframe, #b-yt { width: 100%; height: 100%; border: 0; }
+.b-msg { background: #07060f; line-height: 1.6; font-size: 1.3em; color: #ddd; z-index: 3; }
+.b-msg b { color: #fff; }
+.b-live { position: fixed; top: 3%; right: 2%; width: 24%; height: auto; border-radius: .4em; z-index: 2; pointer-events: none; }
+.b-live[hidden] { display: none; }
+.b-nextbar {
+  position: fixed; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 6;
+  background: rgba(0,0,0,.7); color: #fff; padding: .4em 1.2em; border-radius: 999px; font-size: .9em; white-space: nowrap;
+}
+.b-nextbar[hidden] { display: none; }
+body.board .score { position: fixed; font-size: clamp(12px, 2.6vmin, 40px); }
+.score-next { margin: .8em 0 0; color: #c9c3ff; font-size: 1.05em; min-height: 1.2em; }
+.b-status { position: fixed; left: 1em; bottom: .6em; margin: 0; font-size: .6em; color: #8a87a3; transition: opacity .6s; z-index: 7; pointer-events: none; }
+.b-status.fade { opacity: 0; }

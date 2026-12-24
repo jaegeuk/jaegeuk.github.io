@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>집 노래방 · 프로젝터 화면</title>
+  <meta name="description" content="집 노래방의 프로젝터 화면: 반주 영상과 점수를 큰 화면에 보여 줍니다. 폰이 마이크와 리모컨이 됩니다.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="karaoke.css">
+  <link rel="stylesheet" href="board.css">
+  <link rel="icon" href="icon-192.png">
+</head>
+<body class="board">
+  <!-- 1. one OK press: lets videos and the score fanfare play with sound -->
+  <div id="b-start" class="b-full b-center">
+    <h1>🎤 집 노래방</h1>
+    <p>리모컨 <b>OK</b>를 눌러 시작하세요</p>
+    <button type="button" id="b-start-btn" class="b-big">▶ 시작</button>
+  </div>
+
+  <!-- 2. waiting for the phone -->
+  <div id="b-pair" class="b-full b-center" hidden>
+    <div class="b-pair-code">
+      <p class="b-label">폰에서 집 노래방 → <b>📽 프로젝터 연결</b>에 입력</p>
+      <p id="b-code" class="b-code">····</p>
+      <p class="b-label">또는 폰 카메라로 QR 스캔</p>
+    </div>
+    <div id="b-qr" class="b-qr"></div>
+  </div>
+
+  <!-- 3. connected: idle screen / video / score -->
+  <div id="b-main" class="b-full" hidden>
+    <div id="b-idle" class="b-full b-center b-idle">
+      <h1>🎤 노래를 예약하세요</h1>
+      <p class="b-label">폰에서 곡을 고르면 여기서 반주가 나옵니다</p>
+      <ol id="b-queue" class="b-queue"></ol>
+    </div>
+    <div id="b-video" class="b-full" hidden><div id="b-yt"></div></div>
+    <div id="b-msg" class="b-full b-center b-msg" hidden></div>
+    <canvas id="b-live" class="b-live" width="520" height="150" hidden aria-hidden="true"></canvas>
+    <div id="b-next" class="b-nextbar" hidden></div>
+
+    <div id="score" class="score" hidden>
+      <div class="score-card">
+        <p id="score-title" class="score-title"></p>
+        <p class="score-num"><span id="score-num">0</span><small>점</small></p>
+        <p id="score-msg" class="score-msg"></p>
+        <div id="score-bars" class="score-bars"></div>
+        <p id="score-next" class="score-next"></p>
+      </div>
+    </div>
+  </div>
+
+  <p id="b-status" class="b-status"></p>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="../tv/qr.js"></script>
+  <script src="board.js"></script>
+</body>
+</html>

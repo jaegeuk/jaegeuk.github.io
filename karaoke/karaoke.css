@@ -181,3 +181,7 @@ body.big { overflow: hidden; }
 .k-results button:disabled { opacity: .35; }
 .k-results button.cast { border-color: var(--rule); color: var(--fg); padding: 4px 8px; }
 .probe { position: fixed; left: 0; bottom: 0; width: 200px; height: 113px; opacity: 0.01; pointer-events: none; z-index: -1; }
+/* projector link */
+.k-link[hidden] { display: none; }
+#link-code { font-size: 1.4rem; letter-spacing: .3em; text-align: center; max-width: 7em; font-variant-numeric: tabular-nums; }
+#link-btn.on { border-color: #1f9d6b; color: #1f9d6b; font-weight: 600; }

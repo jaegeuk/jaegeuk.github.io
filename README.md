@@ -8,6 +8,7 @@ Personal homepage of Jaegeuk Kim, served by GitHub Pages at <https://jaegeuk.git
 - `notes/` — standalone explainer pages, one folder each (e.g. `notes/memory/`)
 - `guitar/` — electric guitar study page (fretboard explorer, chords, metronome, roadmap)
 - `karaoke/` — 집 노래방: YouTube karaoke backing track plus a mic scorer (pitch on semitones, steadiness, share sung, loudness over the track, range) with a score screen when the video ends; listen-only mode for videos that block embedding; installable web app that takes YouTube shares; song log, searchable 반주 목록 and CSV export; optional in-page search with a YouTube Data API key (kept on the device); optional auto-save to the owner's Google Drive through `drive-sync.gs` (Apps Script web app)
+- `karaoke/tv.html` (short `k/`) — 집 노래방 projector screen: the phone links over WebRTC as mic and remote; the projector plays the backing track and shows the score
 - `tv/` — standalone TV Cast page (`index.html`, `tv.css`, `tv.js`, `qr.js`): play local phone/PC video files (live mirroring or ≤250 MB MP4 transfer) and open the OnDemandKorea homepage on an LG Smart TV or projector browser via WebRTC (PeerJS) and pure-JS SVG QR pairing
 
 No build step: edit the files and push to `master`.
