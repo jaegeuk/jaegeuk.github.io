@@ -122,6 +122,7 @@
     live.voiced = voiced;
     live.midi = voiced ? 69 + 12 * Math.log2(pr.f / 440) : null;
     if (scoring) scoreFrame(db, live.midi);
+    if (listenMode) listenFrame(db);
     trace.push(live.midi);
     if (trace.length > 240) trace.shift();            // 6 s of pitch for the live view
   }
@@ -213,6 +214,10 @@
       $('mic-level').style.width = (lvl * 100).toFixed(0) + '%';
       $('mic-note').textContent = live.midi != null ? noteName(live.midi) : '—';
     }
+    if (listenMode) {
+      var sec = Math.floor((performance.now() - listenT0) / 1000);
+      $('listen-time').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    }
     cv.hidden = !analyser || !current;
     if (cv.hidden) return;
     var W = cv.width, H = cv.height;
@@ -278,6 +283,8 @@
     scoring = false;
     $('score').hidden = true;
     $('stage-empty').hidden = true;
+    $('blocked').hidden = true;
+    stopListen();
     $('finish-btn').disabled = false;
     updateSkip();
     if (!micStream) status('🎤 마이크를 켜야 점수가 나옵니다.');
@@ -296,10 +303,7 @@
             else player.playVideo();
           },
           onStateChange: onState,
-          onError: function (e) {
-            var why = e.data === 101 || e.data === 150 ? '이 영상은 다른 페이지에서 재생할 수 없게 막혀 있습니다' : '영상을 재생할 수 없습니다';
-            status(why + '. 다른 노래방 영상을 골라 주세요.', true);
-          }
+          onError: function (e) { showBlocked(e.data); }
         }
       });
     });
@@ -398,6 +402,69 @@
   });
   $('skip-btn').addEventListener('click', function () { nextSong(); });
 
+  /* ============================================ listen-only (video plays elsewhere) */
+  var listenMode = false, listenT0 = 0, listenLv = [], quiet = 0;
+
+  function showBlocked(code) {
+    scoring = false;
+    var blocked = code === 101 || code === 150 || code === 100 || code === 2 || code === 5;
+    $('blocked').hidden = false;
+    $('blocked').querySelector('b').textContent = code === 100 ? '이 영상을 찾을 수 없습니다' :
+      blocked ? '이 영상은 여기서 재생할 수 없게 막혀 있습니다' : '영상을 재생할 수 없습니다';
+    if (current && current.id) $('blocked-open').href = 'https://www.youtube.com/watch?v=' + current.id;
+    $('blocked-open').hidden = !(current && current.id);
+    status('');
+  }
+
+  function startListen(song) {
+    micOn().then(function () {
+      if (player && player.pauseVideo) try { player.pauseVideo(); } catch (e) {}
+      current = song || { id: null, title: '' };
+      if (!current.title) current.title = '다른 곳에서 부른 곡';
+      current.done = false;
+      current.listened = true;
+      resetScore();
+      $('score').hidden = true;
+      $('blocked').hidden = true;
+      $('stage-empty').hidden = true;
+      $('listen').hidden = false;
+      $('finish-btn').disabled = true;
+      listenMode = true;
+      scoring = true;
+      listenT0 = performance.now();
+      listenLv = [];
+      quiet = 0;
+      status('반주를 틀고 부르세요. 끝나면 자동으로 점수가 나옵니다.');
+    }).catch(function () {});
+  }
+  function stopListen() { listenMode = false; $('listen').hidden = true; }
+
+  /* The song is over when the room goes clearly quieter than the music was, for 4 seconds. */
+  function listenFrame(db) {
+    var el = (performance.now() - listenT0) / 1000;
+    listenLv.push(db);
+    if (listenLv.length > 1200) listenLv.shift();      // last 30 s
+    if (el < 30) return;
+    var ref = percentile(listenLv, 0.5);
+    quiet = db < ref - 15 ? quiet + 1 : 0;
+    if (quiet * HOP >= 4000) endListen(quiet);
+  }
+  function endListen(trailing) {
+    if (!listenMode) return;
+    stopListen();
+    scoring = false;
+    S.frames = Math.max(0, S.frames - (trailing || 0));  // do not count the silence after the song
+    status('');
+    showScore();
+  }
+
+  $('listen-btn').addEventListener('click', function () {
+    var song = current && !current.done && $('blocked').hidden === false ? current : null;
+    startListen(song);
+  });
+  $('blocked-listen').addEventListener('click', function () { startListen(current); });
+  $('listen-stop').addEventListener('click', function () { endListen(0); });
+
   /* ================================================================ score screen */
   var LABELS = [['acc', '음정'], ['stab', '안정감'], ['part', '참여'], ['vol', '성량'], ['range', '음역']];
   function message(r) {
@@ -461,6 +528,7 @@
     $('score').hidden = true;
     s.done = false;
     resetScore();
+    if (!s.id || $('blocked').hidden === false || s.listened) { startListen(s); return; }
     if (player && player.seekTo) { player.seekTo(0, true); player.playVideo(); }
   });
   $('score-close').addEventListener('click', function () { $('score').hidden = true; });

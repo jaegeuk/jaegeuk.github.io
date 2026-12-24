@@ -113,3 +113,15 @@ body.big { overflow: hidden; }
   .k-head h1 { font-size: 1.6rem; }
   .live { width: 42%; }
 }
+
+/* blocked video / listen-only mode */
+.stage-msg { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; padding: 1.2em; text-align: center; color: #ddd; background: #0b0b0a; font-size: clamp(12px, 4.2cqh, 26px); }
+.stage-msg[hidden] { display: none; }
+.stage-msg b { color: #fff; font-size: 1.15em; }
+.stage-msg span { max-width: 32em; color: #bbb; font-size: .9em; }
+.stage-msg .k-btn { font-size: .9em; color: #fff; border-color: rgba(255,255,255,.35); text-decoration: none; }
+.stage-msg .k-primary { border-color: var(--link); }
+.stage-msg-btns { display: flex; gap: .6em; flex-wrap: wrap; justify-content: center; margin-top: .4em; }
+.listen-mic { font-size: 3em !important; animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.12); } }
+.listen-time { font-size: 2.4em !important; color: #fff !important; font-weight: 700; font-variant-numeric: tabular-nums; }
