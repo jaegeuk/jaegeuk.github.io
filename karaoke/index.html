@@ -7,6 +7,10 @@
   <meta name="description" content="YouTube 노래방 반주를 틀고 마이크로 부르면, 노래가 끝날 때 점수가 나오는 집 노래방 페이지.">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="karaoke.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1d1440">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
   <main class="k-main">
@@ -19,6 +23,15 @@
       <span class="k-meter-bar"><i id="mic-level"></i></span>
       <span id="mic-note" class="k-note">—</span>
     </div>
+    <div id="install-row" class="k-install" hidden>
+      <button type="button" id="install-btn" class="k-btn">📲 앱으로 설치</button>
+      <span class="k-hint">설치하면 YouTube 앱의 <b>공유</b> 메뉴에 <b>집 노래방</b>이 생깁니다.</span>
+    </div>
+    <div id="shared" class="k-shared" hidden>
+      <p><span class="k-hint">YouTube에서 받은 곡</span><br><b id="shared-title"></b></p>
+      <button type="button" id="shared-go" class="k-btn k-primary">🎤 듣기 채점 시작</button>
+      <button type="button" id="shared-here" class="k-btn">여기서 재생</button>
+    </div>
     <p id="status" class="k-status" role="status">마이크를 켜고 노래를 예약하세요. 폰 화면을 프로젝터로 미러링하면 큰 화면에서 점수가 나옵니다.</p>
 
     <!-- stage: player + live pitch + score; goes full screen in landscape or with 크게 보기 -->
@@ -28,7 +41,7 @@
       </div>
       <div id="blocked" class="stage-msg" hidden>
         <b>이 영상은 여기서 재생할 수 없게 막혀 있습니다</b>
-        <span>TJ·금영 공식 영상은 대부분 막혀 있어요. 프로젝터의 YouTube 앱에서 틀고, 폰은 여기서 듣기만 해서 채점할 수 있습니다.</span>
+        <span>TJ 공식 영상은 막혀 있어요(금영은 대부분 됩니다). 프로젝터의 YouTube 앱에서 틀고, 폰은 여기서 듣기만 해서 채점할 수 있습니다.</span>
         <span class="stage-msg-btns">
           <button type="button" id="blocked-listen" class="k-btn k-primary">🎤 듣기 채점 시작</button>
           <a id="blocked-open" class="k-btn" target="_blank" rel="noopener">YouTube에서 보기 ↗</a>
@@ -82,9 +95,18 @@
     </section>
 
     <section class="k-card">
-      <h2>최근 점수</h2>
+      <div class="k-rec-head">
+        <h2>기록</h2>
+        <div class="k-seg" role="tablist" aria-label="기록 보기">
+          <button type="button" role="tab" id="rec-recent" aria-selected="true">최근</button>
+          <button type="button" role="tab" id="rec-songs" aria-selected="false">내 노래 목록</button>
+        </div>
+      </div>
+      <p id="rec-summary" class="k-hint"></p>
       <ol id="history" class="k-history"></ol>
+      <ol id="songbook" class="k-history k-book" hidden></ol>
       <p id="history-empty" class="k-hint">아직 부른 곡이 없습니다.</p>
+      <p class="k-rec-tools"><button type="button" id="export-btn" class="k-btn">기록 내려받기 (CSV)</button></p>
     </section>
 
     <details class="k-card k-faq">
@@ -98,10 +120,12 @@
         <li><b>음역</b> — 낮은 음부터 높은 음까지 얼마나 넓게 불렀는지</li>
       </ul>
       <p>폰 마이크는 반주와 목소리를 같이 듣습니다. 전주·간주에 들리는 반주 크기를 기준으로 삼고, 그보다 크게 들리는 음만 목소리로 셉니다. 폰은 스피커보다 부르는 사람 쪽에 가깝게 두세요.</p>
-      <p><b>TJ·금영 공식 영상처럼 막힌 영상</b>은 프로젝터의 YouTube 앱에서 틀고, 폰에서 <b>📺 다른 곳에서 틀고 채점</b>을 누르세요. 폰은 듣기만 하다가 노래가 끝나고 4초쯤 조용해지면 점수를 보여 줍니다. 이때 점수는 폰 화면에 나옵니다.</p>
+      <p><b>TJ 공식 영상처럼 막힌 영상</b>은 프로젝터의 YouTube 앱에서 틀고, 폰에서 <b>📺 다른 곳에서 틀고 채점</b>을 누르세요. 폰은 듣기만 하다가 노래가 끝나고 4초쯤 조용해지면 점수를 보여 줍니다. 이때 점수는 폰 화면에 나옵니다.</p>
+      <p><b>Pixel 등 Android에서 가장 편한 방법</b>: 이 페이지를 앱으로 설치한 뒤, YouTube 앱에서 노래방 영상을 프로젝터로 <b>캐스트</b>하고, 같은 영상에서 <b>공유 → 집 노래방</b>을 누르세요. 제목이 채워진 채로 듣기 채점이 바로 시작되고, 점수는 곡 제목과 함께 기록됩니다.</p>
       <p>프로젝터로 보려면 폰 화면을 미러링(iPhone은 AirPlay 화면 미러링)하고 폰을 가로로 돌리세요. 소리는 미러링을 타고 프로젝터로 갑니다.</p>
     </details>
   </main>
   <script src="karaoke.js"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
 </html>

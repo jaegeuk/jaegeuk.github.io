@@ -255,7 +255,9 @@
   /* ================================================================ YouTube */
   var player = null, playerReady = false, current = null, pendingId = null;
   var queue = load('karaoke-queue-v1', []);
-  var history = load('karaoke-history-v1', []);
+  // every scored song, newest first (migrates the first version's short list)
+  var log = load('karaoke-log-v1', null);
+  if (!log) { log = load('karaoke-history-v1', []); save('karaoke-log-v1', log); }
 
   function ytId(s) {
     s = (s || '').trim();
@@ -484,10 +486,14 @@
     var r = finalScore();
     var song = current;
     current.done = true;
-    history.unshift({ title: song.title || song.id, id: song.id, score: r.score, at: Date.now() });
-    history = history.slice(0, 30);
-    save('karaoke-history-v1', history);
-    renderHistory();
+    if (r.score > 0) {
+      var rec = { title: song.title || song.id || '제목 없음', id: song.id || null, score: r.score, at: Date.now() };
+      if (!r.empty) rec.r = { acc: pct(r.acc), stab: pct(r.stab), part: pct(r.part), vol: pct(r.vol), range: pct(r.range) };
+      log.unshift(rec);
+      if (log.length > 2000) log.length = 2000;
+      save('karaoke-log-v1', log);
+      renderHistory();
+    }
 
     var box = $('score');
     box.classList.remove('done');
@@ -533,19 +539,153 @@
   });
   $('score-close').addEventListener('click', function () { $('score').hidden = true; });
 
-  function renderHistory() {
-    var ol = $('history');
-    ol.innerHTML = '';
-    var best = history.reduce(function (m, h) { return Math.max(m, h.score); }, 0);
-    history.slice(0, 15).forEach(function (h) {
-      var li = document.createElement('li');
-      if (h.score === best && best > 0) li.className = 'best';
-      var d = new Date(h.at);
-      li.innerHTML = '<span class="s">' + h.score + '</span><span class="t">' + esc(h.title) + '</span><span class="d">' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>';
-      ol.appendChild(li);
-    });
-    $('history-empty').hidden = history.length > 0;
+  /* Shorter titles for lists: drop karaoke-channel tags such as [TJ노래방] or / TJ Karaoke. */
+  function shortTitle(t) {
+    var x = String(t || '')
+      .replace(/[\[(【]\s*(TJ|KY|금영|태진)[^\])】]*[\])】]/gi, '')
+      .replace(/\s*[\/|]\s*(TJ|KY|금영)\s*(Karaoke|노래방)?.*$/i, '')
+      .replace(/\s*[(\[](Karaoke|MR|Inst\.?|노래방)[)\]]/gi, '')
+      .trim();
+    return x || t;
   }
+  function pct(x) { return Math.round((x || 0) * 100); }
+  function day(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function hm(t) { var d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  var recView = 'recent';
+
+  function songBook() {
+    var by = {};
+    log.forEach(function (h) {
+      var k = h.id || ('t:' + h.title);
+      var b = by[k] || (by[k] = { id: h.id, title: h.title, n: 0, best: 0, last: 0, sum: 0 });
+      b.n++; b.sum += h.score;
+      if (h.score > b.best) b.best = h.score;
+      if (h.at > b.last) { b.last = h.at; b.title = h.title; }
+    });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
+
+  function renderHistory() {
+    var recent = $('history'), book = $('songbook');
+    recent.innerHTML = '';
+    book.innerHTML = '';
+    recent.hidden = recView !== 'recent';
+    book.hidden = recView !== 'songs';
+    $('history-empty').hidden = log.length > 0;
+    $('export-btn').hidden = !log.length;
+    if (!log.length) { $('rec-summary').textContent = ''; return; }
+
+    var best = log.reduce(function (m, h) { return h.score > m.score ? h : m; }, log[0]);
+    var avg = Math.round(log.reduce(function (a, h) { return a + h.score; }, 0) / log.length);
+    var songs = songBook();
+    $('rec-summary').textContent = '총 ' + log.length + '번 · ' + songs.length + '곡 · 평균 ' + avg + '점 · 최고 ' + best.score + '점 (' + shortTitle(best.title) + ')';
+
+    if (recView === 'recent') {
+      log.slice(0, 30).forEach(function (h) {
+        var li = document.createElement('li');
+        if (h === best) li.className = 'best';
+        var parts = h.r ? '음정 ' + h.r.acc + ' · 안정 ' + h.r.stab : '';
+        li.innerHTML = '<span class="s">' + h.score + '</span><span class="t">' + esc(shortTitle(h.title)) + '</span>' +
+          '<span class="p">' + parts + '</span><span class="d">' + day(h.at) + ' ' + hm(h.at) + '</span>';
+        recent.appendChild(li);
+      });
+      return;
+    }
+    songs.sort(function (a, b) { return b.last - a.last; });
+    songs.forEach(function (b) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="s">' + b.best + '</span><span class="t"></span><span class="n">' + b.n + '회 · ' + day(b.last) + '</span>';
+      li.querySelector('.t').textContent = shortTitle(b.title);
+      li.querySelector('.t').title = '최고 ' + b.best + '점 · 평균 ' + Math.round(b.sum / b.n) + '점';
+      var mk = function (label, fn) { var x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.onclick = fn; li.appendChild(x); };
+      mk('🎤', function () { startListen({ id: b.id, title: b.title }); window.scrollTo(0, 0); });
+      if (b.id) {
+        mk('▶', function () { play({ id: b.id, title: b.title, titled: true }); window.scrollTo(0, 0); });
+        var a = document.createElement('a');
+        a.href = 'https://www.youtube.com/watch?v=' + b.id;
+        a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'YouTube';
+        a.title = 'YouTube 앱에서 열기 (프로젝터로 캐스트)';
+        li.appendChild(a);
+      }
+      book.appendChild(li);
+    });
+  }
+
+  function setRecView(v) {
+    recView = v;
+    $('rec-recent').setAttribute('aria-selected', v === 'recent');
+    $('rec-songs').setAttribute('aria-selected', v === 'songs');
+    renderHistory();
+  }
+  $('rec-recent').addEventListener('click', function () { setRecView('recent'); });
+  $('rec-songs').addEventListener('click', function () { setRecView('songs'); });
+
+  $('export-btn').addEventListener('click', function () {
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var rows = [['날짜', '시간', '곡', '점수', '음정', '안정감', '참여', '성량', '음역', '링크']];
+    log.forEach(function (h) {
+      var d = new Date(h.at), r = h.r || {};
+      rows.push([d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), hm(h.at),
+        h.title, h.score, r.acc, r.stab, r.part, r.vol, r.range, h.id ? 'https://youtu.be/' + h.id : '']);
+    });
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = '노래방-기록.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  /* ---- shared from the YouTube app (Web Share Target) ---- */
+  function cleanTitle(t) {
+    t = (t || '').trim();
+    var m = /^Watch "(.+)" on YouTube$/i.exec(t) || /^YouTube에서 ['‘"“](.+)['’"”] 보기$/.exec(t) || /^["“'‘](.+)["”'’]$/.exec(t);
+    if (m) t = m[1];
+    if (/^https?:\/\//.test(t)) t = '';
+    return t;
+  }
+  function handleShare() {
+    var q = new URLSearchParams(location.search);
+    if (!q.has('url') && !q.has('text') && !q.has('title')) return;
+    var all = [q.get('url'), q.get('text'), q.get('title')].join(' ');
+    var id = ytId((/https?:\/\/\S+/.exec(all) || [''])[0]) || ytId(all);
+    var title = cleanTitle(q.get('title')) || cleanTitle((q.get('text') || '').replace(/https?:\/\/\S+/g, ''));
+    history.replaceState(null, '', location.pathname);
+    var song = { id: id, title: title };
+    $('shared').hidden = false;
+    $('shared-title').textContent = title || (id ? 'YouTube 영상 ' + id : '공유받은 곡');
+    $('shared-here').hidden = !id;
+    if (id && !title) {
+      fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.title) { song.title = j.title; $('shared-title').textContent = j.title; if (current === song) current.title = j.title; } })
+        .catch(function () {});
+    }
+    var go = function () { $('shared').hidden = true; startListen(song); };
+    $('shared-go').onclick = go;
+    $('shared-here').onclick = function () { $('shared').hidden = true; song.titled = !!song.title; play(song); };
+    // Start on its own when the mic is already allowed and audio may run without a tap.
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'microphone' }).then(function (p) {
+        if (p.state !== 'granted') return;
+        audioCtx();
+        setTimeout(function () { if (ac && ac.state === 'running') go(); }, 300);
+      }).catch(function () {});
+    }
+  }
+
+  /* ---- install as an app (puts 집 노래방 in the share menu) ---- */
+  var installEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installEvt = e;
+    $('install-row').hidden = false;
+  });
+  $('install-btn').addEventListener('click', function () {
+    if (!installEvt) return;
+    installEvt.prompt();
+    installEvt.userChoice.then(function () { installEvt = null; $('install-row').hidden = true; });
+  });
+  window.addEventListener('appinstalled', function () { $('install-row').hidden = true; });
 
   /* ---- sounds (through the same output as the video, so they reach the speakers) ---- */
   function drumroll(ms) {
@@ -625,6 +765,7 @@
 
   renderQueue();
   renderHistory();
+  handleShare();
 
   /* test hook: lets a page script read the scorer (not used by the page itself) */
   window.__karaoke = { finalScore: finalScore, live: live, state: function () { return S; } };

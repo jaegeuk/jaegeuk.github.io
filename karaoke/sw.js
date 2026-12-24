@@ -1,0 +1,19 @@
+/* 집 노래방 service worker: makes the page installable (and a YouTube share target).
+   Network first; falls back to the last copy of the page files when offline. */
+var CACHE = 'karaoke-v1';
+var SHELL = ['./', 'index.html', 'karaoke.css', 'karaoke.js', '../style.css', 'icon-192.png'];
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
+  self.skipWaiting();
+});
+self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('fetch', function (e) {
+  var u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(function (r) {
+    if (r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
+    return r;
+  }).catch(function () {
+    return caches.match(e.request, { ignoreSearch: true }).then(function (m) { return m || caches.match('./'); });
+  }));
+});

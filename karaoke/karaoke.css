@@ -125,3 +125,23 @@ body.big { overflow: hidden; }
 .listen-mic { font-size: 3em !important; animation: breathe 1.6s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.12); } }
 .listen-time { font-size: 2.4em !important; color: #fff !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* install, shared song, records */
+.k-install { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+.k-install[hidden], .k-shared[hidden] { display: none; }
+.k-install .k-hint { margin: 0; }
+.k-shared { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--link); border-radius: 14px; padding: 12px 14px; margin: 8px 0 12px; background: color-mix(in srgb, var(--link) 7%, var(--card)); }
+.k-shared p { flex: 1 1 100%; margin: 0; }
+.k-rec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.k-seg { display: flex; gap: 4px; }
+.k-seg button { font: inherit; font-size: 0.85rem; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer; }
+.k-seg button[aria-selected="true"] { border-color: var(--link); color: var(--link); font-weight: 600; }
+.k-book .n { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.k-book button, .k-book a { font: inherit; font-size: 0.8rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.k-rec-tools { margin: 10px 0 0; }
+.k-rec-tools .k-btn { font-size: 0.82rem; padding: 5px 12px; }
+.k-history li .p { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+@media (max-width: 520px) { .k-history li .p { display: none; } }
+.k-book li { flex-wrap: wrap; row-gap: 4px; }
+.k-book .t { flex: 1 1 calc(100% - 3.6em); white-space: normal; }
+.k-book .n { margin-left: 3.6em; margin-right: auto; }
