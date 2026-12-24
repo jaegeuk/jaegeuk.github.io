@@ -154,3 +154,15 @@ body.big { overflow: hidden; }
 .k-sync #sync-state.on { color: #1f9d6b; font-weight: 600; }
 .k-steps { padding-left: 1.3em; }
 .k-steps li { padding: 2px 0; }
+.k-selbar { display: flex; align-items: center; gap: 10px; }
+.k-selbar .k-hint { flex: 1; }
+.k-small { font-size: 0.8rem; padding: 4px 12px; }
+.k-seltools { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; position: sticky; top: 0; z-index: 2; background: var(--card); padding: 6px 0; }
+.k-seltools[hidden] { display: none; }
+.k-danger:not(:disabled) { background: #c9483b; border-color: #c9483b; color: #fff; font-weight: 600; }
+.k-history li.selrow { cursor: pointer; }
+.k-history li.selrow.on { background: color-mix(in srgb, var(--link) 9%, transparent); }
+.k-history input.sel { width: 20px; height: 20px; flex: none; accent-color: var(--link); }
+.k-book li.selrow { flex-wrap: nowrap; }
+.k-book li.selrow .t { flex: 1 1 auto; white-space: nowrap; }
+.k-book li.selrow .n { margin: 0; }

@@ -271,7 +271,7 @@
     var e = lib[song.id];
     var now = Date.now();
     if (!e) e = lib[song.id] = { id: song.id, title: song.title || '', added: now, last: now };
-    else e.last = now;
+    else { e.last = now; e.removed = false; }
     if (song.title && (!e.title || song.titled || e.title === song.id)) e.title = song.title;
     save('karaoke-library-v1', lib);
     if (typeof renderHistory === 'function') renderHistory();
@@ -511,6 +511,7 @@
     if (r.score > 0) {
       var rec = { title: song.title || song.id || '제목 없음', id: song.id || null, score: r.score, at: Date.now() };
       if (!r.empty) rec.r = { acc: pct(r.acc), stab: pct(r.stab), part: pct(r.part), vol: pct(r.vol), range: pct(r.range) };
+      if (!rec.id && lib['t:' + rec.title]) { delete lib['t:' + rec.title]; save('karaoke-library-v1', lib); }
       log.unshift(rec);
       if (log.length > 2000) log.length = 2000;
       save('karaoke-log-v1', log);
@@ -578,18 +579,37 @@
 
   function songBook() {
     var by = {};
-    Object.keys(lib).forEach(function (id) {
-      var e = lib[id];
-      by[id] = { id: id, title: e.title || id, n: 0, best: 0, last: e.last || e.added || 0, sum: 0, fav: !!e.fav };
+    Object.keys(lib).forEach(function (k) {
+      var e = lib[k];
+      if (e.removed || k.indexOf('t:') === 0) return;
+      by[k] = { id: k, title: e.title || k, n: 0, best: 0, last: e.last || e.added || 0, sum: 0, fav: !!e.fav };
     });
     log.forEach(function (h) {
       var k = h.id || ('t:' + h.title);
+      if (lib[k] && lib[k].removed) return;
       var b = by[k] || (by[k] = { id: h.id, title: h.title, n: 0, best: 0, last: 0, sum: 0 });
       b.n++; b.sum += h.score;
       if (h.score > b.best) b.best = h.score;
       if (h.at > b.last) b.last = h.at;
     });
-    return Object.keys(by).map(function (k) { return by[k]; });
+    return Object.keys(by).map(function (k) { by[k].key = k; return by[k]; });
+  }
+  /* take songs out of 반주 목록 (score records stay); a song comes back if it is used again */
+  function removeSongs(keys) {
+    keys.forEach(function (k) {
+      var e = lib[k] || (lib[k] = { id: k.indexOf('t:') === 0 ? null : k, title: '' });
+      e.removed = true;
+      e.fav = false;
+      if (e.id) syncSong(e.id, true);
+    });
+    save('karaoke-library-v1', lib);
+  }
+  function removeScores(ats) {
+    var set = {};
+    ats.forEach(function (a) { set[a] = true; });
+    log = log.filter(function (h) { return !set[h.at]; });
+    save('karaoke-log-v1', log);
+    syncRemoveScores(ats);
   }
 
   /* search: ignores spaces and case, and matches Korean initials (ㄴㄴㄴㅂ → 나는나비) */
@@ -629,12 +649,14 @@
     }
 
     if (recView === 'recent') {
-      log.slice(0, 30).forEach(function (h) {
+      log.slice(0, selectMode ? 300 : 30).forEach(function (h) {
         var li = document.createElement('li');
         if (h === best) li.className = 'best';
+        selectable(li, 'L' + h.at);
         var parts = h.r ? '음정 ' + h.r.acc + ' · 안정 ' + h.r.stab : '';
         li.innerHTML = '<span class="s">' + h.score + '</span><span class="t">' + esc(shortTitle(h.title)) + '</span>' +
           '<span class="p">' + parts + '</span><span class="d">' + day(h.at) + ' ' + hm(h.at) + '</span>';
+        if (selectMode) li.insertBefore(checkbox('L' + h.at), li.firstChild);
         recent.appendChild(li);
       });
       return;
@@ -655,6 +677,8 @@
       li.innerHTML = '<span class="s">' + (b.n ? b.best : '—') + '</span><span class="t"></span><span class="n">' +
         (b.n ? b.n + '회 · ' : '안 부름 · ') + day(b.last) + '</span>';
       li.querySelector('.t').textContent = shortTitle(b.title);
+      selectable(li, 'S' + b.key);
+      if (selectMode) { li.insertBefore(checkbox('S' + b.key), li.firstChild); book.appendChild(li); return; }
       li.querySelector('.t').title = b.title + (b.n ? '\n최고 ' + b.best + '점 · 평균 ' + Math.round(b.sum / b.n) + '점' : '');
       var acts = document.createElement('span');
       acts.className = 'acts';
@@ -672,18 +696,86 @@
         star.className = b.fav ? 'fav on' : 'fav';
         mk('✕', '목록에서 빼기', function () {
           if (!confirm('"' + shortTitle(b.title) + '"을(를) 반주 목록에서 뺄까요? 점수 기록은 남습니다.')) return;
-          delete lib[b.id]; save('karaoke-library-v1', lib); renderHistory(); syncSong(b.id, true);
+          removeSongs([b.key]); renderHistory();
         });
       }
       book.appendChild(li);
     });
   }
 
+  /* ---- select several rows and delete them ---- */
+  var selectMode = false, selected = {};
+  function checkbox(key) {
+    var c = document.createElement('input');
+    c.type = 'checkbox';
+    c.className = 'sel';
+    c.checked = !!selected[key];
+    c.setAttribute('aria-label', '선택');
+    c.addEventListener('click', function (e) { e.stopPropagation(); toggleSel(key, c.checked); });
+    return c;
+  }
+  function selectable(li, key) {
+    if (!selectMode) return;
+    li.classList.add('selrow');
+    li.setAttribute('data-key', key);
+    if (selected[key]) li.classList.add('on');
+    li.addEventListener('click', function (e) {
+      if (e.target.tagName === 'INPUT') return;
+      toggleSel(key, !selected[key]);
+      var c = li.querySelector('input.sel'); if (c) c.checked = !!selected[key];
+    });
+  }
+  function toggleSel(key, on) {
+    if (on) selected[key] = true; else delete selected[key];
+    document.querySelectorAll('.k-history li.selrow').forEach(function (li) {
+      var c = li.querySelector('input.sel'); li.classList.toggle('on', !!(c && c.checked));
+    });
+    selUi();
+  }
+  function visibleKeys() {
+    return Array.prototype.map.call(document.querySelectorAll((recView === 'recent' ? '#history' : '#songbook') + ' li.selrow'), function (li) {
+      return li.getAttribute('data-key');
+    });
+  }
+  function selUi() {
+    var n = Object.keys(selected).length;
+    $('sel-toggle').hidden = selectMode;
+    $('sel-tools').hidden = !selectMode;
+    $('sel-del').textContent = '선택 삭제' + (n ? ' (' + n + ')' : '');
+    $('sel-del').disabled = !n;
+    var keys = visibleKeys();
+    $('sel-all').textContent = keys.length && keys.every(function (k) { return selected[k]; }) ? '전체 해제' : '전체 선택';
+  }
+  function setSelect(on) { selectMode = on; selected = {}; renderHistory(); selUi(); }
+  $('sel-toggle').addEventListener('click', function () { setSelect(true); });
+  $('sel-cancel').addEventListener('click', function () { setSelect(false); });
+  $('sel-all').addEventListener('click', function () {
+    var keys = visibleKeys(), all = keys.every(function (k) { return selected[k]; });
+    keys.forEach(function (k) { if (all) delete selected[k]; else selected[k] = true; });
+    renderHistory(); selUi();
+  });
+  $('sel-del').addEventListener('click', function () {
+    var keys = Object.keys(selected);
+    if (!keys.length) return;
+    var songs = keys.filter(function (k) { return k[0] === 'S'; }).map(function (k) { return k.slice(1); });
+    var scores = keys.filter(function (k) { return k[0] === 'L'; }).map(function (k) { return +k.slice(1); });
+    var what = scores.length ? '점수 기록 ' + scores.length + '개' : '반주 ' + songs.length + '곡';
+    var note = scores.length ? '' : '\n(점수 기록은 남습니다.)';
+    var obj = what + (scores.length ? '를' : '을');
+    if (!confirm(obj + ' 지울까요?' + note)) return;
+    if (songs.length) removeSongs(songs);
+    if (scores.length) removeScores(scores);
+    status(obj + ' 지웠습니다.');
+    setSelect(false);
+  });
+
   function setRecView(v) {
     recView = v;
+    selectMode = false; selected = {};
     $('rec-recent').setAttribute('aria-selected', v === 'recent');
     $('rec-songs').setAttribute('aria-selected', v === 'songs');
     renderHistory();
+    selUi();
   }
   $('rec-recent').addEventListener('click', function () { setRecView('recent'); });
   $('rec-search').addEventListener('input', renderHistory);
@@ -737,6 +829,7 @@
   /* ---- Drive auto-save: posts to the user's own Apps Script web app (drive-sync.gs) ---- */
   var syncUrl = load('karaoke-sync-url', '');
   var pending = load('karaoke-sync-pending', { scores: [], songs: {} });
+  pending.remove = pending.remove || [];
   var flushing = false;
 
   function songRow(id, removed) {
@@ -759,17 +852,25 @@
     clearTimeout(syncSong.t);
     syncSong.t = setTimeout(flush, 1500);              // batch quick changes
   }
+  function syncRemoveScores(ats) {
+    if (!syncUrl) return;
+    pending.scores = pending.scores.filter(function (x) { return ats.indexOf(x.at) < 0; });
+    pending.remove = pending.remove.concat(ats);
+    save('karaoke-sync-pending', pending);
+    flush();
+  }
   function flush() {
     if (!syncUrl || flushing) return;
     var ids = Object.keys(pending.songs);
-    if (!pending.scores.length && !ids.length) return;
-    var sendScores = pending.scores.slice();
+    if (!pending.scores.length && !ids.length && !pending.remove.length) return;
+    var sendScores = pending.scores.slice(), sendRemove = pending.remove.slice();
     var songs = ids.map(function (id) { return songRow(id, pending.songs[id] === 'removed'); }).filter(Boolean);
     flushing = true;
     fetch(syncUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                     body: JSON.stringify({ scores: sendScores, songs: songs }) })
+                     body: JSON.stringify({ scores: sendScores, songs: songs, removeScores: sendRemove }) })
       .then(function () {
         pending.scores = pending.scores.slice(sendScores.length);
+        pending.remove = pending.remove.slice(sendRemove.length);
         ids.forEach(function (id) { delete pending.songs[id]; });
         save('karaoke-sync-pending', pending);
         save('karaoke-sync-last', Date.now());
@@ -783,7 +884,7 @@
     st.textContent = syncUrl ? '켜짐' : '꺼짐';
     st.classList.toggle('on', !!syncUrl);
     var last = load('karaoke-sync-last', 0);
-    var waiting = pending.scores.length + Object.keys(pending.songs).length;
+    var waiting = pending.scores.length + Object.keys(pending.songs).length + pending.remove.length;
     var box = $('sync-msg');
     box.textContent = msg || (syncUrl ? (last ? '마지막 저장 ' + day(last) + ' ' + hm(last) : '연결됨') + (waiting ? ' · 보낼 것 ' + waiting + '개' : '') : '');
     var sheet = load('karaoke-sync-sheet', '');
@@ -802,7 +903,7 @@
     save('karaoke-sync-sheet', '');
     if (!u) { syncUi(); return; }
     // send everything once; the script skips scores it already has
-    pending = { scores: log.map(function (h) { return Object.assign({}, h, { title: shortTitle(h.title) }); }), songs: {} };
+    pending = { remove: [], scores: log.map(function (h) { return Object.assign({}, h, { title: shortTitle(h.title) }); }), songs: {} };
     songBook().forEach(function (b) { if (b.id) pending.songs[b.id] = true; });
     save('karaoke-sync-pending', pending);
     syncUi('연결하는 중…');

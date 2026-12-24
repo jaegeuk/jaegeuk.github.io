@@ -74,6 +74,16 @@ function upsertSongs_(ss, list) {
   });
 }
 
+function removeScores_(ss, ats) {
+  var sh = ss.getSheetByName('점수');
+  var last = sh.getLastRow();
+  if (last < 2) return;
+  var gone = {};
+  ats.forEach(function (a) { gone[String(a)] = true; });
+  var ids = sh.getRange(2, 11, last - 1, 1).getValues();
+  for (var i = ids.length - 1; i >= 0; i--) if (gone[String(ids[i][0])]) sh.deleteRow(i + 2);
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -83,6 +93,7 @@ function doPost(e) {
     var added = 0;
     if (body.scores) added = addScores_(ss, body.scores);
     if (body.songs) upsertSongs_(ss, body.songs);
+    if (body.removeScores && body.removeScores.length) removeScores_(ss, body.removeScores);
     return ContentService.createTextOutput(JSON.stringify({ ok: true, added: added, url: ss.getUrl() }))
       .setMimeType(ContentService.MimeType.JSON);
   } finally {

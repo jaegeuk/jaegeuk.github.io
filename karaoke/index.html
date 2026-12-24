@@ -102,7 +102,15 @@
           <button type="button" role="tab" id="rec-songs" aria-selected="false">반주 목록</button>
         </div>
       </div>
-      <p id="rec-summary" class="k-hint"></p>
+      <div class="k-selbar">
+        <p id="rec-summary" class="k-hint"></p>
+        <button type="button" id="sel-toggle" class="k-btn k-small">선택</button>
+      </div>
+      <div id="sel-tools" class="k-seltools" hidden>
+        <button type="button" id="sel-all" class="k-btn k-small">전체 선택</button>
+        <button type="button" id="sel-del" class="k-btn k-small k-danger" disabled>선택 삭제</button>
+        <button type="button" id="sel-cancel" class="k-btn k-small">취소</button>
+      </div>
       <div id="rec-find" class="k-row" hidden>
         <input id="rec-search" type="search" placeholder="반주 목록 검색 (제목·가수, 초성 ㄴㄴㄴㅂ도 됨)" aria-label="반주 목록 검색">
         <select id="rec-sort" aria-label="정렬">
