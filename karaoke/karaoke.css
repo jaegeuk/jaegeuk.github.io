@@ -257,3 +257,6 @@ body.kapp { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 .k-nav button[aria-current="page"] b { filter: none; opacity: 1; }
 body.big .k-nav, body.big .k-top { display: none; }
 .k-seg[hidden] { display: none; }
+.k-results .st { font-size: 0.72rem; }
+.k-results li.ok .st { color: #1f9d6b; font-weight: 600; }
+.k-results li.app .st { color: var(--muted); }

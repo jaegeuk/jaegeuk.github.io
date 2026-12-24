@@ -540,7 +540,8 @@
       .then(function (rows) {
         if (!rows || seq !== searchSeq) return;
         if (!rows.length) { $('find-hint').textContent = '노래방 영상을 찾지 못했습니다. 제목이나 가수 이름을 바꿔 보세요.'; return; }
-        rows.forEach(function (r) { ol.appendChild(resultRow(r)); });
+        rows.forEach(function (r, i) { ol.appendChild(resultRow(r, i)); });
+        sortResults();
         probeAll(rows, seq);
       })
       .catch(function (err) {
@@ -553,16 +554,29 @@
       });
   });
 
-  function resultRow(r) {
+  /* badge: plays right here (top of the list) / only in the YouTube app (bottom) */
+  function setBadge(li, ok) {
+    li.classList.toggle('ok', ok === true);
+    li.classList.toggle('app', ok === false);
+    li.setAttribute('data-rank', ok === true ? 0 : ok === false ? 2 : 1);
+    li.querySelector('.st').textContent = ok === true ? '✓ 바로 재생' : ok === false ? 'YouTube 앱에서만' : '';
+  }
+  function sortResults() {
+    var ol = $('results');
+    var items = Array.prototype.slice.call(ol.children);
+    items.sort(function (a, b) { return (+a.getAttribute('data-rank') - +b.getAttribute('data-rank')) || (+a.getAttribute('data-i') - +b.getAttribute('data-i')); });
+    items.forEach(function (li) { ol.appendChild(li); });
+  }
+  function resultRow(r, i) {
     var li = document.createElement('li');
     li.setAttribute('data-id', r.id);
+    li.setAttribute('data-i', i || 0);
     li.innerHTML = '<img alt="" loading="lazy"><span class="m"><b></b><small></small></span><span class="st"></span><button type="button" class="cast" title="YouTube 앱으로 틀고(캐스트) 채점">📺</button><button type="button" class="pick">예약</button>';
     li.querySelector('img').src = r.thumb || '';
     li.querySelector('b').textContent = r.title;
     li.querySelector('small').textContent = r.ch + (r.dur ? ' · ' + r.dur : '');
     var here = playable[r.id] === false || !r.embeddable ? false : playable[r.id];
-    li.querySelector('.st').textContent = here === false ? '📺로만' : here ? '✓ 여기서 재생' : '';
-    if (here) li.classList.add('ok');
+    setBadge(li, here);
     var pick = function () {
       var song = { id: r.id, title: r.title, titled: true, sec: r.sec };
       if (!micStream) micOn().catch(function () {});
@@ -586,7 +600,7 @@
     var done = function () {
       if (seq !== searchSeq) return;
       var ok = document.querySelectorAll('#results li.ok').length;
-      $('find-hint').textContent = shown + '개 · ✓ 여기서 재생 ' + ok + '개 · 누르면 예약, 📺는 YouTube 앱(프로젝터)으로 부르기';
+      $('find-hint').textContent = shown + '개 · 바로 재생 ' + ok + '개 (위쪽) · 누르면 예약';
     };
     if (!todo.length) { done(); return; }
     $('find-hint').textContent = shown + '개 · 여기서 재생되는지 확인하는 중…';
@@ -602,8 +616,8 @@
           if (ok !== null) { playable[r.id] = ok; save('karaoke-playable-v1', playable); }
           var li = document.querySelector('#results li[data-id="' + r.id + '"]');
           if (li) {
-            li.classList.toggle('ok', ok === true);
-            li.querySelector('.st').textContent = ok === true ? '✓ 여기서 재생' : ok === false ? '📺로만' : '';
+            setBadge(li, ok);
+            sortResults();
           }
           next();
         });
