@@ -8,8 +8,12 @@
  *  3. [배포]를 누르고 Google 계정 권한을 허용한 뒤, 나온 "웹 앱 URL"을 복사합니다.
  *  4. 폰의 집 노래방 페이지 → 기록 → [Drive 자동 저장]에 그 URL을 붙여 넣습니다.
  *
+ * 이미 배포했다면: 코드를 새로 붙여 넣고 [배포] → [배포 관리] → 연필(수정) → 버전 [새 버전] → [배포].
+ * (노래 목록을 Drive 파일로 저장하느라 Drive 권한을 한 번 더 물어볼 수 있습니다.)
+ *
  * 처음 기록이 들어오면 내 Drive에 "노래방 기록" 스프레드시트가 생기고,
  * 점수 탭(부를 때마다 한 줄)과 반주목록 탭(곡마다 한 줄, 링크 포함)이 채워집니다.
+ * 노래 목록(금영·TJ 등 채널 곡 목록)은 같은 폴더의 "노래방 노래목록.json" 파일에 저장됩니다.
  * URL을 아는 사람은 이 시트에 줄을 추가할 수 있으니 URL은 공유하지 마세요.
  */
 
@@ -94,6 +98,7 @@ function doPost(e) {
     if (body.scores) added = addScores_(ss, body.scores);
     if (body.songs) upsertSongs_(ss, body.songs);
     if (body.removeScores && body.removeScores.length) removeScores_(ss, body.removeScores);
+    if (body.catalog) saveCatalog_(ss, JSON.stringify(body.catalog));
     return ContentService.createTextOutput(JSON.stringify({ ok: true, added: added, url: ss.getUrl() }))
       .setMimeType(ContentService.MimeType.JSON);
   } finally {
@@ -101,8 +106,28 @@ function doPost(e) {
   }
 }
 
-function doGet() {
+/* 노래 목록 (금영·TJ and other karaoke channels): one JSON file next to the sheet */
+var CATALOG_NAME = '노래방 노래목록.json';
+function catalogFile_(ss) {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('catalogId');
+  if (id) { try { return DriveApp.getFileById(id); } catch (e) { /* deleted */ } }
+  return null;
+}
+function saveCatalog_(ss, text) {
+  var f = catalogFile_(ss);
+  if (f) { f.setContent(text); return; }
+  var folder = DriveApp.getFileById(ss.getId()).getParents();
+  f = folder.hasNext() ? folder.next().createFile(CATALOG_NAME, text, 'application/json') : DriveApp.createFile(CATALOG_NAME, text, 'application/json');
+  PropertiesService.getScriptProperties().setProperty('catalogId', f.getId());
+}
+
+function doGet(e) {
   var ss = book_();
+  if (e && e.parameter && e.parameter.catalog) {
+    var f = catalogFile_(ss);
+    return ContentService.createTextOutput(f ? f.getBlob().getDataAsString('UTF-8') : '{}').setMimeType(ContentService.MimeType.JSON);
+  }
   return ContentService.createTextOutput(JSON.stringify({ ok: true, name: ss.getName(), url: ss.getUrl() }))
     .setMimeType(ContentService.MimeType.JSON);
 }

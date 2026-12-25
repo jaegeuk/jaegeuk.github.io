@@ -740,9 +740,12 @@
       bar.querySelector('i').style.width = (tt ? Math.min(100, g / tt * 100) : 0).toFixed(1) + '%';
     };
     var errs = [];
-    channels().reduce(function (p, c) {
+    // first take in what other devices already saved to Drive, so nothing is fetched twice
+    (syncUrl ? catDownload().catch(function () { return 0; }) : Promise.resolve(0)).then(function () {
+      return channels().reduce(function (p, c) {
       return p.then(function () { return fetchChannel(c, show).catch(function (e) { errs.push(c.name + ': ' + ((e && e.errors && e.errors[0] && e.errors[0].reason === 'quotaExceeded') ? '오늘 한도를 다 써서 멈췄습니다(내일 이어서 받기)' : (e && e.message) || '실패')); }); });
-    }, Promise.resolve()).then(function () {
+      }, Promise.resolve());
+    }).then(function () {
       save('karaoke-cat-updated', Date.now());
       cat.busy = false;
       bar.hidden = true;
@@ -750,8 +753,64 @@
     }).then(function () {
       catUi(errs.length ? errs.join(' / ') : null);
       if (!errs.length) status('노래 목록을 저장했습니다. 이제 🔍 찾기에서 바로 검색됩니다.');
+      if (syncUrl) catUpload().catch(function () {});    // keep the Drive copy current
     });
   });
+
+  /* ---- 노래 목록 on Google Drive (through the Drive auto-save web app) ----
+     Saved as one JSON file next to the 노래방 기록 sheet. Updating first merges the Drive copy,
+     so a song already fetched (on this or another device) is never fetched again. */
+  function catExport() {
+    var chs = channels();
+    return Promise.all(chs.map(function (c) { return idbGet('list-' + c.key); })).then(function (vals) {
+      var lists = {};
+      chs.forEach(function (c, i) { if (vals[i]) lists[c.key] = { items: vals[i].items || [], resume: vals[i].resume || null, updated: vals[i].updated || 0 }; });
+      return { v: 1, saved: Date.now(), meta: cat.meta, extra: catExtra, lists: lists };
+    });
+  }
+  function catUpload() {
+    if (!syncUrl) return Promise.reject();
+    return catExport().then(function (d) {
+      if (!Object.keys(d.lists).length) return;
+      $('cat-drive').textContent = 'Drive에 올리는 중…';
+      return fetch(syncUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ catalog: d }) })
+        .then(function () { save('karaoke-cat-drive', Date.now()); catDriveUi(); });
+    }).catch(function (e) { catDriveUi('Drive에 올리지 못했습니다. 인터넷 연결을 확인하세요.'); throw e; });
+  }
+  function catDownload() {
+    if (!syncUrl) return Promise.reject();
+    $('cat-drive').textContent = 'Drive에서 받는 중…';
+    return fetch(syncUrl + (syncUrl.indexOf('?') < 0 ? '?' : '&') + 'catalog=1').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.lists) { catDriveUi('Drive에 저장된 노래 목록이 없습니다.'); return 0; }
+      // channels saved by another device
+      Object.keys(d.meta || {}).forEach(function (k) { if (!cat.meta[k]) cat.meta[k] = d.meta[k]; });
+      save('karaoke-cat-meta', cat.meta);
+      (d.extra || []).forEach(function (x) { if (!catExtra.some(function (y) { return y.key === x.key; })) catExtra.push(x); });
+      save('karaoke-cat-extra', catExtra);
+      var added = 0;
+      return Promise.all(Object.keys(d.lists).map(function (k) {
+        return idbGet('list-' + k).then(function (loc) {
+          var mine = (loc && loc.items) || [], seen = {}, out = mine.slice();
+          mine.forEach(function (it) { seen[it[0]] = true; });
+          (d.lists[k].items || []).forEach(function (it) { if (!seen[it[0]]) { seen[it[0]] = true; out.push(it); added++; } });
+          // finished on either side means finished
+          var resume = loc ? (loc.resume && d.lists[k].resume ? loc.resume : null) : d.lists[k].resume;
+          return idbPut('list-' + k, { items: out, updated: Math.max((loc && loc.updated) || 0, d.lists[k].updated || 0), resume: resume });
+        });
+      })).then(function () { save('karaoke-cat-drive', Date.now()); return catLoad(); }).then(function () { catDriveUi(); return added; });
+    }).catch(function (e) { catDriveUi('Drive에서 받지 못했습니다. 설치 코드를 새 버전으로 다시 배포했는지 확인하세요.'); throw e; });
+  }
+  function catDriveUi(msg) {
+    var t = load('karaoke-cat-drive', 0);
+    $('cat-drive').textContent = msg || (!syncUrl ? 'Drive 자동 저장을 연결하면 노래 목록도 Drive에 저장됩니다.' :
+      t ? 'Drive와 맞춤: ' + day(t) + ' ' + hm(t) : 'Drive에 아직 올리지 않았습니다.');
+    $('cat-pull').hidden = !syncUrl;
+    $('cat-push').hidden = !syncUrl || !cat.items.length;
+  }
+  $('cat-pull').addEventListener('click', function () {
+    catDownload().then(function (n) { if (n != null) catDriveUi('Drive에서 ' + n.toLocaleString() + '곡을 더 받았습니다.'); }).catch(function () {});
+  });
+  $('cat-push').addEventListener('click', function () { catUpload().catch(function () {}); });
   $('cat-clear').addEventListener('click', function () {
     if (!confirm('저장한 노래 목록을 지울까요? (내 노래와 점수 기록은 그대로입니다)')) return;
     Promise.all(channels().map(function (c) { return idbDel('list-' + c.key); })).then(function () { cat.items = []; catUi(); keyUi(); });
@@ -847,7 +906,7 @@
       if (addChannel(chs[0])) $('ch-add').value = '';
     }).catch(function () { catUi('채널을 찾지 못했습니다. 채널 주소(@이름)나 그 채널의 영상 링크를 넣어 보세요.'); });
   });
-  catLoad().then(extraUi);
+  catLoad().then(extraUi).then(function () { catDriveUi(); });
 
   /* badge: plays right here (top of the list) / only in the YouTube app (bottom) */
   function setBadge(li, ok) {

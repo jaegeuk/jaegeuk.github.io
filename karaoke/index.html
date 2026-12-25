@@ -6,7 +6,7 @@
   <title>집 노래방 · Jaegeuk Kim</title>
   <meta name="description" content="YouTube 노래방 반주를 틀고 마이크로 부르면, 노래가 끝날 때 점수가 나오는 집 노래방 페이지.">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="karaoke.css?v=202612241628">
+  <link rel="stylesheet" href="karaoke.css?v=202612241634">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d1440">
   <link rel="icon" href="icon-192.png">
@@ -179,6 +179,11 @@
           <button type="button" id="cat-btn" class="k-btn k-primary">노래 목록 만들기</button>
           <button type="button" id="cat-clear" class="k-btn" hidden>지우기</button>
         </p>
+        <p class="k-hint" id="cat-drive"></p>
+        <p class="k-other">
+          <button type="button" id="cat-push" class="k-btn k-small" hidden>Drive에 올리기</button>
+          <button type="button" id="cat-pull" class="k-btn k-small" hidden>Drive에서 불러오기</button>
+        </p>
       </div>
 
       <div class="k-card">
@@ -219,7 +224,7 @@
           <button type="button" id="big-btn" class="k-btn">🖥 폰 화면 크게 보기</button>
           <span id="install-row" hidden><button type="button" id="install-btn" class="k-btn">📲 앱으로 설치</button></span>
         </div>
-        <p class="k-hint">버전 202612241628 · 새 버전이 안 보이면 앱을 닫았다 다시 여세요.</p>
+        <p class="k-hint">버전 202612241634 · 새 버전이 안 보이면 앱을 닫았다 다시 여세요.</p>
         <p class="k-hint">내 노래에서 곡을 빼려면 <b>선택</b>을 누르고 고른 뒤 <b>선택 삭제</b>를 누르세요. 앱으로 설치하면 YouTube 앱의 <b>공유</b> 메뉴에 집 노래방이 생깁니다.</p>
       </div>
 
@@ -240,7 +245,7 @@
     <button type="button" data-go="set"><b>⚙</b><span>설정</span></button>
   </nav>
 
-  <script src="karaoke.js?v=202612241628"></script>
+  <script src="karaoke.js?v=202612241634"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});</script>
 </body>
 </html>
