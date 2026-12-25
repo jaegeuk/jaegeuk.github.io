@@ -273,3 +273,8 @@ body.big .k-nav, body.big .k-top { display: none; }
 .k-chlist button { font: inherit; font-size: 0.82rem; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--link); background: transparent; color: var(--link); cursor: pointer; }
 .k-chlist button:disabled { opacity: .5; }
 .k-chlist li.k-hint { border: 0; display: block; }
+/* titles: song over singer */
+.k-history .t, .k-queue .t { display: flex; flex-direction: column; line-height: 1.25; }
+.k-history .t .song, .k-queue .t .song { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-history .t .artist, .k-queue .t .artist { color: var(--muted); font-size: 0.78rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-book .t { white-space: nowrap; }

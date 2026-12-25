@@ -422,7 +422,7 @@
     queue.forEach(function (s, i) {
       var li = document.createElement('li');
       li.innerHTML = '<span class="t"></span><button type="button" data-a="cast" title="YouTube 앱으로 틀고(캐스트) 채점">📺</button><button type="button" data-a="now">지금</button><button type="button" data-a="del" aria-label="삭제">✕</button>';
-      li.querySelector('.t').textContent = s.title || s.id;
+      li.querySelector('.t').innerHTML = s.title ? titleHtml(s.title) : esc(s.id);
       li.querySelector('[data-a=now]').onclick = function () { queue.splice(i, 1); save('karaoke-queue-v1', queue); renderQueue(); play(s); };
       li.querySelector('[data-a=cast]').onclick = function () { queue.splice(i, 1); save('karaoke-queue-v1', queue); renderQueue(); castSing(s); };
       li.querySelector('[data-a=del]').onclick = function () { queue.splice(i, 1); save('karaoke-queue-v1', queue); renderQueue(); };
@@ -592,6 +592,11 @@
 
   function buildIndex(lists) {
     var out = [];
+    splitCache = {};
+    ['KY', 'TJ'].forEach(function (k) {
+      (lists[k] || []).forEach(function (it) { var a = splitTitle(it[1]).artist; if (a) knownArtists[artistKey(a)] = true; });
+    });
+    splitCache = {};
     channels().forEach(function (c) {
       (lists[c.key] || []).forEach(function (it) {
         var st = shortTitle(it[1]);
@@ -608,6 +613,7 @@
       chs.forEach(function (c, i) { lists[c.key] = (vals[i] && vals[i].items) || []; });
       buildIndex(lists);
       catUi();
+      if (typeof renderHistory === 'function') { renderHistory(); renderQueue(); }
       keyUi();
     }).catch(function () {});
   }
@@ -927,9 +933,10 @@
     li.setAttribute('data-i', i || 0);
     li.innerHTML = '<img alt="" loading="lazy"><span class="m"><b></b><small></small></span><span class="st"></span><button type="button" class="cast" title="YouTube 앱으로 틀고(캐스트) 채점">📺</button><button type="button" class="pick">예약</button>';
     li.querySelector('img').src = r.thumb || '';
-    li.querySelector('b').textContent = shortTitle(r.title);
+    var parts = splitTitle(r.title);
+    li.querySelector('b').textContent = parts.song;
     li.querySelector('b').title = r.title;
-    li.querySelector('small').textContent = r.ch + (r.dur ? ' · ' + r.dur : '');
+    li.querySelector('small').textContent = [parts.artist, r.ch, r.dur].filter(Boolean).join(' · ');
     var here = !r.embeddable ? false : playable[r.id] !== undefined ? playable[r.id] : r.def;
     setBadge(li, here);
     var pick = function () {
@@ -1379,23 +1386,56 @@
   $('score-close').addEventListener('click', function () { $('score').hidden = true; cancelAutoNext(); });
 
   /* Shorter titles for lists: drop karaoke-channel tags such as [TJ노래방] or / TJ Karaoke. */
-  /* List titles as "가수 - 노래": drop karaoke-channel tags, and since TJ and 금영 (KY) videos are
-     titled "노래 - 가수", swap those two parts. Titles without a TJ/KY tag are left in their order. */
-  function shortTitle(t) {
-    var raw = String(t || '');
-    var x = raw
+  /* Titles shown the same way everywhere: 노래 (big) and 가수 (small); "가수 - 노래" as one line.
+     - drop channel tags and karaoke words: [TJ노래방], (KY.46542), / TJ Karaoke, MR, 반주, Inst, 가사 …
+     - TJ and 금영 (KY) videos are titled "노래 - 가수"
+     - other channels: whichever side is a singer known from the TJ/금영 lists is the 가수;
+       otherwise the usual "가수 - 노래" order */
+  var NOISE = '(?:MR|M\\.R|반주|노래방|노래 방|Inst\\.?|Instrumental|Karaoke|가라오케|가사\\s*포함|가사|Lyrics?|with lyrics|코러스|멜로디|Melody|Backing track|Off ?vocal|Sing ?along|원키|여자키|남자키|키\\s*[+-]?\\d+|Key\\s*[+-]?\\d+|고음질|HQ|4K|1080p)';
+  var reNoiseBox = new RegExp('[\\[(【「<]\\s*[^\\])】」>]*' + NOISE + '[^\\])】」>]*[\\])】」>]', 'gi');
+  var reNoiseWord = new RegExp('(^|\\s)' + NOISE + '(?=\\s|$)', 'gi');
+  var knownArtists = {};                                // norm(singer) → true, from TJ/금영 titles
+  function artistKey(a) { return norm(String(a).replace(/\([^)]*\)/g, '')); }
+  function cleanTitle0(raw) {
+    return String(raw || '')
       .replace(/[\[(【]\s*(TJ|KY|금영|태진)[^\])】]*[\])】]/gi, '')
-      .replace(/\s*[\/|]\s*(TJ|KY|금영)\s*(Karaoke|노래방)?.*$/i, '')
-      .replace(/\s*[(\[](Karaoke|MR|Inst\.?|노래방)[)\]]/gi, '')
-      .replace(/\s+KARAOKE\b.*$/, '')
+      .replace(/\s*[\/|｜]\s*(TJ|KY|금영)\s*(Karaoke|노래방)?.*$/i, '')
+      .replace(/\s+[|｜]\s+.*$/, '')
+      .replace(reNoiseBox, ' ')
+      .replace(reNoiseWord, ' ')
+      .replace(/\s+[-–—]\s*$/, '')
       .replace(/\s+/g, ' ')
       .trim();
-    if (!x) return raw;
-    if (/TJ|KY|금영|태진/i.test(raw)) {
-      var k = x.lastIndexOf(' - ');
-      if (k > 0) x = x.slice(k + 3).trim() + ' - ' + x.slice(0, k).trim();
+  }
+  var splitCache = {};
+  function splitTitle(t) {
+    var raw = String(t || '');
+    if (splitCache[raw]) return splitCache[raw];
+    var x = cleanTitle0(raw) || raw.trim();
+    var m = /\s[-–—]\s/.exec(x) ? x.split(/\s[-–—]\s/) : null;
+    var r;
+    if (!m || m.length < 2) r = { artist: '', song: x };
+    else if (/TJ|KY|금영|태진/i.test(raw)) {
+      var artist = m.pop().trim();
+      r = { artist: artist, song: m.join(' - ').trim() };
+    } else {
+      var a = m[0].trim(), b = m.slice(1).join(' - ').trim();
+      r = knownArtists[artistKey(b)] && !knownArtists[artistKey(a)] ? { artist: b, song: a } : { artist: a, song: b };
     }
-    return x;
+    r.song = r.song.replace(/^["'“‘]|["'”’]$/g, '').trim() || x;
+    // one name per singer: 아이유(IU) / 아이유 (IU) → 아이유 (a leading part like (여자)아이들 stays)
+    if (r.artist) r.artist = r.artist.replace(/(\S)\s*\([^)]*\)\s*$/, '$1').trim();
+    splitCache[raw] = r;
+    return r;
+  }
+  function shortTitle(t) {
+    var p = splitTitle(t);
+    return p.artist ? p.artist + ' - ' + p.song : p.song;
+  }
+  /* "노래" with "가수" under it, for list rows */
+  function titleHtml(t) {
+    var p = splitTitle(t);
+    return '<b class="song">' + esc(p.song) + '</b>' + (p.artist ? '<small class="artist">' + esc(p.artist) + '</small>' : '');
   }
   function pct(x) { return Math.round((x || 0) * 100); }
   function day(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); }
@@ -1450,7 +1490,25 @@
     return /^[ㄱ-ㅎ]+$/.test(n) && initials(shortTitle(b.title)).indexOf(n) >= 0;
   }
 
+  /* learn singer names from the user's own TJ/금영 titles too (before the 노래 목록 exists) */
+  var learnedN = -1;
+  function learnArtists() {
+    var titles = [];
+    Object.keys(lib).forEach(function (k) { if (lib[k].title) titles.push(lib[k].title); });
+    log.forEach(function (h) { titles.push(h.title); });
+    queue.forEach(function (q) { if (q.title) titles.push(q.title); });
+    if (titles.length === learnedN) return;
+    learnedN = titles.length;
+    var before = Object.keys(knownArtists).length;
+    titles.forEach(function (t) {
+      if (!/TJ|KY|금영|태진/i.test(t)) return;
+      var a = splitTitle(t).artist;
+      if (a) knownArtists[artistKey(a)] = true;
+    });
+    if (Object.keys(knownArtists).length !== before) splitCache = {};
+  }
   function renderHistory() {
+    learnArtists();
     var recent = $('history'), book = $('songbook');
     recent.innerHTML = '';
     book.innerHTML = '';
@@ -1479,7 +1537,7 @@
         if (h === best) li.className = 'best';
         selectable(li, 'L' + h.at);
         var parts = h.r ? '음정 ' + h.r.acc + ' · 안정 ' + h.r.stab : '';
-        li.innerHTML = '<span class="s">' + h.score + '</span><span class="t">' + esc(shortTitle(h.title)) + '</span>' +
+        li.innerHTML = '<span class="s">' + h.score + '</span><span class="t">' + titleHtml(h.title) + '</span>' +
           '<span class="p">' + parts + '</span><span class="d">' + day(h.at) + ' ' + hm(h.at) + '</span>';
         if (selectMode) li.insertBefore(checkbox('L' + h.at), li.firstChild);
         recent.appendChild(li);
@@ -1501,7 +1559,7 @@
       var li = document.createElement('li');
       li.innerHTML = '<span class="s">' + (b.n ? b.best : '—') + '</span><span class="t"></span><span class="n">' +
         (b.n ? b.n + '회 · ' : '안 부름 · ') + day(b.last) + '</span>';
-      li.querySelector('.t').textContent = shortTitle(b.title);
+      li.querySelector('.t').innerHTML = titleHtml(b.title);
       selectable(li, 'S' + b.key);
       if (selectMode) { li.insertBefore(checkbox('S' + b.key), li.firstChild); book.appendChild(li); return; }
       li.querySelector('.t').title = b.title + (b.n ? '\n최고 ' + b.best + '점 · 평균 ' + Math.round(b.sum / b.n) + '점' : '');
