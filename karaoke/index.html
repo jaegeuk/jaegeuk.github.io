@@ -6,7 +6,7 @@
   <title>집 노래방 · Jaegeuk Kim</title>
   <meta name="description" content="YouTube 노래방 반주를 틀고 마이크로 부르면, 노래가 끝날 때 점수가 나오는 집 노래방 페이지.">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="karaoke.css?v=202612241539">
+  <link rel="stylesheet" href="karaoke.css?v=202612241628">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d1440">
   <link rel="icon" href="icon-192.png">
@@ -182,6 +182,19 @@
       </div>
 
       <div class="k-card">
+        <h2>다른 노래방 채널</h2>
+        <p class="k-hint">금영·TJ 말고도 노래방 반주를 올리는 채널을 노래 목록에 넣을 수 있습니다. 넣은 뒤 위에서 <b>목록 업데이트</b>를 누르세요.</p>
+        <ol id="ch-list" class="k-chlist"></ol>
+        <p id="ch-empty" class="k-hint">추가한 채널이 없습니다.</p>
+        <p class="k-other"><button type="button" id="ch-find" class="k-btn">🔍 노래방 채널 찾기</button></p>
+        <ol id="ch-found" class="k-chlist k-chfound"></ol>
+        <form id="ch-add-form" class="k-row" autocomplete="off">
+          <input id="ch-add" placeholder="채널 주소(@이름)나 그 채널 영상 링크" aria-label="채널 추가">
+          <button type="submit" class="k-btn">추가</button>
+        </form>
+      </div>
+
+      <div class="k-card">
         <h2>검색</h2>
       <details id="key-box" class="k-sync k-set">
         <summary>검색 설정 · <span id="key-state">YouTube 키 없음</span></summary>
@@ -206,7 +219,7 @@
           <button type="button" id="big-btn" class="k-btn">🖥 폰 화면 크게 보기</button>
           <span id="install-row" hidden><button type="button" id="install-btn" class="k-btn">📲 앱으로 설치</button></span>
         </div>
-        <p class="k-hint">버전 202612241539 · 새 버전이 안 보이면 앱을 닫았다 다시 여세요.</p>
+        <p class="k-hint">버전 202612241628 · 새 버전이 안 보이면 앱을 닫았다 다시 여세요.</p>
         <p class="k-hint">내 노래에서 곡을 빼려면 <b>선택</b>을 누르고 고른 뒤 <b>선택 삭제</b>를 누르세요. 앱으로 설치하면 YouTube 앱의 <b>공유</b> 메뉴에 집 노래방이 생깁니다.</p>
       </div>
 
@@ -227,7 +240,7 @@
     <button type="button" data-go="set"><b>⚙</b><span>설정</span></button>
   </nav>
 
-  <script src="karaoke.js?v=202612241539"></script>
+  <script src="karaoke.js?v=202612241628"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});</script>
 </body>
 </html>
