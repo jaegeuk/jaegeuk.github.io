@@ -267,7 +267,9 @@
     var fileLab = h('label', 'al-file', '또는 내 음원 파일 ');
     var fileIn = h('input'); fileIn.type = 'file'; fileIn.accept = 'audio/*,video/*';
     fileLab.appendChild(fileIn);
-    pick.appendChild(urlIn); pick.appendChild(loadBtn); pick.appendChild(find); pick.appendChild(fileLab);
+    var tapBtn = h('button', 'al-tapbtn', '다른 곳에서 틀고 같이 치기'); tapBtn.type = 'button';
+    tapBtn.title = 'YouTube 앱·다른 탭·스피커 등 어디서 틀든, 구간 시작에 맞춰 눌러서 코드를 따라가게 합니다';
+    pick.appendChild(urlIn); pick.appendChild(loadBtn); pick.appendChild(find); pick.appendChild(fileLab); pick.appendChild(tapBtn);
     root.appendChild(pick);
     var msg = h('p', 'al-msg h-muted', '링크나 파일을 불러오면 여기에서 재생됩니다. 링크는 이 브라우저에 기억됩니다.');
     root.appendChild(msg);
@@ -279,8 +281,8 @@
     var tr = h('div', 'metro al-tr');
     function btn(label, fn, title) { var b = h('button', null, label); b.type = 'button'; if (title) b.title = title; b.onclick = fn; tr.appendChild(b); return b; }
     var playBtn = btn('▶ 재생', function () { if (!src) return; src.playing() ? src.pause() : src.play(); });
-    btn('−5초', function () { if (src) src.seek(Math.max(0, src.time() - 5)); });
-    btn('+5초', function () { if (src) src.seek(src.time() + 5); });
+    btn('−5초', function () { if (src) src.seek(Math.max(0, src.time() - 5)); }).classList.add('al-seek');
+    btn('+5초', function () { if (src) src.seek(src.time() + 5); }).classList.add('al-seek');
     var timeEl = h('span', 'al-time', '0:00.0'); tr.appendChild(timeEl);
     var rateL = h('label', 'h-muted', '속도 ');
     var rateSel = h('select');
@@ -324,6 +326,11 @@
       var b = h('button', null, '+ ' + sec.name); b.type = 'button';
       b.onclick = function () {
         if (!src) return;
+        if (src.key === 'tap') {            // tap mode: this press = this section's first beat, now
+          st.marks.tap = [{ id: sec.id, t: 0 }];
+          src.seek(0.15); src.play();       // people press a little late
+          lastBar = null; drawMarks(); return;
+        }
         var lag = src.playing() ? 0.15 : 0; // people press a little late
         var m = marks(); m.push({ id: sec.id, t: +Math.max(0, src.time() - lag).toFixed(2) });
         m.sort(function (x, y) { return x.t - y.t; });
@@ -362,7 +369,7 @@
           b.onclick = function () { mk.t = Math.max(0, +(mk.t + d[1]).toFixed(2)); persist(); drawMarks(); };
           li.appendChild(b);
         });
-        var loop = h('button', 'al-nudge', '이 구간 반복'); loop.type = 'button';
+        var loop = h('button', 'al-nudge al-loop', '이 구간 반복'); loop.type = 'button';
         loop.onclick = function () {
           loopAB.a = mk.t; loopAB.b = m[i + 1] ? m[i + 1].t : null; loopAB.on = loopAB.b != null; drawAB(); src.seek(mk.t); src.play();
         };
@@ -449,14 +456,17 @@
       if (!id) { if (!auto) msg.textContent = 'YouTube 링크를 알아볼 수 없습니다. 주소창의 링크를 그대로 붙여넣어 주세요.'; return; }
       st.yt = u; persist();
       msg.textContent = 'YouTube 불러오는 중…';
+      clearTimeout(ytTimer);
+      ytTimer = setTimeout(function () { blocked('timeout', id); }, 12000);
       ytApi().then(function (YT) {
         media.innerHTML = '';
         var holder = h('div', 'al-yt'); var inner = h('div'); holder.appendChild(inner); media.appendChild(holder);
         var p = new YT.Player(inner, {
           videoId: id,
-          playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin, widget_referrer: location.href },
           events: {
             onReady: function () {
+              clearTimeout(ytTimer);
               src = {
                 key: 'yt:' + id,
                 play: function () { p.playVideo(); },
@@ -470,16 +480,70 @@
               msg.textContent = 'YouTube 영상을 불러왔습니다. 구간 표시는 이 영상에 저장됩니다.';
               lastBar = null; drawMarks();
             },
-            onError: function (e) {
-              msg.textContent = (e.data === 101 || e.data === 150)
-                ? '이 영상은 다른 사이트에서 재생이 막혀 있습니다. 다른 링크(공식 오디오 등)나 내 음원 파일을 써 보세요.'
-                : '영상을 재생할 수 없습니다 (오류 ' + e.data + '). 다른 링크를 써 보세요.';
-            }
+            onError: function (e) { clearTimeout(ytTimer); blocked(e.data, id); }
           }
         });
-      }).catch(function () { msg.textContent = 'YouTube에 연결할 수 없습니다. 내 음원 파일을 써 보세요.'; });
+      }).catch(function () { clearTimeout(ytTimer); blocked('load', id); });
     }
-    loadBtn.onclick = function () { loadYt(urlIn.value, false); };
+    var ytTimer = null;
+    function blocked(code, id) {
+      var why =
+        code === 101 || code === 150 ? '이 영상은 올린 쪽에서 다른 사이트 재생을 막아 두었습니다. 공식 뮤직비디오에서 자주 그렇습니다.' :
+        code === 100 ? '영상을 찾을 수 없습니다. 비공개이거나 삭제된 영상입니다.' :
+        code === 153 ? 'YouTube가 이 페이지 주소를 확인하지 못해 재생을 거부했습니다.' :
+        code === 'timeout' || code === 'load' ? 'YouTube 플레이어가 뜨지 않았습니다. 이 브라우저에서 YouTube 삽입이 막혀 있을 수 있습니다 (회사·학교 관리 Chrome 정책, 광고 차단 확장 프로그램 등).' :
+        '영상을 재생할 수 없습니다 (오류 ' + code + ').';
+      msg.textContent = '';
+      media.innerHTML = '';
+      var box = h('div', 'al-blocked');
+      box.appendChild(h('b', null, '여기서는 이 영상을 재생할 수 없습니다'));
+      box.appendChild(h('p', null, why));
+      box.appendChild(h('p', null, '대신 이렇게 할 수 있습니다:'));
+      var ul = h('ul');
+      var li1 = h('li');
+      var open = h('a', null, 'YouTube에서 열기 ↗'); open.href = 'https://www.youtube.com/watch?v=' + id; open.target = '_blank'; open.rel = 'noopener';
+      li1.appendChild(open); li1.appendChild(document.createTextNode(' 해서 거기서 틀고, '));
+      var tb = h('button', null, '다른 곳에서 틀고 같이 치기'); tb.type = 'button'; tb.onclick = useTap;
+      li1.appendChild(tb); li1.appendChild(document.createTextNode('로 코드를 따라가기'));
+      ul.appendChild(li1);
+      ul.appendChild(h('li', null, '"YouTube에서 찾기"에서 다른 영상(가사 영상, 라이브, "- Topic" 오디오 등)의 링크로 다시 시도'));
+      ul.appendChild(h('li', null, '가지고 있는 음원 파일을 "내 음원 파일"로 불러오기 — 속도·구간 반복까지 다 됩니다'));
+      box.appendChild(ul);
+      media.appendChild(box);
+      src = null; lastBar = null; drawMarks();
+      nowEl.textContent = '–'; subEl.textContent = ''; nextEl.textContent = ''; dia.innerHTML = '';
+    }
+
+    /* tap mode: the song plays somewhere else; a section button press starts a clock */
+    function useTap() {
+      clearTimeout(ytTimer);
+      media.innerHTML = '';
+      var info = h('div', 'al-tapinfo');
+      info.appendChild(h('b', null, '다른 곳에서 틀고 같이 치기'));
+      info.appendChild(h('p', null, 'YouTube 앱, 다른 탭, 음악 앱, 스피커 등 어디서든 노래를 트세요. 아래 "구간 시작 표시"에서 지금 나오는 구간 버튼을 그 구간의 첫 박에 누르면 그때부터 코드가 따라갑니다. 어긋나면 다음 구간이 시작될 때 그 구간 버튼을 다시 누르면 다시 맞춰집니다. 저쪽 재생 속도를 바꿨다면 아래 "속도"도 같게 맞추세요.'));
+      media.appendChild(info);
+      var acc = 0, last = 0, running = false, r = rate;
+      function now() { return performance.now() / 1000; }
+      src = {
+        key: 'tap',
+        time: function () { return running ? acc + (now() - last) * r : acc; },
+        play: function () { if (!running) { last = now(); running = true; } },
+        pause: function () { if (running) { acc = src.time(); running = false; } },
+        seek: function (t) { acc = t; last = now(); },
+        rate: function (x) { acc = src.time(); last = now(); r = x; },
+        playing: function () { return running; }
+      };
+      st.marks.tap = [];
+      msg.textContent = '구간 버튼을 누르면 시작합니다. 재생 버튼은 코드 따라가기를 멈췄다 이어갑니다.';
+      root.classList.add('tap-mode');
+      lastBar = null; drawMarks();
+      markBtns.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    tapBtn.onclick = useTap;
+    function leaveTap() { root.classList.remove('tap-mode'); }
+    fileIn.addEventListener('change', leaveTap);
+
+    loadBtn.onclick = function () { leaveTap(); loadYt(urlIn.value, false); };
     urlIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') loadYt(urlIn.value, false); });
     if (st.yt) loadYt(st.yt, true);
     drawMarks();

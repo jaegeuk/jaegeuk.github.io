@@ -183,3 +183,11 @@
 .al-marks li { padding: 3px 0; }
 .panel .al-go { border-radius: 6px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
 .panel .al-nudge { border-radius: 6px; padding: 1px 8px; font-size: 0.8rem; margin-left: 4px; color: var(--muted); }
+.al-blocked, .al-tapinfo { border: 1px solid var(--rule); border-left: 3px solid var(--c-kernel); border-radius: 6px; padding: 10px 14px; font-size: 0.92rem; }
+.al-tapinfo { border-left-color: var(--c-vm); }
+.al-blocked p, .al-tapinfo p { margin: 6px 0; }
+.al-blocked ul { margin: 4px 0 2px; padding-left: 1.2em; }
+.al-blocked li { padding: 3px 0; }
+.panel .al-blocked button { font-size: 0.85rem; padding: 2px 10px; }
+.panel .al-tapbtn { border-color: var(--c-vm); color: var(--c-vm); }
+#along.tap-mode .al-seek, #along.tap-mode .al-ab, #along.tap-mode .al-loop { display: none; }
