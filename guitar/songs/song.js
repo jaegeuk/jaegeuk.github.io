@@ -12,7 +12,7 @@
   function load(k, f) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? f : v; } catch (e) { return f; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage off */ } }
 
-  var opt = { voicing: 'power', section: S.defaultSection, bpm: 70, beats: 4, click: true, chord: true, loop: true };
+  var opt = { voicing: 'power', section: S.defaultSection, bpm: 70, beats: 4, band: true, click: false, chord: false, loop: true };
 
   function voicing(sym) { return S.voicings[opt.voicing][sym]; }
   function bars() {
@@ -81,6 +81,69 @@
       k++;
     });
   }
+
+  /* ---------- synthesized band: drums + bass (no recording; generated from the chart) ---------- */
+  var noiseBuf = null;
+  function noise() {
+    if (noiseBuf) return noiseBuf;
+    var c = A.ctx(), n = c.sampleRate;
+    noiseBuf = c.createBuffer(1, n, c.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+  function env(g, t, peak, dur) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  function kick(t, v) {
+    var c = A.ctx(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    env(g, t, 0.9 * v, 0.28);
+    o.connect(g); g.connect(A.out()); o.start(t); o.stop(t + 0.3);
+  }
+  function noiseHit(t, type, freq, q, peak, dur) {
+    var c = A.ctx(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = noise(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    env(g, t, peak, dur);
+    s.connect(f); f.connect(g); g.connect(A.out());
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+  function snare(t, v) {
+    noiseHit(t, 'bandpass', 1900, 0.8, 0.55 * v, 0.18);
+    var c = A.ctx(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(160, t + 0.08);
+    env(g, t, 0.25 * v, 0.1);
+    o.connect(g); g.connect(A.out()); o.start(t); o.stop(t + 0.12);
+  }
+  function hat(t, v, open) { noiseHit(t, 'highpass', 7500, 0.7, 0.16 * v, open ? 0.22 : 0.05); }
+  function crash(t) { noiseHit(t, 'highpass', 4500, 0.5, 0.22, 1.4); }
+  function bass(t, sym, dur, v) {
+    var r = voicing(sym).r;
+    var midi = 28 + ((r - 4 + 12) % 12);           // E1..D#2
+    var c = A.ctx(), o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 2;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.42 * v, t + 0.01);
+    g.gain.setValueAtTime(0.42 * v, t + dur * 0.75);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+    o.connect(f); f.connect(g); g.connect(A.out()); o.start(t); o.stop(t + dur);
+  }
+  // one beat of band at time t; gb = beat count since the start (4/4 grid), big = chorus energy
+  function bandBeat(t, spb, gb, sym, big, quiet, crashNow) {
+    var h8 = spb / 2, b4 = gb % 4;
+    if (crashNow) crash(t);
+    if (b4 === 0 || b4 === 2) kick(t, 1);
+    if (big && b4 === 2) kick(t + h8, 0.8);
+    if (b4 === 1 || b4 === 3) snare(t, big ? 1 : 0.8);
+    hat(t, quiet ? 0.5 : 1, big && (b4 === 1 || b4 === 3));
+    hat(t + h8, quiet ? 0.35 : 0.7, false);
+    bass(t, sym, h8, quiet ? 0.75 : 1);
+    bass(t + h8, sym, h8, quiet ? 0.6 : 0.9);
+  }
   function at(t, fn) { setTimeout(fn, Math.max(0, (t - A.ctx().currentTime) * 1000)); }
 
   function schedule() {
@@ -89,7 +152,7 @@
       var t = play.nextT;
       var play0 = play.list[0].c;
       if (play.count > 0) { // count-in
-        var cb = opt.beats - play.count;
+        var cb = 4 - play.count;
         click(t, cb === 0);
         (function (b) { at(t, function () { beatDots(b, true); ui.now.textContent = String(b + 1); ui.nowSub.textContent = '카운트'; ui.next.textContent = '첫 코드 ' + play0; }); })(cb);
         play.count--;
@@ -101,6 +164,12 @@
         var b = play.beat, i = play.idx, sym = play.list[i].c;
         if (opt.click) click(t, b === 0);
         if (b === 0 && opt.chord) strumAt(t, sym);
+        if (opt.band) {
+          var part = play.list[i].part;
+          var newPart = b === 0 && (i === 0 || play.list[i - 1].part !== part);
+          bandBeat(t, spb, play.g, sym, /후렴|간주/.test(part), /1절/.test(part), newPart && /후렴|간주|인트로/.test(part));
+        }
+        play.g++;
         (function (b, i, list) { at(t, function () { if (b === 0) show(i, list); beatDots(b, false); }); })(b, i, play.list);
         play.beat++;
         if (play.beat >= opt.beats) { play.beat = 0; play.idx++; }
@@ -115,7 +184,7 @@
     drawStrip(list);
     show(0, list);
     ui.next.textContent = '첫 코드 ' + list[0].c;
-    play = { list: list, idx: 0, beat: 0, count: opt.beats, nextT: A.ctx().currentTime + 0.1 };
+    play = { list: list, idx: 0, beat: 0, g: 0, count: 4, nextT: A.ctx().currentTime + 0.1 };
     play.timer = setInterval(schedule, 25);
     schedule();
     ui.toggle.textContent = '■ 정지'; ui.toggle.setAttribute('aria-pressed', 'true');
@@ -171,8 +240,9 @@
     }
     sel('코드', [['power', '파워 코드 (일렉)'], ['open', '오픈 코드 (카포 4)']], 'voicing', restartIfPlaying);
     sel('코드 길이', [[4, '1마디 (4박)'], [2, '반 마디 (2박)']], 'beats', restartIfPlaying);
-    sel('클릭', [[true, '켜기'], [false, '끄기']], 'click');
-    sel('코드 소리', [[true, '마디 첫 박에'], [false, '끄기 (내가 침)']], 'chord');
+    sel('반주', [[true, '드럼 + 베이스'], [false, '끄기']], 'band');
+    sel('클릭', [[false, '끄기'], [true, '켜기']], 'click');
+    sel('코드 소리', [[false, '끄기 (내가 침)'], [true, '마디 첫 박에']], 'chord');
     sel('반복', [[true, '계속'], [false, '한 번']], 'loop');
     root.appendChild(opts);
 
