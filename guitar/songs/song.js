@@ -12,7 +12,7 @@
   function load(k, f) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? f : v; } catch (e) { return f; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage off */ } }
 
-  var opt = { voicing: 'power', section: S.defaultSection, bpm: 70, beats: 4, band: true, click: false, chord: false, loop: true };
+  var opt = { voicing: 'power', section: S.defaultSection, bpm: 70, beats: 4, band: true, guide: false, click: false, chord: false, loop: true };
 
   function voicing(sym) { return S.voicings[opt.voicing][sym]; }
   function bars() {
@@ -20,7 +20,7 @@
     var out = [];
     (sec.parts || [sec.id]).forEach(function (pid) {
       var p = S.sections.filter(function (x) { return x.id === pid; })[0];
-      for (var r = 0; r < (p.repeat || 1); r++) p.chords.forEach(function (c) { out.push({ c: c, part: p.name }); });
+      for (var r = 0; r < (p.repeat || 1); r++) p.chords.forEach(function (c) { out.push({ c: c, part: p.name, pid: p.id }); });
     });
     return out;
   }
@@ -40,6 +40,7 @@
   var play = null; // { list, idx, beat, nextT, timer }
 
   function drawStrip(list) {
+    if (ui.tab) renderTab(ui.tab, list, opt.beats);
     ui.strip.innerHTML = '';
     var lastPart = null;
     list.forEach(function (b, i) {
@@ -58,6 +59,14 @@
     ui.dia.innerHTML = '';
     if (window.guitarChordSvg) ui.dia.appendChild(window.guitarChordSvg(v));
     ui.strip.querySelectorAll('.sp-bar').forEach(function (e) { e.classList.toggle('on', +e.dataset.i === i); });
+    if (ui.tab) {
+      ui.tab.querySelectorAll('.tb-bar').forEach(function (e) { e.classList.toggle('on', +e.dataset.i === i); });
+      var on = ui.tab.querySelector('.tb-bar.on');
+      if (on) { // scroll only inside the tab box, never the page
+        var top = on.offsetTop - ui.tab.offsetTop;
+        if (top < ui.tab.scrollTop || top + on.offsetHeight > ui.tab.scrollTop + ui.tab.clientHeight) ui.tab.scrollTop = Math.max(0, top - 30);
+      }
+    }
   }
   function beatDots(beat, count) {
     ui.dots.querySelectorAll('span').forEach(function (s, k) {
@@ -144,6 +153,79 @@
     bass(t, sym, h8, quiet ? 0.75 : 1);
     bass(t + h8, sym, h8, quiet ? 0.6 : 0.9);
   }
+
+  /* ---------- rhythm-guitar tab (our own practice arrangement of the chart) ---------- */
+  // pattern: 8 eighth-note slots per bar. X = hit (open), M = palm-muted hit, - = let ring / rest
+  function pattern(pid) { return (S.rhythm && S.rhythm[pid]) || 'XXXXXXXX'; }
+  var STR = ['E', 'A', 'D', 'G', 'B', 'e'];
+  function barEl(sym, pid, beats) {
+    var v = S.voicings.power[sym], pat = pattern(pid).slice(0, beats * 2);
+    var used = []; v.f.forEach(function (f, i) { if (f >= 0) used.push(i); });
+    var el = h('div', 'tb-bar');
+    el.appendChild(h('div', 'tb-chord', sym + '  ' + v.n));
+    var pm = '', cnt = '';
+    var lines = used.slice().reverse().map(function () { return ''; });
+    var COUNT = ['1', '&', '2', '&', '3', '&', '4', '&'];
+    for (var k = 0; k < pat.length; k++) {
+      var ch = pat[k];
+      pm += ch === 'M' ? (k === 0 || pat[k - 1] !== 'M' ? 'PM' : '--') + ' ' : '   ';
+      cnt += COUNT[k] + '  ';
+      used.slice().reverse().forEach(function (si, li) {
+        var f = String(v.f[si]);
+        lines[li] += (ch === 'X' || ch === 'M' ? f : '-').padEnd(2, '-') + '-';
+      });
+    }
+    var txt = '  ' + pm.replace(/\s+$/, '') + '\n' + used.slice().reverse().map(function (si, li) { return STR[si] + '|' + lines[li] + '|'; }).join('\n') + '\n  ' + cnt.replace(/\s+$/, '');
+    var pre = h('pre', 'tb-pre'); pre.textContent = txt;
+    el.appendChild(pre);
+    return el;
+  }
+  function renderTab(box, list, beats) {
+    box.innerHTML = '';
+    var last = null, row = null;
+    list.forEach(function (b, i) {
+      if (b.part !== last) { box.appendChild(h('div', 'tb-part', b.part + ' — ' + (S.rhythmNote && S.rhythmNote[b.pid] || ''))); row = h('div', 'tb-row'); box.appendChild(row); last = b.part; }
+      var e = barEl(b.c, b.pid, beats); e.dataset.i = i; row.appendChild(e);
+    });
+  }
+  // the guide guitar: plays the tab pattern with a short distorted-ish power chord
+  var gtrCache = {};
+  function gtrBuf(midi) {
+    if (gtrCache[midi]) return gtrCache[midi];
+    var c = A.ctx(), sr = c.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12);
+    var N = Math.max(2, Math.round(sr / f)), len = Math.floor(sr * 1.2);
+    var buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0), ring = new Float32Array(N), idx = 0;
+    for (var i = 0; i < N; i++) ring[i] = Math.random() * 2 - 1;
+    for (var j = 0; j < len; j++) { var nx = idx + 1 === N ? 0 : idx + 1, v = ring[idx]; ring[idx] = 0.997 * 0.5 * (v + ring[nx]); d[j] = Math.tanh(v * 3) * 0.6; idx = nx; }
+    return (gtrCache[midi] = buf);
+  }
+  var gtrLast = [];
+  function gtrHit(t, sym, muted, ringFor) {
+    var c = A.ctx(), v = S.voicings.power[sym];
+    gtrLast.forEach(function (g) { try { g.gain.setTargetAtTime(0.0001, t, 0.01); } catch (e) {} });
+    gtrLast = [];
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = muted ? 900 : 3200;
+    lp.connect(A.out());
+    v.f.forEach(function (f, i) {
+      if (f < 0) return;
+      var s = c.createBufferSource(), g = c.createGain();
+      s.buffer = gtrBuf(LOW_TO_HIGH[i] + f);
+      var peak = muted ? 0.16 : 0.2, dur = muted ? 0.11 : Math.max(0.15, ringFor);
+      g.gain.setValueAtTime(peak, t);
+      g.gain.setTargetAtTime(0.0001, t + dur, muted ? 0.02 : 0.05);
+      s.connect(g); g.connect(lp); s.start(t); s.stop(t + dur + 0.4);
+      gtrLast.push(g);
+    });
+  }
+  function guideBeat(t, spb, b, sym, pid) {
+    var pat = pattern(pid);
+    [0, 1].forEach(function (half) {
+      var k = b * 2 + half, ch = pat[k];
+      if (ch !== 'X' && ch !== 'M') return;
+      var ring = 1; while (k + ring < pat.length && pat[k + ring] === '-') ring++;
+      gtrHit(t + half * spb / 2, sym, ch === 'M', ring * spb / 2 * 0.95);
+    });
+  }
   function at(t, fn) { setTimeout(fn, Math.max(0, (t - A.ctx().currentTime) * 1000)); }
 
   function schedule() {
@@ -164,6 +246,7 @@
         var b = play.beat, i = play.idx, sym = play.list[i].c;
         if (opt.click) click(t, b === 0);
         if (b === 0 && opt.chord) strumAt(t, sym);
+        if (opt.guide) guideBeat(t, spb, b, sym, play.list[i].pid);
         if (opt.band) {
           var part = play.list[i].part;
           var newPart = b === 0 && (i === 0 || play.list[i - 1].part !== part);
@@ -241,6 +324,7 @@
     sel('코드', [['power', '파워 코드 (일렉)'], ['open', '오픈 코드 (카포 4)']], 'voicing', restartIfPlaying);
     sel('코드 길이', [[4, '1마디 (4박)'], [2, '반 마디 (2박)']], 'beats', restartIfPlaying);
     sel('반주', [[true, '드럼 + 베이스'], [false, '끄기']], 'band');
+    sel('시범 기타', [[false, '끄기 (내가 침)'], [true, '타브대로 들려주기']], 'guide');
     sel('클릭', [[false, '끄기'], [true, '켜기']], 'click');
     sel('코드 소리', [[false, '끄기 (내가 침)'], [true, '마디 첫 박에']], 'chord');
     sel('반복', [[true, '계속'], [false, '한 번']], 'loop');
@@ -260,6 +344,8 @@
 
     ui.strip = h('div', 'sp-strip');
     root.appendChild(ui.strip);
+    ui.tab = h('div', 'tb-live');
+    root.appendChild(ui.tab);
 
     var l0 = bars(); drawStrip(l0); show(0, l0);
     ui.now.textContent = '–'; ui.nowSub.textContent = '시작을 누르면 4박 카운트 후 시작';
@@ -642,7 +728,20 @@
     });
   }
 
+  function buildSheet() {
+    var box = document.getElementById('tab-sheet');
+    if (!box) return;
+    var sec = S.sections.filter(function (x) { return x.parts; })[0];
+    var list = [];
+    sec.parts.forEach(function (pid) {
+      var p = S.sections.filter(function (x) { return x.id === pid; })[0];
+      p.chords.forEach(function (c) { list.push({ c: c, part: p.name, pid: p.id }); });
+    });
+    renderTab(box, list, 4);
+  }
+
   renderCards();
+  buildSheet();
   buildPlayer();
   buildAlong();
   buildSteps();

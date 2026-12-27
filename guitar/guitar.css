@@ -192,3 +192,13 @@
 .panel .al-tapbtn { border-color: var(--c-vm); color: var(--c-vm); }
 #along.tap-mode .al-seek, #along.tap-mode .al-ab, #along.tap-mode .al-loop { display: none; }
 .al-credit { font-size: 0.8rem; margin: -4px 0 8px; }
+
+/* ---------- rhythm tab ---------- */
+.tb-part { font-weight: 600; font-size: 0.9rem; margin: 14px 0 6px; }
+.tb-part:first-child { margin-top: 0; }
+.tb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+.tb-bar { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; transition: background 0.1s; }
+.tb-bar.on { background: color-mix(in srgb, var(--c-kernel) 14%, transparent); border-color: var(--c-kernel); }
+.tb-chord { font-weight: 700; font-size: 0.9rem; color: var(--c-kernel); }
+.tb-pre { margin: 4px 0 0; padding: 0; background: none; border: 0; font-size: 0.78rem; line-height: 1.35; overflow-x: auto; }
+.tb-live { position: relative; margin-top: 12px; max-height: 340px; overflow-y: auto; }
