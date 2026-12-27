@@ -630,9 +630,11 @@
       var pos = cho ? it.ini.indexOf(n) : it.n.indexOf(n);
       if (pos >= 0) hits.push({ it: it, pos: pos });
     }
-    // 금영 first, then TJ, then other channels; within each, titles that start with the words, then shorter ones
+    // plays right here first, then 금영, TJ, other channels; then titles that start with the words, then shorter ones
+    var playRank = function (it) { var k = playable[it.id] !== undefined ? playable[it.id] : it.def; return k === true ? 0 : k === false ? 2 : 1; };
     hits.sort(function (a, b) {
-      return coPrio(a.it.ch) - coPrio(b.it.ch) ||
+      return playRank(a.it) - playRank(b.it) ||
+             coPrio(a.it.ch) - coPrio(b.it.ch) ||
              (a.pos === 0 ? 0 : 1) - (b.pos === 0 ? 0 : 1) ||
              a.it.st.length - b.it.st.length;
     });
@@ -927,10 +929,10 @@
   function sortResults() {
     var ol = $('results');
     var items = Array.prototype.slice.call(ol.children);
-    // 금영 · TJ first; inside each group songs that play here first
+    // songs that play right here first; within that, 금영, then TJ, then other channels
     items.sort(function (a, b) {
-      return (+a.getAttribute('data-prio') - +b.getAttribute('data-prio')) ||
-             (+a.getAttribute('data-rank') - +b.getAttribute('data-rank')) ||
+      return (+a.getAttribute('data-rank') - +b.getAttribute('data-rank')) ||
+             (+a.getAttribute('data-prio') - +b.getAttribute('data-prio')) ||
              (+a.getAttribute('data-i') - +b.getAttribute('data-i'));
     });
     items.forEach(function (li) { ol.appendChild(li); });
