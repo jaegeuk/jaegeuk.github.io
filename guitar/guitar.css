@@ -225,3 +225,7 @@
 .at-row { margin-top: 10px; max-height: 230px; overflow-y: auto; position: relative; }
 .at-row .tb-bar { cursor: pointer; }
 @media (max-width: 520px) { .bb-c { font-size: 1rem; } .bb-chord { font-size: 1.5rem; } }
+.al-sync { gap: 8px; margin: 4px 0 6px; }
+.panel .al-tap, .panel .al-one { font-weight: 600; }
+.panel .al-tap.hit, .panel .al-one.hit { background: var(--c-kernel); border-color: var(--c-kernel); color: #fff; }
+.al-syncmsg { font-size: 0.85rem; }

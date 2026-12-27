@@ -426,6 +426,7 @@
     var st = load(KEY, {});
     st.marks = st.marks || {};
     st.bpm = st.bpm || S.bpm;
+    st.bpmFor = st.bpmFor || {};
     var src = null;          // { kind, key, play, pause, time, seek, rate, playing }
     var loopAB = { a: null, b: null, on: false };
     var rate = 1;
@@ -522,7 +523,7 @@
       secList(sec).forEach(function (sym, i) {
         var e = barEl(sym, sec.id, 4); e.dataset.i = i;
         e.title = mark ? '이 마디로 이동' : '';
-        e.onclick = function () { if (atMark && src) src.seek(atMark.t + i * 4 * 60 / st.bpm + 0.01); };
+        e.onclick = function () { if (atMark && src) src.seek(atMark.t + i * 4 * 60 / bpmNow() + 0.01); };
         atRow.appendChild(e);
       });
     }
@@ -577,19 +578,72 @@
     var markList = h('ol', 'al-marks');
     root.appendChild(markList);
 
-    var bpmRow = h('div', 'controls');
-    var bpmL = h('label', null, '원곡 템포 ');
-    var bpmIn = h('input'); bpmIn.type = 'number'; bpmIn.min = 100; bpmIn.max = 150; bpmIn.step = 0.5; bpmIn.value = st.bpm;
-    bpmIn.onchange = function () { st.bpm = +bpmIn.value || S.bpm; persist(); };
+    /* beat sync: tap tempo + "this is beat 1" */
+    st.bpmFor = st.bpmFor || {};
+    function bpmNow() { return (src && st.bpmFor[src.key]) || st.bpm; }
+    root.appendChild(h('h3', null, '박자 맞추기'));
+    root.appendChild(h('p', 'al-help', '타브의 주황 칸이 노래와 어긋날 때 씁니다. ① 템포: 노래를 틀어 놓고 "탭"을 박자마다 8번 이상 누르면 이 영상의 템포를 재서 맞춥니다. ② 위치: 주황 칸이 노래보다 앞서거나 늦으면, 마디가 시작하는 1박(드럼이 "쿵", 심벌이 터지는 곳)에서 "여기가 1박"을 누르세요. 키보드로는 T(탭), B(1박).'));
+    var syncRow = h('div', 'metro al-sync');
+    var tapB = h('button', 'al-tap', '탭 (T)'); tapB.type = 'button';
+    var oneB = h('button', 'al-one', '여기가 1박 (B)'); oneB.type = 'button';
+    var syncMsg = h('span', 'h-muted al-syncmsg', '');
+    var bpmL = h('label', 'h-muted', '템포 ');
+    var bpmIn = h('input'); bpmIn.type = 'number'; bpmIn.min = 60; bpmIn.max = 200; bpmIn.step = 0.1; bpmIn.value = st.bpm;
+    bpmIn.onchange = function () { setBpm(+bpmIn.value || S.bpm, true); };
     bpmL.appendChild(bpmIn); bpmL.appendChild(document.createTextNode(' BPM'));
-    bpmRow.appendChild(bpmL);
-    bpmRow.appendChild(h('span', 'h-muted', '구간 안에서 코드가 점점 밀리면 0.5씩 고치세요.'));
-    root.appendChild(bpmRow);
+    syncRow.appendChild(tapB); syncRow.appendChild(oneB); syncRow.appendChild(bpmL); syncRow.appendChild(syncMsg);
+    root.appendChild(syncRow);
+    function setBpm(v, keepInput) {
+      v = Math.round(v * 10) / 10;
+      if (src) st.bpmFor[src.key] = v; else st.bpm = v;
+      if (!keepInput) bpmIn.value = v;
+      persist(); lastBar = null; atBarKey = null;
+    }
+    function curMark(t) { var m = marks(), c = null; for (var i = 0; i < m.length; i++) if (m[i].t <= t + 0.02) c = m[i]; return c; }
+    var taps = [];
+    function tap() {
+      if (!src) { syncMsg.textContent = '먼저 노래를 불러오세요.'; return; }
+      if (!src.playing()) { syncMsg.textContent = '노래를 재생하면서 누르세요.'; return; }
+      var t = src.time();
+      if (taps.length && (t - taps[taps.length - 1] > 2.5 || t <= taps[taps.length - 1])) taps = [];
+      taps.push(t);
+      if (taps.length > 24) taps.shift();
+      tapB.classList.add('hit'); setTimeout(function () { tapB.classList.remove('hit'); }, 90);
+      if (taps.length < 4) { syncMsg.textContent = '탭 ' + taps.length + '번… 계속'; return; }
+      // least squares fit t_k = t0 + k*T
+      var n = taps.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (var k = 0; k < n; k++) { sx += k; sy += taps[k]; sxx += k * k; sxy += k * taps[k]; }
+      var T = (n * sxy - sx * sy) / (n * sxx - sx * sx), t0 = (sy - T * sx) / n;
+      var bpm = 60 / T, note = '';
+      if (bpm < 90) { bpm *= 2; T /= 2; note = ' (2박마다 누른 것으로 보고 두 배)'; }
+      else if (bpm > 180) { bpm /= 2; T *= 2; note = ' (반 박마다 누른 것으로 보고 절반)'; }
+      if (n < 8) { syncMsg.textContent = '≈ ' + bpm.toFixed(1) + ' BPM · 탭 ' + n + '번 (8번이면 적용)'; return; }
+      setBpm(bpm);
+      // also line the current mark up with the tapped beat grid
+      var c = curMark(t);
+      if (c) { var j = Math.round((c.t - t0) / T); c.t = +(t0 + j * T).toFixed(3); persist(); drawMarks(); }
+      syncMsg.textContent = '✓ ' + bpm.toFixed(1) + ' BPM 적용' + note + (c ? ', 박 위치도 맞춤' : '') + ' · 탭 ' + n + '번';
+    }
+    function beatOne() {
+      if (!src) { syncMsg.textContent = '먼저 노래를 불러오세요.'; return; }
+      var now = src.time() - (src.playing() ? 0.08 : 0);
+      var c = curMark(now);
+      if (!c) { syncMsg.textContent = '먼저 아래에서 지금 구간의 시작을 표시하세요.'; return; }
+      var T4 = 4 * 60 / bpmNow();
+      var bar = Math.max(0, Math.round((now - c.t) / T4));
+      c.t = +(now - bar * T4).toFixed(3);
+      persist(); drawMarks(); lastBar = null; atBarKey = null;
+      oneB.classList.add('hit'); setTimeout(function () { oneB.classList.remove('hit'); }, 120);
+      syncMsg.textContent = '✓ ' + secById(c.id).name + ' ' + (bar + 1) + '번째 마디 1박으로 맞춤';
+    }
+    tapB.onclick = tap;
+    oneB.onclick = beatOne;
 
     function marks() { if (!src) return []; return (st.marks[src.key] = st.marks[src.key] || []); }
     function persist() { save(KEY, st); }
     function secById(id) { return S.sections.filter(function (x) { return x.id === id; })[0]; }
     function drawMarks() {
+      if (typeof bpmIn !== 'undefined' && bpmIn && document.activeElement !== bpmIn) bpmIn.value = bpmNow();
       markList.innerHTML = '';
       var m = marks();
       if (!m.length) { markList.appendChild(h('li', 'h-muted', src ? '아직 표시한 구간이 없습니다.' : '먼저 노래를 불러오세요.')); return; }
@@ -629,7 +683,7 @@
       var sec = secById(cur.id);
       var list = [];
       for (var r = 0; r < (sec.repeat || 1); r++) list = list.concat(sec.chords);
-      var beats = (t - cur.t) * st.bpm / 60;
+      var beats = (t - cur.t) * bpmNow() / 60;
       var bar = Math.floor(beats / 4), beat = Math.floor(beats) % 4;
       var idx = bar % list.length;
       var nextSym = list[(idx + 1) % list.length];
@@ -797,7 +851,10 @@
 
     // keyboard: space = play/pause while not typing
     document.addEventListener('keydown', function (e) {
-      if (!src || e.target.closest('input, select, textarea, button')) return;
+      if (!src || e.target.closest('input, select, textarea')) return;
+      if (e.code === 'KeyT') { e.preventDefault(); tap(); return; }
+      if (e.code === 'KeyB') { e.preventDefault(); beatOne(); return; }
+      if (e.target.closest('button')) return;
       if (e.key === ' ') { e.preventDefault(); src.playing() ? src.pause() : src.play(); }
     });
   }
