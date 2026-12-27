@@ -342,6 +342,13 @@
   }
 
   function play(song) {
+    if (song && song.id && playable[song.id] === false && !song.altTried) {
+      song.altTried = true;
+      findAlt(song).then(function (alt) {
+        if (alt) { play(alt); altNote(song, alt); } else play(song);
+      });
+      return;
+    }
     current = song;
     libTouch(song);
     resetScore();
@@ -1039,9 +1046,49 @@
   /* ============================================ listen-only (video plays elsewhere) */
   var listenMode = false, listenT0 = 0, listenLv = [], quiet = 0, listenCast = false, listenSec = 0;
 
+  /* A blocked video (TJ) → the same song from a channel that plays here (금영 first), so the
+     projector never has to leave the browser. Looks in the saved 노래 목록, then asks YouTube. */
+  function altKey(t) { var p = splitTitle(t); return p.song ? norm(p.song) + '|' + artistKey(p.artist) : ''; }
+  function playsHere(id, def) { return playable[id] === true || (playable[id] === undefined && def !== false); }
+  function findAlt(song) {
+    var k = altKey(song.title || '');
+    if (!k) return Promise.resolve(null);
+    var best = null;
+    for (var i = 0; i < cat.items.length; i++) {
+      var it = cat.items[i];
+      if (it.id === song.id || !playsHere(it.id, it.def) || altKey(it.title) !== k) continue;
+      if (!best || coPrio(it.ch) < coPrio(best.ch)) best = it;
+      if (best && best.ch === 'KY') break;
+    }
+    if (best) return Promise.resolve({ id: best.id, title: best.title, titled: true });
+    if (!ytKey) return Promise.resolve(null);
+    var p = splitTitle(song.title || '');
+    return api('search?part=snippet&type=video&maxResults=15&q=' + encodeURIComponent(p.song + ' ' + p.artist + ' 노래방')).then(function (j) {
+      var c = (j.items || []).filter(function (x) {
+        var t = unesc(x.snippet.title), id = x.id && x.id.videoId;
+        return id && id !== song.id && altKey(t) === k && playsHere(id, coPrioOf(unesc(x.snippet.channelTitle) + ' ' + t) === 1 ? false : undefined);
+      }).sort(function (a, b) { return coPrioOf(a.snippet.channelTitle + ' ' + a.snippet.title) - coPrioOf(b.snippet.channelTitle + ' ' + b.snippet.title); })[0];
+      return c ? { id: c.id.videoId, title: unesc(c.snippet.title), titled: true } : null;
+    }).catch(function () { return null; });
+  }
+  function altNote(from, to) {
+    var ch = coPrioOf(to.title) === 0 ? '금영' : '다른 채널';
+    status('TJ 영상은 여기서 막혀 있어서, 같은 곡의 ' + ch + ' 버전으로 틀었어요.');
+  }
   function showBlocked(code) {
     scoring = false;
-    if (current && current.id && (code === 101 || code === 150)) { playable[current.id] = false; save('karaoke-playable-v1', playable); }
+    if (current && current.id && (code === 101 || code === 150)) {
+      playable[current.id] = false; save('karaoke-playable-v1', playable);
+      if (!current.altTried) {                           // first time: look for the same song that plays here
+        var was = current;
+        was.altTried = true;
+        findAlt(was).then(function (alt) {
+          if (current !== was) return;
+          if (alt) { play(alt); altNote(was, alt); } else showBlocked(code);
+        });
+        return;
+      }
+    }
     var blocked = code === 101 || code === 150 || code === 100 || code === 2 || code === 5;
     $('blocked').hidden = false;
     $('blocked').querySelector('b').textContent = code === 100 ? '이 영상을 찾을 수 없습니다' :
@@ -1589,9 +1636,7 @@
       // one action: sing it (book it if a song is on); blocked videos go through the YouTube app
       if (b.id) {
         var song = { id: b.id, title: b.title, titled: true };
-        var appOnly = playable[b.id] === false;
-        var go = mk(appOnly ? '📺 부르기' : '▶ 부르기', appOnly ? 'YouTube 앱(프로젝터)으로 부르기' : '부르기 (곡이 나오는 중이면 예약)', function () {
-          if (appOnly) { castSing(song); return; }
+        var go = mk('▶ 부르기', '부르기 (곡이 나오는 중이면 예약)', function () {
           if (!micStream) micOn().catch(function () {});
           if (!current || current.done) play(song);
           else { queue.push(song); save('karaoke-queue-v1', queue); renderQueue(); status('예약했습니다: ' + shortTitle(b.title)); }
@@ -2010,5 +2055,5 @@
   updateNow();
 
   /* test hook: lets a page script read the scorer (not used by the page itself) */
-  window.__karaoke = { finalScore: finalScore, live: live, state: function () { return S; } };
+  window.__karaoke = { finalScore: finalScore, live: live, state: function () { return S; }, current: function () { return current && current.id; } };
 })();
