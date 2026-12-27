@@ -229,3 +229,9 @@
 .panel .al-tap, .panel .al-one { font-weight: 600; }
 .panel .al-tap.hit, .panel .al-one.hit { background: var(--c-kernel); border-color: var(--c-kernel); color: #fff; }
 .al-syncmsg { font-size: 0.85rem; }
+.tabv { align-items: center; margin: 4px 0 10px; }
+.tabv-lab { font-size: 0.85rem; color: var(--muted); margin-right: 4px; }
+.panel .tabv button, .tabv button { font-size: 0.85rem; }
+.tabv button { font: inherit; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer; }
+.tabv button:hover { border-color: var(--link); }
+.tabv button[aria-pressed="true"] { border-color: var(--link); color: var(--link); font-weight: 600; }

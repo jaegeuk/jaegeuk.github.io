@@ -14,7 +14,31 @@
 
   var opt = { voicing: 'power', section: S.defaultSection, bpm: 70, beats: 4, band: true, guide: false, click: false, chord: false, loop: true };
 
-  function voicing(sym) { return S.voicings[opt.voicing][sym]; }
+  // which fretboard position the tab (and power-chord sounds) use; remembered per song
+  var TABV_KEY = 'song-' + S.id + '-tabv';
+  opt.tabv = load(TABV_KEY, 'power');
+  if (!S.voicings[opt.tabv]) opt.tabv = 'power';
+  function tv(sym) { return (S.voicings[opt.tabv] || S.voicings.power)[sym] || S.voicings.power[sym]; }
+  function voicing(sym) { return opt.voicing === 'open' ? S.voicings.open[sym] : tv(sym); }
+  var tabvListeners = [], tabvPickers = [];
+  function setTabv(v) {
+    opt.tabv = v; save(TABV_KEY, v);
+    tabvPickers.forEach(function (p) { p.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'); }); });
+    tabvListeners.forEach(function (f) { f(); });
+  }
+  function tabvPicker() {
+    var box = h('div', 'roots tabv');
+    box.appendChild(h('span', 'tabv-lab', '포지션'));
+    (S.tabPositions || [['power', '기본']]).forEach(function (x) {
+      var b = h('button', null, x[1]); b.type = 'button'; b.dataset.v = x[0];
+      if (x[2]) b.title = x[2];
+      b.setAttribute('aria-pressed', x[0] === opt.tabv ? 'true' : 'false');
+      b.onclick = function () { setTabv(x[0]); };
+      box.appendChild(b);
+    });
+    tabvPickers.push(box);
+    return box;
+  }
   function bars() {
     var sec = S.sections.filter(function (x) { return x.id === opt.section; })[0];
     var out = [];
@@ -159,10 +183,10 @@
   function pattern(pid) { return (S.rhythm && S.rhythm[pid]) || 'XXXXXXXX'; }
   var STR = ['E', 'A', 'D', 'G', 'B', 'e'];
   function barEl(sym, pid, beats) {
-    var v = S.voicings.power[sym], pat = pattern(pid).slice(0, beats * 2);
+    var v = tv(sym), pat = pattern(pid).slice(0, beats * 2);
     var used = []; v.f.forEach(function (f, i) { if (f >= 0) used.push(i); });
     var el = h('div', 'tb-bar');
-    el.appendChild(h('div', 'tb-chord', sym + '  ' + v.n));
+    el.appendChild(h('div', 'tb-chord', v.n === sym ? sym : sym + '  ' + v.n));
     var pm = '', cnt = '';
     var lines = used.slice().reverse().map(function () { return ''; });
     var COUNT = ['1', '&', '2', '&', '3', '&', '4', '&'];
@@ -182,7 +206,7 @@
   }
   // one bar as a grid, big, so a cursor can sit on the eighth note being played
   function bigBar(sym, pid, nextSym, partName, barNo, barCount) {
-    var v = S.voicings.power[sym], pat = pattern(pid);
+    var v = tv(sym), pat = pattern(pid);
     var used = []; v.f.forEach(function (f, i) { if (f >= 0) used.push(i); });
     var wrap = h('div', 'bb');
     var head = h('div', 'bb-head');
@@ -227,7 +251,7 @@
   }
   var gtrLast = [];
   function gtrHit(t, sym, muted, ringFor) {
-    var c = A.ctx(), v = S.voicings.power[sym];
+    var c = A.ctx(), v = tv(sym);
     gtrLast.forEach(function (g) { try { g.gain.setTargetAtTime(0.0001, t, 0.01); } catch (e) {} });
     gtrLast = [];
     var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = muted ? 900 : 3200;
@@ -370,7 +394,9 @@
 
     ui.strip = h('div', 'sp-strip');
     root.appendChild(ui.strip);
+    root.appendChild(tabvPicker());
     ui.tab = h('div', 'tb-live');
+    tabvListeners.push(function () { if (!play) { var l = bars(); drawStrip(l); show(0, l); } else drawStrip(play.list); });
     root.appendChild(ui.tab);
 
     var l0 = bars(); drawStrip(l0); show(0, l0);
@@ -514,7 +540,9 @@
     var atHint = h('p', 'at-hint', '아래 "구간 시작 표시"에서 구간을 한 번 표시하면, 이 타브가 영상 시간에 맞춰 움직입니다. 주황 칸이 지금 칠 8분음표입니다.');
     var atBig = h('div', 'at-big');
     var atRow = h('div', 'tb-row at-row');
+    atWrap.appendChild(tabvPicker());
     atWrap.appendChild(atHint); atWrap.appendChild(atBig); atWrap.appendChild(atRow);
+    tabvListeners.push(function () { var k = atKey; atKey = null; atBarKey = null; lastBar = null; if (k === 'idle') atIdle(); });
     root.appendChild(atWrap);
     var atKey = null, atBarKey = null, atSlot = -1, atMark = null;
     function secList(sec) { var l = []; for (var r = 0; r < (sec.repeat || 1); r++) l = l.concat(sec.chords); return l; }
@@ -862,6 +890,7 @@
   function buildSheet() {
     var box = document.getElementById('tab-sheet');
     if (!box) return;
+    if (!box.dataset.built) { box.dataset.built = '1'; box.parentNode.insertBefore(tabvPicker(), box); tabvListeners.push(buildSheet); }
     var sec = S.sections.filter(function (x) { return x.parts; })[0];
     var list = [];
     sec.parts.forEach(function (pid) {
