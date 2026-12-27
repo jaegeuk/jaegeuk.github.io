@@ -554,7 +554,13 @@
                        dur: x ? isoDur(x.contentDetails.duration) : '', sec: x ? isoSec(x.contentDetails.duration) : 0,
                        prio: coPrioOf(unesc(it.snippet.channelTitle) + ' ' + unesc(it.snippet.title)),
                        embeddable: !x || x.status.embeddable !== false };
-            }).filter(function (r) { return KARAOKE.test(r.ch + ' ' + r.title); });
+            }).filter(function (r) { return KARAOKE.test(r.ch + ' ' + r.title); })
+              .filter(function (r) {                        // one row per song per channel
+                var k = r.ch + '|' + (altKey(r.title) || norm(r.title));
+                if (this[k]) return false;
+                this[k] = true;
+                return true;
+              }, {});
           });
       })
       .then(function (rows) {
@@ -644,6 +650,14 @@
              coPrio(a.it.ch) - coPrio(b.it.ch) ||
              (a.pos === 0 ? 0 : 1) - (b.pos === 0 ? 0 : 1) ||
              a.it.st.length - b.it.st.length;
+    });
+    // one row per song per karaoke source (re-uploads, key versions…)
+    var seenSong = {};
+    hits = hits.filter(function (h) {
+      var k = h.it.ch + '|' + (altKey(h.it.title) || h.it.n);
+      if (seenSong[k]) return false;
+      seenSong[k] = true;
+      return true;
     });
     var ol = $('results');
     ol.innerHTML = '';
