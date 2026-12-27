@@ -241,3 +241,7 @@
 .al-pan input { width: 120px; vertical-align: middle; }
 .al-viewhelp { font-size: 0.82rem; }
 .al-yt video { background: #000; }
+
+/* the play-along panel breaks out of the text column so the video is big */
+#along { width: min(1100px, calc(100vw - 32px)); position: relative; left: 50%; transform: translateX(-50%); box-sizing: border-box; }
+@media (min-width: 900px) { #along .sp-now { font-size: 4rem; } #along .bb-c { font-size: 1.5rem; padding: 6px 0; } #along .bb-chord { font-size: 2.2rem; } }
