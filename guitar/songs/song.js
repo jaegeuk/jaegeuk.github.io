@@ -180,6 +180,32 @@
     el.appendChild(pre);
     return el;
   }
+  // one bar as a grid, big, so a cursor can sit on the eighth note being played
+  function bigBar(sym, pid, nextSym, partName, barNo, barCount) {
+    var v = S.voicings.power[sym], pat = pattern(pid);
+    var used = []; v.f.forEach(function (f, i) { if (f >= 0) used.push(i); });
+    var wrap = h('div', 'bb');
+    var head = h('div', 'bb-head');
+    head.appendChild(h('span', 'bb-chord', sym));
+    head.appendChild(h('span', 'bb-sub', v.n + ' · ' + partName + ' ' + barNo + '/' + barCount + '마디'));
+    if (nextSym) head.appendChild(h('span', 'bb-next', '다음 ' + nextSym));
+    wrap.appendChild(head);
+    var g = h('div', 'bb-grid');
+    function cell(txt, cls, k) { var c = h('div', 'bb-c' + (cls ? ' ' + cls : '') + (k != null ? ' k' + k : ''), txt); g.appendChild(c); }
+    cell('', 'bb-lab');
+    for (var k = 0; k < 8; k++) cell(pat[k] === 'M' ? 'PM' : '', 'bb-pm', k);
+    used.slice().reverse().forEach(function (si) {
+      cell(STR[si], 'bb-lab');
+      for (var k = 0; k < 8; k++) {
+        var ch = pat[k];
+        cell(ch === 'X' || ch === 'M' ? String(v.f[si]) : '–', ch === 'X' ? 'bb-hit' : ch === 'M' ? 'bb-hit bb-mute' : 'bb-ring', k);
+      }
+    });
+    cell('', 'bb-lab');
+    ['1', '&', '2', '&', '3', '&', '4', '&'].forEach(function (x, k) { cell(x, 'bb-count', k); });
+    wrap.appendChild(g);
+    return wrap;
+  }
   function renderTab(box, list, beats) {
     box.innerHTML = '';
     var last = null, row = null;
@@ -483,6 +509,50 @@
     stage.appendChild(left); stage.appendChild(dia);
     root.appendChild(stage);
 
+    var atWrap = h('div', 'at-wrap');
+    var atHint = h('p', 'at-hint', '아래 "구간 시작 표시"에서 구간을 한 번 표시하면, 이 타브가 영상 시간에 맞춰 움직입니다. 주황 칸이 지금 칠 8분음표입니다.');
+    var atBig = h('div', 'at-big');
+    var atRow = h('div', 'tb-row at-row');
+    atWrap.appendChild(atHint); atWrap.appendChild(atBig); atWrap.appendChild(atRow);
+    root.appendChild(atWrap);
+    var atKey = null, atBarKey = null, atSlot = -1, atMark = null;
+    function secList(sec) { var l = []; for (var r = 0; r < (sec.repeat || 1); r++) l = l.concat(sec.chords); return l; }
+    function atSection(sec, mark) {
+      atRow.innerHTML = '';
+      secList(sec).forEach(function (sym, i) {
+        var e = barEl(sym, sec.id, 4); e.dataset.i = i;
+        e.title = mark ? '이 마디로 이동' : '';
+        e.onclick = function () { if (atMark && src) src.seek(atMark.t + i * 4 * 60 / st.bpm + 0.01); };
+        atRow.appendChild(e);
+      });
+    }
+    function atShowBar(sec, i) {
+      var l = secList(sec);
+      atBig.innerHTML = '';
+      atBig.appendChild(bigBar(l[i], sec.id, l[(i + 1) % l.length], sec.name, i + 1, l.length));
+      atRow.querySelectorAll('.tb-bar').forEach(function (e) { e.classList.toggle('on', +e.dataset.i === i); });
+      var on = atRow.querySelector('.tb-bar.on');
+      if (on) { var top = on.offsetTop - atRow.offsetTop; if (top < atRow.scrollTop || top + on.offsetHeight > atRow.scrollTop + atRow.clientHeight) atRow.scrollTop = Math.max(0, top - 10); }
+      atSlot = -1;
+    }
+    function atCursor(slot) {
+      if (slot === atSlot) return;
+      atBig.querySelectorAll('.bb-c.cur').forEach(function (c) { c.classList.remove('cur'); });
+      atBig.querySelectorAll('.bb-c.past').forEach(function (c) { c.classList.remove('past'); });
+      if (slot >= 0) {
+        atBig.querySelectorAll('.k' + slot).forEach(function (c) { c.classList.add('cur'); });
+        for (var k = 0; k < slot; k++) atBig.querySelectorAll('.k' + k).forEach(function (c) { c.classList.add('past'); });
+      }
+      atSlot = slot;
+    }
+    function atIdle() {
+      if (atKey === 'idle') return;
+      var sec = S.sections[0];
+      atSection(sec, null); atShowBar(sec, 0); atCursor(-1);
+      atHint.hidden = false; atKey = 'idle'; atBarKey = null; atMark = null;
+    }
+    atIdle();
+
     root.appendChild(h('h3', null, '구간 시작 표시'));
     root.appendChild(h('p', 'al-help', '노래를 들으면서 각 구간의 첫 박(1박)에 해당 버튼을 누르세요. 한 번 표시하면 저장되고, 그다음부터는 코드 표시가 노래를 따라갑니다. 같은 구간이 두 번 나오면 두 번 다 누르면 됩니다. 버튼은 보통 조금 늦게 눌리므로 0.15초 당겨서 저장합니다. 코드가 노래보다 빠르거나 늦으면 ±로 0.1초씩 고치세요.'));
     var markBtns = h('div', 'roots al-markbtns');
@@ -555,7 +625,7 @@
       if (loopAB.on && loopAB.b != null && t >= loopAB.b) src.seek(loopAB.a || 0);
       var m = marks(), cur = null;
       for (var i = 0; i < m.length; i++) if (m[i].t <= t + 0.02) cur = m[i];
-      if (!cur) { if (lastBar !== 'none') { nowEl.textContent = '–'; subEl.textContent = m.length ? '첫 표시 전' : '구간 시작을 표시하면 코드가 노래를 따라갑니다'; nextEl.textContent = ''; dia.innerHTML = ''; lastBar = 'none'; } return; }
+      if (!cur) { atIdle(); if (lastBar !== 'none') { nowEl.textContent = '–'; subEl.textContent = m.length ? '첫 표시 전' : '구간 시작을 표시하면 코드가 노래를 따라갑니다'; nextEl.textContent = ''; dia.innerHTML = ''; lastBar = 'none'; } return; }
       var sec = secById(cur.id);
       var list = [];
       for (var r = 0; r < (sec.repeat || 1); r++) list = list.concat(sec.chords);
@@ -574,6 +644,10 @@
         lastBar = keyNow;
       }
       dots.querySelectorAll('span').forEach(function (s, k) { s.className = k === beat ? 'on' + (k === 0 ? ' accent' : '') : ''; });
+      var secKey = cur.id + '@' + cur.t;
+      if (secKey !== atKey) { atSection(sec, cur); atKey = secKey; atMark = cur; atHint.hidden = true; atBarKey = null; }
+      if (keyNow !== atBarKey) { atShowBar(sec, idx); atBarKey = keyNow; }
+      atCursor(Math.floor(beats * 2) % 8);
     }
     setInterval(follow, 40);
 
