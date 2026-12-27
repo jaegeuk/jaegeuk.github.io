@@ -6,8 +6,8 @@
   <title>집 노래방 · 프로젝터 화면</title>
   <meta name="description" content="집 노래방의 프로젝터 화면: 반주 영상과 점수를 큰 화면에 보여 줍니다. 폰이 마이크와 리모컨이 됩니다.">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="karaoke.css?v=202612241811">
-  <link rel="stylesheet" href="board.css?v=202612241811">
+  <link rel="stylesheet" href="karaoke.css?v=202612261930">
+  <link rel="stylesheet" href="board.css?v=202612261930">
   <link rel="icon" href="icon-192.png">
 </head>
 <body class="board">
@@ -45,6 +45,7 @@
         <p id="score-title" class="score-title"></p>
         <p class="score-num"><span id="score-num">0</span><small>점</small></p>
         <p id="score-msg" class="score-msg"></p>
+        <div id="score-event" class="score-event" hidden></div>
         <div id="score-bars" class="score-bars"></div>
         <p id="score-next" class="score-next"></p>
       </div>
@@ -55,6 +56,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script src="../tv/qr.js"></script>
-  <script src="board.js?v=202612241811"></script>
+  <script src="fx.js?v=202612261930"></script>
+  <script src="board.js?v=202612261930"></script>
 </body>
 </html>

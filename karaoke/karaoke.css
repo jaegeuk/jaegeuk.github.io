@@ -278,3 +278,34 @@ body.big .k-nav, body.big .k-top { display: none; }
 .k-history .t .song, .k-queue .t .song { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .k-history .t .artist, .k-queue .t .artist { color: var(--muted); font-size: 0.78rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .k-book .t { white-space: nowrap; }
+
+/* score show (fx.js) */
+.score { overflow: hidden; }
+.score-num span.pop { animation: pop .5s ease; }
+.score-num span.stamp { animation: stamp .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes stamp { 0% { transform: scale(3) rotate(-12deg); opacity: 0; } 60% { transform: scale(.92) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+.score-num span.wobble { animation: wobble 1.6s ease; }
+@keyframes wobble { 0%,100% { transform: rotate(0); } 15% { transform: rotate(-8deg) translateY(4%); } 30% { transform: rotate(6deg); } 45% { transform: rotate(-4deg) translateY(6%); } 60% { transform: rotate(2deg); } }
+.score-num span.thinking { font-size: 2.6em; color: #c9c3ff; -webkit-text-fill-color: #c9c3ff; }
+.score-card.shake { animation: shake .5s ease; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-3%); } 40% { transform: translateX(3%); } 60% { transform: translateX(-2%); } 80% { transform: translateX(2%); } }
+.score-card.jump { animation: jump .6s ease; }
+@keyframes jump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-6%); } }
+.score-event { display: inline-flex; flex-direction: column; gap: .15em; margin: -.2em auto .9em; padding: .5em 1.4em; border-radius: .8em; font-size: 1.15em; animation: evpop .5s cubic-bezier(.2,1.6,.4,1); }
+.score-event[hidden] { display: none; }
+.score-event b { font-size: 1.25em; }
+.score-event.bonus { background: linear-gradient(135deg, #f5c542, #ff9f43); color: #2a1600; box-shadow: 0 0 1.5em rgba(245,197,66,.5); }
+.score-event.penalty { background: linear-gradient(135deg, #ff6b6b, #c44569); color: #fff; box-shadow: 0 0 1.5em rgba(255,107,107,.45); }
+@keyframes evpop { 0% { transform: scale(.2) rotate(-8deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.score.perfect .score-msg { background: linear-gradient(90deg, #ff6b6b, #f5c542, #4fc797, #7fb0ea, #c9c3ff, #ff6b6b); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 2em; animation: rainbow 1.5s linear infinite; }
+@keyframes rainbow { to { background-position: 200% 0; } }
+.balloon { position: absolute; bottom: -15%; width: 2.2em; height: 2.8em; border-radius: 50% 50% 45% 45%; opacity: .9; pointer-events: none; animation: rise linear forwards; }
+.balloon::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 2.5em; background: rgba(255,255,255,.5); }
+@keyframes rise { to { transform: translateY(-130vh) rotate(8deg); } }
+.fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.score-card { position: relative; z-index: 1; }
+.score-num span.thinking + small { visibility: hidden; }
+/* phone: a taller box while the score shows, so the bonus card and bars fit */
+.kapp .stage.show-score { aspect-ratio: 4 / 5; }
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 540px) { .kapp .stage.show-score { aspect-ratio: auto; } }

@@ -545,6 +545,7 @@
               return { id: it.id.videoId, title: unesc(it.snippet.title), ch: unesc(it.snippet.channelTitle),
                        thumb: (it.snippet.thumbnails.medium || it.snippet.thumbnails.default || {}).url,
                        dur: x ? isoDur(x.contentDetails.duration) : '', sec: x ? isoSec(x.contentDetails.duration) : 0,
+                       prio: coPrioOf(unesc(it.snippet.channelTitle) + ' ' + unesc(it.snippet.title)),
                        embeddable: !x || x.status.embeddable !== false };
             }).filter(function (r) { return KARAOKE.test(r.ch + ' ' + r.title); });
           });
@@ -618,6 +619,8 @@
     }).catch(function () {});
   }
 
+  function coPrio(ch) { return ch === 'KY' ? 0 : ch === 'TJ' ? 1 : 2; }
+  function coPrioOf(text) { return /금영|KY\s*(Karaoke|ENTER|노래방)|KYKaraoke/i.test(text) ? 0 : /TJ\s*(노래방|Karaoke)|TJKaraoke|태진|Ziller/i.test(text) ? 1 : 2; }
   function catSearch(raw) {
     var seq = ++searchSeq;
     var n = norm(raw), cho = /^[ㄱ-ㅎ]+$/.test(n);
@@ -627,10 +630,10 @@
       var pos = cho ? it.ini.indexOf(n) : it.n.indexOf(n);
       if (pos >= 0) hits.push({ it: it, pos: pos });
     }
-    // starts-with first, then plays-here (금영) first, then shorter titles
+    // 금영 first, then TJ, then other channels; within each, titles that start with the words, then shorter ones
     hits.sort(function (a, b) {
-      return (a.pos === 0 ? 0 : 1) - (b.pos === 0 ? 0 : 1) ||
-             (a.it.def === true ? 0 : a.it.def === false ? 2 : 1) - (b.it.def === true ? 0 : b.it.def === false ? 2 : 1) ||
+      return coPrio(a.it.ch) - coPrio(b.it.ch) ||
+             (a.pos === 0 ? 0 : 1) - (b.pos === 0 ? 0 : 1) ||
              a.it.st.length - b.it.st.length;
     });
     var ol = $('results');
@@ -638,7 +641,7 @@
     if (seq !== searchSeq) return;
     hits.slice(0, 60).forEach(function (h, k) {
       var it = h.it;
-      ol.appendChild(resultRow({ id: it.id, title: it.title, ch: it.chName,
+      ol.appendChild(resultRow({ id: it.id, title: it.title, ch: it.chName, prio: coPrio(it.ch),
         thumb: 'https://i.ytimg.com/vi/' + it.id + '/mqdefault.jpg', dur: '', sec: 0, embeddable: true,
         def: it.def }, k));
     });
@@ -924,13 +927,19 @@
   function sortResults() {
     var ol = $('results');
     var items = Array.prototype.slice.call(ol.children);
-    items.sort(function (a, b) { return (+a.getAttribute('data-rank') - +b.getAttribute('data-rank')) || (+a.getAttribute('data-i') - +b.getAttribute('data-i')); });
+    // 금영 · TJ first; inside each group songs that play here first
+    items.sort(function (a, b) {
+      return (+a.getAttribute('data-prio') - +b.getAttribute('data-prio')) ||
+             (+a.getAttribute('data-rank') - +b.getAttribute('data-rank')) ||
+             (+a.getAttribute('data-i') - +b.getAttribute('data-i'));
+    });
     items.forEach(function (li) { ol.appendChild(li); });
   }
   function resultRow(r, i) {
     var li = document.createElement('li');
     li.setAttribute('data-id', r.id);
     li.setAttribute('data-i', i || 0);
+    li.setAttribute('data-prio', r.prio != null ? r.prio : 2);
     li.innerHTML = '<img alt="" loading="lazy"><span class="m"><b></b><small></small></span><span class="st"></span><button type="button" class="cast" title="YouTube 앱으로 틀고(캐스트) 채점">📺</button><button type="button" class="pick">예약</button>';
     li.querySelector('img').src = r.thumb || '';
     var parts = splitTitle(r.title);
@@ -1098,7 +1107,7 @@
   /* score as a phone notification while the YouTube app is in front */
   var lastResult = null;
   function notifyScore() {
-    lastResult = finalScore();
+    lastResult = decorate(finalScore());
     var msg = lastResult.empty ? '노래 소리를 거의 듣지 못했어요' : lastResult.score + '점 · ' + message(lastResult);
     var next = queue[0];
     var body = shortTitle(current.title || '') + (next ? '\n다음 곡: ' + shortTitle(next.title || next.id) : '');
@@ -1308,21 +1317,35 @@
     return '다음 곡은 더 잘할 수 있어요';
   }
 
+  /* the show: reveal style and an occasional 보너스 / 벌칙, decided once so the projector shows the same */
+  function decorate(r) {
+    if (r.decorated) return r;
+    r.decorated = true;
+    r.base = r.score;
+    if (r.empty || !window.KFX) { r.style = 'drum'; return r; }
+    var pk = KFX.pick(r.score);
+    r.style = pk.style;
+    r.event = pk.event;
+    if (r.event && r.event.d) r.score = Math.max(0, Math.min(100, r.score + r.event.d));
+    return r;
+  }
   function showScore(pre) {
     if (!current) return;
-    var r = pre || finalScore();
+    var r = decorate(pre || finalScore());
     lastResult = null;
     var song = current;
     current.done = true;
     $('linked').hidden = true;
     if (linkOpen()) {
-      linkSend({ type: 'score', score: r.score, msg: message(r), title: shortTitle(song.title || ''), empty: !!r.empty,
+      linkSend({ type: 'score', score: r.score, base: r.base, style: r.style, event: r.event || null,
+                 msg: message(r), title: shortTitle(song.title || ''), empty: !!r.empty,
                  bars: r.empty ? null : { acc: pct(r.acc), stab: pct(r.stab), part: pct(r.part), vol: pct(r.vol), range: pct(r.range) } });
       scheduleAutoNext();
     }
     if (r.score > 0) {
       var rec = { title: song.title || song.id || '제목 없음', id: song.id || null, score: r.score, at: Date.now() };
       if (!r.empty) rec.r = { acc: pct(r.acc), stab: pct(r.stab), part: pct(r.part), vol: pct(r.vol), range: pct(r.range) };
+      if (r.event) rec.ev = { kind: r.event.kind, text: r.event.text, d: r.event.d || 0 };
       if (!rec.id && lib['t:' + rec.title]) { delete lib['t:' + rec.title]; save('karaoke-library-v1', lib); }
       log.unshift(rec);
       if (log.length > 2000) log.length = 2000;
@@ -1334,7 +1357,7 @@
     var box = $('score');
     box.classList.remove('done');
     box.hidden = false;
-    $('score-title').textContent = song.title || '';
+    $('score-title').textContent = shortTitle(song.title || '');
     $('score-msg').textContent = '';
     var bars = $('score-bars');
     bars.innerHTML = '';
@@ -1347,20 +1370,14 @@
     updateSkip();
     (queue.length ? $('score-next') : $('score-again')).focus();
 
-    // drumroll, count up, then the reveal
-    var num = $('score-num'), t0 = performance.now(), dur = r.score ? 2600 : 600;
-    var stopRoll = drumroll(dur);
-    (function step(now) {
-      var p = Math.min(1, (now - t0) / dur);
-      num.textContent = p < 1 ? Math.floor(Math.random() * 100) : r.score;
-      if (p < 1) { setTimeout(function () { requestAnimationFrame(step); }, 45); return; }
-      stopRoll();
+    if (window.KFX) {
+      KFX.reveal({ box: box, num: $('score-num'), msg: $('score-msg'), bars: bars, ev: $('score-event'),
+                   score: r.score, base: r.base, text: message(r), event: r.event, style: r.style, empty: !!r.empty, ctx: audioCtx });
+    } else {
       box.classList.add('done');
+      $('score-num').textContent = r.score;
       $('score-msg').textContent = message(r);
-      bars.querySelectorAll('i').forEach(function (i) { i.style.width = i.getAttribute('data-w') + '%'; });
-      if (r.score >= 70) fanfare(r.score >= 90);
-      if (r.score >= 90) confetti(box);
-    })(t0);
+    }
   }
 
   $('score-next').addEventListener('click', function () {
@@ -1536,7 +1553,7 @@
         var li = document.createElement('li');
         if (h === best) li.className = 'best';
         selectable(li, 'L' + h.at);
-        var parts = h.r ? '음정 ' + h.r.acc + ' · 안정 ' + h.r.stab : '';
+        var parts = h.ev ? (h.ev.kind === 'bonus' ? '🎁 ' : '🎲 ') + h.ev.text : h.r ? '음정 ' + h.r.acc + ' · 안정 ' + h.r.stab : '';
         li.innerHTML = '<span class="s">' + h.score + '</span><span class="t">' + titleHtml(h.title) + '</span>' +
           '<span class="p">' + parts + '</span><span class="d">' + day(h.at) + ' ' + hm(h.at) + '</span>';
         if (selectMode) li.insertBefore(checkbox('L' + h.at), li.firstChild);
@@ -1985,6 +2002,7 @@
     var stageNeeded = !$('score').hidden || !$('blocked').hidden || !$('listen').hidden || document.body.classList.contains('big') ||
       (active && !linkOpen() && !!player);
     $('stage').hidden = !stageNeeded;
+    $('stage').classList.toggle('show-score', !$('score').hidden);
   }
   setInterval(updateNow, 400);
   updateNow();

@@ -167,28 +167,16 @@
   function showScore(r) {
     $('b-live').hidden = true; $('b-next').hidden = true; msg('');
     var box = $('score');
-    box.classList.remove('done'); box.hidden = false;
+    box.hidden = false;
     $('score-title').textContent = r.title || '';
-    $('score-msg').textContent = '';
     $('score-next').textContent = '';
     var bars = $('score-bars'); bars.innerHTML = '';
     if (!r.empty && r.bars) LABELS.forEach(function (l) {
       var v = r.bars[l[0]] || 0;
       bars.insertAdjacentHTML('beforeend', '<b>' + l[1] + '</b><span class="bar"><i data-w="' + v + '"></i></span><span>' + v + '</span>');
     });
-    var num = $('score-num'), t0 = performance.now(), dur = r.score ? 2600 : 600;
-    var stop = drumroll(dur);
-    (function step(now) {
-      var p = Math.min(1, (now - t0) / dur);
-      num.textContent = p < 1 ? Math.floor(Math.random() * 100) : r.score;
-      if (p < 1) { setTimeout(function () { requestAnimationFrame(step); }, 45); return; }
-      stop();
-      box.classList.add('done');
-      $('score-msg').textContent = r.msg || '';
-      bars.querySelectorAll('i').forEach(function (i) { i.style.width = i.getAttribute('data-w') + '%'; });
-      if (r.score >= 70) fanfare(r.score >= 90);
-      if (r.score >= 90) confetti(box);
-    })(t0);
+    KFX.reveal({ box: box, num: $('score-num'), msg: $('score-msg'), bars: bars, ev: $('score-event'),
+                 score: r.score, base: r.base != null ? r.base : r.score, text: r.msg, event: r.event, style: r.style, empty: !!r.empty, ctx: audioCtx });
   }
 
   var nextTimer = 0;

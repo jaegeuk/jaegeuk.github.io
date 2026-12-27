@@ -6,7 +6,7 @@
   <title>집 노래방 · Jaegeuk Kim</title>
   <meta name="description" content="YouTube 노래방 반주를 틀고 마이크로 부르면, 노래가 끝날 때 점수가 나오는 집 노래방 페이지.">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="karaoke.css?v=202612241811">
+  <link rel="stylesheet" href="karaoke.css?v=202612261930">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1d1440">
   <link rel="icon" href="icon-192.png">
@@ -73,6 +73,7 @@
           <p id="score-title" class="score-title"></p>
           <p class="score-num"><span id="score-num">0</span><small>점</small></p>
           <p id="score-msg" class="score-msg"></p>
+          <div id="score-event" class="score-event" hidden></div>
           <div id="score-bars" class="score-bars"></div>
           <div class="score-actions">
             <button type="button" id="score-next" class="k-btn k-primary">다음 곡 ▶</button>
@@ -224,7 +225,7 @@
           <button type="button" id="big-btn" class="k-btn">🖥 폰 화면 크게 보기</button>
           <span id="install-row" hidden><button type="button" id="install-btn" class="k-btn">📲 앱으로 설치</button></span>
         </div>
-        <p class="k-hint">버전 202612241811 · 새 버전이 안 보이면 앱을 닫았다 다시 여세요.</p>
+        <p class="k-hint">버전 202612261930 · 새 버전이 안 보이면 앱을 닫았다 다시 여세요.</p>
         <p class="k-hint">내 노래에서 곡을 빼려면 <b>선택</b>을 누르고 고른 뒤 <b>선택 삭제</b>를 누르세요. 앱으로 설치하면 YouTube 앱의 <b>공유</b> 메뉴에 집 노래방이 생깁니다.</p>
       </div>
 
@@ -233,6 +234,7 @@
         <p><b>가장 편한 방법</b>: ⚙에서 프로젝터를 연결해 두고, 🔍에서 곡을 누르면 프로젝터에서 반주가 나옵니다. 다 부르면 <b>⏹ 끝내고 점수</b>를 누르거나 영상이 끝날 때 프로젝터에 점수가 뜨고, 예약한 다음 곡이 12초 뒤 이어집니다.</p>
         <p><b>TJ 공식 영상처럼 막힌 곡</b>은 📺를 누르면 프로젝터 YouTube 앱에서 나옵니다. 폰이 뒤에서 듣고 채점해, 끝나면 알림으로 점수를 알려 주고, 프로젝터 브라우저로 돌아오면 점수가 보입니다.</p>
         <p><b>점수</b>: YouTube 반주에는 악보 데이터가 없어서 목소리 자체를 봅니다 — 음정(음에 딱 맞는지), 안정감(길게 낸 음이 흔들리지 않는지), 참여(노래한 비율), 성량(반주보다 또렷한지), 음역(낮은 음부터 높은 음까지). 폰은 부르는 사람 쪽에 가깝게 두세요.</p>
+        <p><b>점수 쇼</b>: 점수는 북소리, 슬롯머신, 게이지, 도장 쾅 중 하나로 공개되고, 점수에 따라 불꽃놀이·꽃가루·풍선·띠로리가 나옵니다. 가끔 <b>🎁 보너스</b>(점수 추가)나 <b>🎲 벌칙</b>(애교, 춤, 옆 사람이 다음 곡 고르기 같은 미션)이 터집니다.</p>
       </details>
     </section>
   </main>
@@ -245,7 +247,8 @@
     <button type="button" data-go="set"><b>⚙</b><span>설정</span></button>
   </nav>
 
-  <script src="karaoke.js?v=202612241811"></script>
+  <script src="fx.js?v=202612261930"></script>
+  <script src="karaoke.js?v=202612261930"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});</script>
 </body>
 </html>

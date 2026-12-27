@@ -1,7 +1,7 @@
 /* 집 노래방 service worker: makes the page installable (and a YouTube share target).
    Network first; falls back to the last copy of the page files when offline. */
-var CACHE = 'karaoke-v3';
-var SHELL = ['./', 'index.html', 'karaoke.css', 'karaoke.js', '../style.css', 'icon-192.png'];
+var CACHE = 'karaoke-v4';
+var SHELL = ['./', 'index.html', 'karaoke.css', 'karaoke.js', 'fx.js', '../style.css', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
   self.skipWaiting();
