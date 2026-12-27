@@ -235,3 +235,9 @@
 .tabv button { font: inherit; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer; }
 .tabv button:hover { border-color: var(--link); }
 .tabv button[aria-pressed="true"] { border-color: var(--link); color: var(--link); font-weight: 600; }
+.al-view { gap: 6px; margin: 2px 0 4px; }
+.al-vg { display: inline-flex; gap: 4px; margin-right: 6px; }
+.panel .al-vg button { font-size: 0.82rem; padding: 3px 10px; }
+.al-pan input { width: 120px; vertical-align: middle; }
+.al-viewhelp { font-size: 0.82rem; }
+.al-yt video { background: #000; }

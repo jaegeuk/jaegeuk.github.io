@@ -495,6 +495,56 @@
     var media = h('div', 'al-media');
     root.appendChild(media);
 
+    /* view: show only the top part of the video (where many covers put their sheet), optionally zoomed */
+    st.view = st.view || { part: 1, zoom: 1, x: 0.5 };
+    var viewRow = h('div', 'metro al-view');
+    viewRow.appendChild(h('span', 'h-muted', '영상 보기'));
+    function vbtns(key, list) {
+      var g = h('span', 'al-vg');
+      list.forEach(function (x) {
+        var b = h('button', null, x[1]); b.type = 'button';
+        b.setAttribute('aria-pressed', st.view[key] === x[0] ? 'true' : 'false');
+        b.onclick = function () {
+          st.view[key] = x[0]; persist();
+          g.querySelectorAll('button').forEach(function (y) { y.setAttribute('aria-pressed', y === b ? 'true' : 'false'); });
+          applyView();
+        };
+        g.appendChild(b);
+      });
+      viewRow.appendChild(g);
+    }
+    vbtns('part', [[1, '전체'], [0.5, '위 1/2'], [0.34, '위 1/3'], [0.25, '위 1/4']]);
+    vbtns('zoom', [[1, '1×'], [1.5, '1.5×'], [2, '2×']]);
+    var panL = h('label', 'h-muted al-pan', '가로 ');
+    var pan = h('input'); pan.type = 'range'; pan.min = 0; pan.max = 100; pan.value = Math.round(st.view.x * 100);
+    pan.oninput = function () { st.view.x = +pan.value / 100; persist(); applyView(); };
+    panL.appendChild(pan); viewRow.appendChild(panL);
+    root.appendChild(viewRow);
+    root.appendChild(h('p', 'al-help al-viewhelp', '영상 위쪽에 악보가 나오는 영상이면 "위 1/3"이나 "위 1/4"로 그 부분만 남기고, 작으면 1.5×·2×로 키운 뒤 "가로"로 위치를 맞추세요. 잘린 동안에는 위의 재생·속도·반복 버튼으로 조작합니다.'));
+    function applyView() {
+      var fr = media.querySelector('.al-yt');
+      viewRow.hidden = !fr;
+      root.querySelector('.al-viewhelp').hidden = !fr;
+      panL.hidden = st.view.zoom <= 1;
+      if (!fr) return;
+      var child = fr.firstElementChild;
+      if (!child) return;
+      var W = media.clientWidth || fr.clientWidth;
+      var ratio = 9 / 16;
+      if (child.tagName === 'VIDEO' && child.videoWidth) ratio = child.videoHeight / child.videoWidth;
+      var z = st.view.zoom, iw = W * z, ih = W * ratio * z;
+      fr.style.aspectRatio = 'auto';
+      fr.style.height = Math.round(ih * st.view.part) + 'px';
+      child.style.inset = 'auto';
+      child.style.position = 'absolute';
+      child.style.width = Math.round(iw) + 'px';
+      child.style.height = Math.round(ih) + 'px';
+      child.style.left = Math.round(-(iw - W) * st.view.x) + 'px';
+      child.style.top = '0px';
+    }
+    window.addEventListener('resize', applyView);
+    new MutationObserver(function () { setTimeout(applyView, 0); }).observe(media, { childList: true, subtree: true });
+
     /* transport */
     var tr = h('div', 'metro al-tr');
     function btn(label, fn, title) { var b = h('button', null, label); b.type = 'button'; if (title) b.title = title; b.onclick = fn; tr.appendChild(b); return b; }
@@ -752,9 +802,11 @@
       var f = fileIn.files && fileIn.files[0];
       if (!f) return;
       media.innerHTML = '';
-      var el = h(f.type.indexOf('video') === 0 ? 'video' : 'audio');
+      var isVideo = f.type.indexOf('video') === 0;
+      var el = h(isVideo ? 'video' : 'audio');
       el.src = URL.createObjectURL(f); el.controls = true; el.preload = 'auto'; el.className = 'al-el';
-      media.appendChild(el);
+      if (isVideo) { var vf = h('div', 'al-yt'); vf.appendChild(el); media.appendChild(vf); el.addEventListener('loadedmetadata', applyView); }
+      else media.appendChild(el);
       useAudioEl(el, 'file:' + f.name + ':' + f.size, '파일: ' + f.name + ' (구간 표시는 같은 파일이면 다음에도 유지됩니다)');
     };
 
