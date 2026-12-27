@@ -380,7 +380,7 @@
       if (player) return;
       player = new YT.Player('yt', {
         width: '100%', height: '100%', videoId: song.id,
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0 },
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, cc_load_policy: 0, iv_load_policy: 3, cc_lang_pref: 'none' },
         events: {
           onReady: function () {
             playerReady = true;
@@ -394,8 +394,15 @@
     });
   }
 
+  /* karaoke videos carry their own lyrics: keep YouTube captions off even if the account turns them on */
+  function noCaptions(p) {
+    try { p.unloadModule('captions'); } catch (e) {}
+    try { p.unloadModule('cc'); } catch (e) {}
+    try { p.setOption('captions', 'track', {}); } catch (e) {}
+  }
   function onState(e) {
     var s = e.data;
+    if (s === 1 || s === 3) noCaptions(player);
     if (s === 1) {                                     // playing
       if (current && !current.titled && player.getVideoData) {
         var t = player.getVideoData().title;

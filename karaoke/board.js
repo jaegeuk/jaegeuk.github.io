@@ -114,10 +114,11 @@
       if (player) return;
       player = new YT.Player('b-yt', {
         width: '100%', height: '100%', videoId: id,
-        playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, fs: 0 },
+        playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, fs: 0, cc_load_policy: 0, iv_load_policy: 3, cc_lang_pref: 'none' },
         events: {
           onReady: function () { ready = true; if (pendingId && pendingId !== id) player.loadVideoById(pendingId); else player.playVideo(); },
           onStateChange: function (e) {
+            if (e.data === 1 || e.data === 3) { try { player.unloadModule('captions'); player.unloadModule('cc'); player.setOption('captions', 'track', {}); } catch (x) {} }
             var s = { '-1': 'unstarted', 0: 'ended', 1: 'playing', 2: 'paused', 3: 'buffering', 5: 'cued' }[e.data];
             var dur = 0; try { dur = player.getDuration(); } catch (x) {}
             send({ type: 'state', s: s, dur: dur, id: curId });
