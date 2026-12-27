@@ -330,6 +330,8 @@
     var pick = h('div', 'al-pick');
     var urlIn = h('input', 'al-url'); urlIn.type = 'url'; urlIn.placeholder = 'YouTube 링크 붙여넣기 (공식 MV·오디오)';
     var DEF = S.video ? 'https://www.youtube.com/watch?v=' + S.video.id : '';
+    // a saved link that was only an earlier default follows the new default
+    if (st.yt && S.video && (S.video.oldIds || []).indexOf(ytId(st.yt)) >= 0) { delete st.yt; persist(); }
     urlIn.value = st.yt || DEF;
     var loadBtn = h('button', null, '불러오기'); loadBtn.type = 'button';
     var find = h('a', 'al-find', 'YouTube에서 찾기 ↗');
@@ -627,7 +629,7 @@
     if (S.video) {
       var cr = h('p', 'al-credit h-muted');
       cr.appendChild(document.createTextNode('기본 영상: ' + S.video.credit + ' '));
-      var ca = h('a', null, '(악보·반주 ↗)'); ca.href = S.video.href; ca.target = '_blank'; ca.rel = 'noopener';
+      var ca = h('a', null, S.video.label || '(출처 ↗)'); ca.href = S.video.href; ca.target = '_blank'; ca.rel = 'noopener';
       cr.appendChild(ca);
       root.insertBefore(cr, msg.nextSibling);
     }
