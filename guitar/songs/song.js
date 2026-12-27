@@ -329,7 +329,8 @@
     /* source picker */
     var pick = h('div', 'al-pick');
     var urlIn = h('input', 'al-url'); urlIn.type = 'url'; urlIn.placeholder = 'YouTube 링크 붙여넣기 (공식 MV·오디오)';
-    urlIn.value = st.yt || '';
+    var DEF = S.video ? 'https://www.youtube.com/watch?v=' + S.video.id : '';
+    urlIn.value = st.yt || DEF;
     var loadBtn = h('button', null, '불러오기'); loadBtn.type = 'button';
     var find = h('a', 'al-find', 'YouTube에서 찾기 ↗');
     find.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(S.search || S.id);
@@ -339,7 +340,13 @@
     fileLab.appendChild(fileIn);
     var tapBtn = h('button', 'al-tapbtn', '다른 곳에서 틀고 같이 치기'); tapBtn.type = 'button';
     tapBtn.title = 'YouTube 앱·다른 탭·스피커 등 어디서 틀든, 구간 시작에 맞춰 눌러서 코드를 따라가게 합니다';
-    pick.appendChild(urlIn); pick.appendChild(loadBtn); pick.appendChild(find); pick.appendChild(fileLab); pick.appendChild(tapBtn);
+    var defBtn = null;
+    if (DEF) {
+      defBtn = h('button', null, '기본 영상'); defBtn.type = 'button';
+      defBtn.title = S.video.credit + ' 영상으로 되돌리기';
+      defBtn.onclick = function () { urlIn.value = DEF; leaveTap(); loadYt(DEF, false); };
+    }
+    pick.appendChild(urlIn); pick.appendChild(loadBtn); if (defBtn) pick.appendChild(defBtn); pick.appendChild(find); pick.appendChild(fileLab); pick.appendChild(tapBtn);
     root.appendChild(pick);
     var msg = h('p', 'al-msg h-muted', '링크나 파일을 불러오면 여기에서 재생됩니다. 링크는 이 브라우저에 기억됩니다.');
     root.appendChild(msg);
@@ -616,6 +623,14 @@
     loadBtn.onclick = function () { leaveTap(); loadYt(urlIn.value, false); };
     urlIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') loadYt(urlIn.value, false); });
     if (st.yt) loadYt(st.yt, true);
+    else if (DEF) loadYt(DEF, true);
+    if (S.video) {
+      var cr = h('p', 'al-credit h-muted');
+      cr.appendChild(document.createTextNode('기본 영상: ' + S.video.credit + ' '));
+      var ca = h('a', null, '(악보·반주 ↗)'); ca.href = S.video.href; ca.target = '_blank'; ca.rel = 'noopener';
+      cr.appendChild(ca);
+      root.insertBefore(cr, msg.nextSibling);
+    }
     drawMarks();
 
     // keyboard: space = play/pause while not typing
