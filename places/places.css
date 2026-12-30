@@ -97,3 +97,26 @@
 .p-pin span { transform: rotate(45deg); }
 .leaflet-container { font: inherit; font-size: 13px; }
 .p-dialog input, .p-dialog textarea { font-weight: 400; }
+
+/* trip page */
+a.p-btn { text-decoration: none; }
+.t-guest { padding: 14px; margin-bottom: 12px; border: 1px solid var(--accent); border-radius: 12px; }
+.t-guest p { margin: 0 0 10px; }
+.t-tripbar { margin-bottom: 4px; }
+.t-stops > li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0 8px; }
+.t-stops > li.t-leg { padding: 4px 0; border: 0; font-size: 0.82rem; color: var(--muted); }
+.t-leg::before { content: ""; }
+.t-time { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--muted); padding-top: 2px; }
+.t-book { display: inline-block; margin-top: 4px; padding: 1px 10px; font-size: 0.82rem; border: 1px solid; border-radius: 999px; }
+.t-need { color: var(--danger); }
+.t-done { color: #1f7a52; }
+@media (prefers-color-scheme: dark) { .t-done { color: #4fc797; } }
+.t-actions { margin: 16px 0 0; }
+.t-books { margin: 28px 0 0; padding-top: 20px; }
+.t-books h2 { font-size: 1.1rem; }
+.papp .t-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
+.papp .t-check input { width: 20px; min-height: 20px; height: 20px; flex: none; }
+.t-num { display: grid; place-items: center; width: 30px; height: 30px; font-size: 14px; font-weight: 700; color: #fff; background: #c2492f; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4); }
+.papp button:disabled { opacity: 0.5; cursor: default; }
+.t-stops { margin: 0; padding: 0; list-style: none; }
+.p-found .p-links button { width: auto; padding: 8px 0; color: var(--link); border: 0; }
