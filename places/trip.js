@@ -46,10 +46,11 @@
     };
   }
   var trips = [], mine = [], cur = null, day = 0, guest = false;
-  try { trips = (JSON.parse(localStorage.getItem(KEY)) || []).map(cleanTrip).filter(Boolean); } catch (e) { /* storage off */ }
+  function loadTrips() { try { trips = (JSON.parse(localStorage.getItem(KEY)) || []).map(cleanTrip).filter(Boolean); } catch (e) { /* storage off */ } }
+  loadTrips();
   function save() {
     if (guest) return;
-    try { localStorage.setItem(KEY, JSON.stringify(trips)); } catch (e) { msg('이 기기에 저장하지 못했어요. 저장 공간이나 시크릿 모드를 확인해 주세요.'); }
+    try { localStorage.setItem(KEY, JSON.stringify(trips)); window.Sync.changed(); } catch (e) { msg('이 기기에 저장하지 못했어요. 저장 공간이나 시크릿 모드를 확인해 주세요.'); }
   }
   function msg(t) { $('msg').textContent = t; }
   function byTime(a, b) { return (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0; }
@@ -295,8 +296,9 @@
   try { ai = !!calUrl && localStorage.getItem(AI) === '1'; } catch (e) { /* storage off */ }
   function setAi(on) { ai = on; try { localStorage.setItem(AI, on ? '1' : '0'); } catch (e) { /* this visit only */ } showAi(); }
   /* ---- settings: the Google connection and the backup in one place ---- */
-  function openSet() { $('set-bak').textContent = ''; if (!$('set-dlg').open) $('set-dlg').showModal(); $('set-dlg').scrollTop = 0; showSet(true); }
+  function openSet() { if (!$('set-dlg').open) $('set-dlg').showModal(); $('set-dlg').scrollTop = 0; showSet(true); }
   function showSet(check) {
+    showBak(); if (check && calUrl) window.Sync.now();
     var on = !!calUrl, say = function (t) { $('set-msg').textContent = t; };
     $('set-cal').textContent = on ? '연결됨' : '연결 안 됨'; $('set-ai').textContent = ai ? '켜짐' : on ? '꺼짐 (스크립트에 GEMINI_KEY 필요)' : '연결 안 됨';
     $('set-on').style.display = on ? 'none' : ''; $('set-off').style.display = $('set-check').style.display = on ? '' : 'none';
@@ -325,30 +327,10 @@
   $('set-check').addEventListener('click', function () { showSet(true); });
   $('set-off').addEventListener('click', unlink);
 
-  // one file with the places and the trips; the script URL stays out, since it works like a password
-  $('set-save').addEventListener('click', function () {
-    var own = {}; try { own = JSON.parse(localStorage.getItem('places-v1')) || {}; } catch (e) { /* storage off */ }
-    var d = new Date(), a = el('a'), name = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'places', places: Object.keys(own.items || {}).map(function (k) { return own.items[k]; }), trips: trips }, null, 1)], { type: 'application/json' }));
-    a.download = 'places-backup-' + name + '.json'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    $('set-bak').textContent = '백업 파일을 저장했어요.';
-  });
-  $('set-load').addEventListener('change', function () {
-    var f = this.files[0]; this.value = ''; if (!f) return;
-    f.text().then(function (t) {
-      var d = JSON.parse(t), pl = Array.isArray(d.places) ? d.places : [], tr = (Array.isArray(d.trips) ? d.trips : []).map(cleanTrip).filter(Boolean);
-      if (!pl.length && !tr.length) throw 0;
-      if (!confirm('맛집 ' + pl.length + '곳과 여행 ' + tr.length + '개를 불러올까요? 같은 항목은 백업 내용으로 바뀝니다.')) return;
-      var own = {}; try { own = JSON.parse(localStorage.getItem('places-v1')) || {}; } catch (e) { /* storage off */ }
-      own.items = own.items || {}; own.gone = own.gone || {};
-      pl.forEach(function (p) { if (p && p.id && p.name) { own.items[p.id] = p; delete own.gone[p.id]; } });     // the places page cleans these when it reads them
-      try { localStorage.setItem('places-v1', JSON.stringify(own)); } catch (e) { $('set-bak').textContent = '이 기기에 저장하지 못했어요.'; return; }
-      tr.forEach(function (x) { trips = trips.filter(function (y) { return y.id !== x.id; }).concat(x); });
-      leaveGuest(); cur = trips[trips.length - 1] || null; day = 0; msg(''); save(); render(); loadMine([]);
-      $('set-bak').textContent = '맛집 ' + pl.length + '곳, 여행 ' + tr.length + '개를 불러왔어요.';
-    }).catch(function () { $('set-bak').textContent = '백업 파일을 읽을 수 없어요.'; });
-  });
+  function showBak() {
+    var t = window.Sync.status();
+    $('set-bak').textContent = !calUrl ? '지금은 이 기기에만 저장돼요. 구글을 연결하면 맛집과 여행이 내 Drive에 자동으로 저장되고, 다른 기기에서도 똑같이 보여요.' : t.ok === false ? '⚠️ ' + t.text : '켜져 있어요. ' + (t.text || '저장하는 중…');
+  }
   function showAi() {
     var p = $('chat-ai'); p.textContent = '';
     if (ai) p.textContent = '✨ 제미나이 연결됨. 편하게 말해 주세요. 일정과 대화가 구글로 전송됩니다.';
@@ -491,7 +473,7 @@
   $('cal-setup').addEventListener('submit', function (e) {
     e.preventDefault(); var u = $('cal-url').value.trim();
     if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $('cal-msg').textContent = 'https://script.google.com 으로 시작하고 /exec 로 끝나는 웹 앱 URL을 넣어 주세요.'; return; }
-    calUrl = u; try { localStorage.setItem(CAL, u); } catch (x) { /* this visit only */ }
+    calUrl = u; setTimeout(window.Sync.now, 1500); try { localStorage.setItem(CAL, u); } catch (x) { /* this visit only */ }
     if (calNew) { $('cal-dlg').close(); if (calNew === 'set') showSet(true); else loadGroups(); } else loadCal();
   });
   $('cal-reset').addEventListener('click', unlink);
@@ -599,7 +581,10 @@
   // idx: days to fill; from: start here instead of the middle of town; hours(i): the free slots of day i
   // must: { day: [places] } that go in first; plain: only those, no suggestions
   function gaps(hours) { return function (i) { return hours(i).filter(function (s) { return apart(cur.days[i], s[0]) >= 45; }); }; }
-  function fill(idx, from, hours, must, plain) {
+  var working = 0;                                         // routes being built: do not swap the data underneath them
+  function done(p) { working++; var f = function () { working--; }; p.then(f, f); return p; }
+  function fill(idx, from, hours, must, plain) { return done(fill1(idx, from, hours, must, plain)); }
+  function fill1(idx, from, hours, must, plain) {
     var trip = cur, c = from || [trip.lat, trip.lng], u = used(), plan = [], km = 1000;
     var free = {}, want = 0;
     idx = idx.filter(function (i) { free[i] = hours(i); want += free[i].filter(function (x) { return x[1]; }).length; return free[i].length || (must && must[i]); });
@@ -698,7 +683,8 @@
     for (d = D, k = n; d > 0; d--) { j = from[d][k]; if (k > j) out[days[d - 1].i] = o.slice(j, k); k = j; }
     return out;
   }
-  function planAround(list, extra) {
+  function planAround(list, extra) { return done(planAround1(list, extra)); }
+  function planAround1(list, extra) {
     var trip = cur, known = {}, was;
     trip.days.forEach(function (d) { d.forEach(function (s) { if (s.must && s.lat != null) known[s.name.replace(/\s/g, '')] = s; }); });
     return resolve(list, known).then(function (r) {
@@ -1056,6 +1042,7 @@
     var m = $('s-mine'); m.textContent = ''; m.appendChild(el('option', '', '직접 입력')).value = '';
     mine.forEach(function (p) { var o = el('option', '', kind(p.kind)[2] + ' ' + p.name); o.value = p.id; m.appendChild(o); });
     $('s-minebox').style.display = s || !mine.length ? 'none' : '';
+    finder.clear();
     $('stop-dlg').showModal(); $('stop-dlg').scrollTop = 0;
     if (!pick) { pick = K.tiles(L.map('pick').setView(map.getCenter(), 12)); pick.on('click', function (e) { var w = e.latlng.wrap(); setPos([w.lat, w.lng]); }); }
     pick.invalidateSize(); pick.setView(map.getCenter(), Math.min(map.getZoom(), 13), { animate: false });
@@ -1076,6 +1063,11 @@
     if (r.name && !$('s-name').value) $('s-name').value = r.name;
     if (r.pos) setPos(r.pos, '링크에서 위치를 읽었어요.'); else $('s-pos').textContent = '링크는 넣었지만 위치는 안 들어 있어요. 찾거나 지도를 눌러 주세요.';
   });
+  var finder = K.finder($('s-q'), $('s-hits'), function (t) { $('s-qmsg').textContent = t; }, function () { return cur && cur.lat != null ? [cur.lat, cur.lng] : me.here; }, function (x) {
+    $('s-name').value = x.name; $('s-addr').value = x.addr; extra.link = ''; sk = x.kind; paint(); $('s-found').textContent = '';
+    setPos([x.lat, x.lng], '검색한 곳의 위치예요. 지도를 누르면 옮길 수 있어요.');
+  });
+  $('s-go').addEventListener('click', finder.go);
   $('s-find').addEventListener('click', function () {
     var a = $('s-addr').value.trim(), n = $('s-name').value.trim(), ul = $('s-found'), j = ++job;
     if (!a && !n) { $('s-pos').textContent = '이름이나 주소를 먼저 넣어 주세요.'; return; }
@@ -1174,5 +1166,15 @@
   loadMine([]);
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { loadMine(d.places); }).catch(function () { /* offline */ });
   start();
+  window.Sync.start({
+    busy: function () { return !!document.querySelector('dialog[open]:not(#set-dlg)') || talking || working > 0; },
+    reload: function () {
+      var id = cur && cur.id; loadTrips(); loadMine([]);
+      if (guest) return;
+      cur = trips.filter(function (t) { return t.id === id; })[0] || trips[trips.length - 1] || null; if (!cur || cur.id !== id) day = 0;
+      render();
+    },
+    status: showBak
+  });
   K.app();
 })();

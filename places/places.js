@@ -9,13 +9,17 @@
 
   /* ---- storage ---- */
   var mine = { items: {}, gone: {} }, base = [];
-  try {
-    var s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.items) mine = { items: s.items, gone: s.gone || {} };
-    Object.keys(mine.items).forEach(function (id) { var p = clean(mine.items[id]); if (p) mine.items[id] = p; else delete mine.items[id]; });
-  } catch (e) { /* storage off */ }
+  function load() {
+    mine = { items: {}, gone: {} };
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.items) mine = { items: s.items, gone: s.gone || {} };
+      Object.keys(mine.items).forEach(function (id) { var p = clean(mine.items[id]); if (p) mine.items[id] = p; else delete mine.items[id]; });
+    } catch (e) { /* storage off */ }
+  }
+  load();
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(mine)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(KEY, JSON.stringify(mine)); window.Sync.changed(); return true; } catch (e) { return false; }
   }
   function all() {
     var by = {};
@@ -165,6 +169,7 @@
     $('f-found').textContent = ''; $('f-err').textContent = ''; $('f-del').hidden = !cur;
     $('f-del').style.display = cur ? '' : 'none';
     star = p.star || 0; fkind = p.kind || 'food'; paintStar(); paintKind();
+    finder.clear();
     $('edit').showModal(); $('edit').scrollTop = 0;
     if (!pick) {
       pick = tiles(L.map('pick').setView(map.getCenter(), 13));
@@ -209,6 +214,11 @@
     }).catch(function () { if (j === job) say('검색이 안 돼요. 잠시 뒤 다시 하거나 지도를 눌러 주세요.'); });
   }
   $('f-find').addEventListener('click', find);
+  var finder = K.finder($('f-q'), $('f-hits'), function (t) { $('f-qmsg').textContent = t; }, function () { return here || (map.getZoom() > 7 ? [map.getCenter().lat, map.getCenter().lng] : null); }, function (x) {
+    $('f-name').value = x.name; $('f-addr').value = x.addr; $('f-link').value = ''; $('f-found').textContent = ''; fkind = x.kind; paintKind();
+    setPos([x.lat, x.lng], '검색한 곳의 위치예요. 지도를 누르면 옮길 수 있어요.');
+  });
+  $('f-go').addEventListener('click', finder.go);
 
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -233,21 +243,6 @@
     delete mine.items[cur.id];
     if (base.some(function (b) { return b.id === cur.id; })) mine.gone[cur.id] = 1;
     save(); $('edit').close(); render();
-  });
-
-  /* ---- backup ---- */
-  $('export').addEventListener('click', function () {
-    var a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ places: all() }, null, 1)], { type: 'application/json' }));
-    a.download = 'places.json'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-  });
-  $('import').addEventListener('change', function () {
-    var f = this.files[0]; this.value = ''; if (!f) return;
-    f.text().then(function (t) {
-      var l = JSON.parse(t).places.map(clean).filter(Boolean);
-      l.forEach(function (p) { mine.items[p.id] = p; delete mine.gone[p.id]; });
-      var ok = save(); render(); $('msg').textContent = ok ? l.length + '곳을 불러왔어요.' : '불러왔지만 이 기기에 저장하지 못했어요.';
-    }).catch(function () { $('msg').textContent = '백업 파일을 읽을 수 없어요.'; });
   });
 
   /* ---- shared from Google Maps or YouTube (installed app, Android) ---- */
@@ -286,6 +281,12 @@
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
     .then(function (d) { base = d.places.map(clean).filter(Boolean); }).catch(function () { /* offline: local list only */ })
     .then(function () { render(); shared(); });
+  window.Sync.start({
+    busy: function () { return !!document.querySelector('dialog[open], .p-vid.playing'); },
+    reload: function () { load(); render(); },
+    status: function (s) { $('sync').textContent = s.text; }
+  });
+  $('sync').textContent = (function () { try { return localStorage.getItem('places-calendar-url'); } catch (e) { return ''; } })() ? '' : '이 기기에만 저장돼요. 설정에서 구글을 연결하면 자동으로 백업됩니다.';
   K.split(map);
   me.open();
   K.app();

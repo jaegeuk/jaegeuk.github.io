@@ -193,3 +193,9 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 #set-dlg .p-danger { margin-right: 0; }
 #set-dlg h3 { margin-top: 20px; }
 .t-by { display: block; margin-top: 2px; font-size: 0.75rem; color: var(--muted); }
+
+/* place search */
+.p-search { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.p-dialog .p-search label { margin: 0 0 4px; }
+.p-find { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.p-hit strong, .p-hit .p-meta { display: block; }

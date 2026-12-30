@@ -1,5 +1,5 @@
 /**
- * 내 맛집 지도 연결: 구글 캘린더(비행기·호텔·렌트카·식당) + 제미나이 채팅 (Google Apps Script)
+ * 내 맛집 지도 연결: 구글 캘린더(비행기·호텔·렌트카·식당) + 자동 저장 + 제미나이 채팅 (Google Apps Script)
  *
  * 설치 (컴퓨터에서 5분, 예약이 들어 있는 구글 계정으로):
  *  1. https://script.google.com/create 를 열고, 이 파일 내용을 통째로 붙여 넣고 저장합니다.
@@ -12,11 +12,14 @@
  *  4. [배포]를 누르고 권한을 허용한 뒤, 나온 "웹 앱 URL"을 복사합니다.
  *  5. 폰의 여행 페이지 → 비행기 · 호텔 · 렌트카 → [캘린더에서 가져오기]에 붙여 넣습니다.
  *
+ * 맛집과 여행은 내 Drive의 "내 맛집 지도" 폴더에 자동으로 저장됩니다. 하루에 한 번 그 전날 것을 따로 남기고, 14개까지 보관합니다.
+ *
  * 이미 배포했다면: 코드를 새로 붙여 넣고 [배포] → [배포 관리] → 연필(수정) → 버전 [새 버전] → [배포]. URL은 그대로입니다.
+ *   권한을 다시 물으면 허용해 주세요.
  *
  * 캘린더는 읽기만 하고, 여행이나 식당 예약처럼 보이는 일정만 보냅니다 (지난 7일 ~ 앞으로 1년).
  * 어떤 캘린더를 쓸지는 여행 페이지에서 고릅니다.
- * URL을 아는 사람은 그 여행 일정을 보고 제미나이 한도를 쓸 수 있으니 URL은 공유하지 마세요.
+ * URL을 아는 사람은 내 맛집, 여행, 예약 번호를 보고 바꿀 수 있으니 URL은 공유하지 마세요.
  * 끊으려면 [배포] → [배포 관리]에서 보관처리하면 됩니다.
  */
 var TRAVEL = /flight|항공|비행기|\bstay at\b|hotel|hostel|motel|resort|airbnb|vrbo|ryokan|\binn\b|marriott|hilton|hyatt|sheraton|westin|hampton|courtyard|fairfield|radisson|novotel|\bibis\b|four seasons|ritz-carlton|게스트하우스|료칸|민박|에어비앤비|숙박|숙소|호텔|호스텔|모텔|리조트|펜션|rental car|car rental|rent-?a-?car|\b(hertz|avis|enterprise|sixt|alamo|budget|turo|europcar|thrifty)\b|렌트|렌터카|쏘카/i;   // wide on purpose; the page keeps only real bookings
@@ -66,7 +69,7 @@ function key_() { return PropertiesService.getScriptProperties().getProperty('GE
 
 function doPost(e) {
   var out;
-  try { out = chat_(JSON.parse(e.postData.contents)); } catch (err) { out = { error: 'bad' }; }
+  try { var q = JSON.parse(e.postData.contents); out = Array.isArray(q.sync) ? sync_(q.sync) : chat_(q); } catch (err) { out = { error: 'bad' }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -121,4 +124,47 @@ function chat_(q) {
     }
   }
   return { error: seen.limit ? 'limit' : seen.busy ? 'busy' : seen.key ? 'key' : 'busy' };
+}
+
+/* ---- automatic backup: one JSON file in Drive, { key: { u: time changed, v: item or null } }; the newer one wins ---- */
+function sync_(list) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { error: 'busy' };
+  try {
+    var dir = folder_(), f = file_(dir), text = f ? f.getBlob().getDataAsString('UTF-8') : '{}', doc;
+    try { doc = JSON.parse(text); } catch (err) { return { error: 'file' }; }     // never write over a file we cannot read
+    var now = Date.now(), changed = false, sent = {}, out = [];
+    list.slice(0, 5000).forEach(function (e) {
+      if (!e || !/^[pt]:.{1,60}$/.test(e.k) || !(e.u > 0)) return;
+      var u = Math.min(+e.u, now + 60000), had = doc[e.k];                         // a phone with a wrong clock must not win forever
+      sent[e.k] = +e.u;
+      if (!had || u > had.u) { doc[e.k] = { u: u, v: e.v || null }; changed = true; }
+    });
+    Object.keys(doc).forEach(function (k) { if (!sent[k] || doc[k].u > sent[k]) out.push({ k: k, u: doc[k].u, v: doc[k].v }); });
+    if (changed) {
+      if (f) { keep_(dir, text); f.setContent(JSON.stringify(doc)); }
+      else PropertiesService.getScriptProperties().setProperty('FILE', dir.createFile('places-data.json', JSON.stringify(doc), 'application/json').getId());
+    }
+    return { sync: out };
+  } finally { lock.releaseLock(); }
+}
+function folder_() {
+  var it = DriveApp.getFoldersByName('내 맛집 지도');
+  while (it.hasNext()) { var d = it.next(); if (!d.isTrashed()) return d; }
+  return DriveApp.createFolder('내 맛집 지도');
+}
+function file_(dir) {
+  var id = PropertiesService.getScriptProperties().getProperty('FILE');
+  if (id) try { var f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (err) { /* deleted: look by name */ }
+  var it = dir.getFilesByName('places-data.json');
+  while (it.hasNext()) { var g = it.next(); if (!g.isTrashed()) return g; }
+  return null;
+}
+function keep_(dir, text) {                                // the first change of a day keeps yesterday's copy
+  var p = PropertiesService.getScriptProperties(), day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  if (p.getProperty('keptDay') === day) return;
+  dir.createFile('places-backup-' + day + '.json', text, 'application/json'); p.setProperty('keptDay', day);
+  var old = [], it = dir.getFiles();
+  while (it.hasNext()) { var f = it.next(); if (/^places-backup-\d{4}-\d\d-\d\d\.json$/.test(f.getName())) old.push(f); }
+  old.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; }).slice(14).forEach(function (f) { f.setTrashed(true); });
 }

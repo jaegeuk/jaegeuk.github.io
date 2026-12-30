@@ -78,6 +78,50 @@
       .then(function (r) { if (!r.ok) throw r; return r.json(); });
   }
 
+  /* ---- find a place by name while typing: Photon (made for that), and Nominatim too once the user asks for it ---- */
+  function search(q, near, deep) {
+    var P = 'https://photon.komoot.io/api/?limit=8&q=' + encodeURIComponent(q) + (near ? '&lat=' + near[0].toFixed(2) + '&lon=' + near[1].toFixed(2) + '&zoom=12&location_bias_scale=0.3' : '');
+    var a = fetch(P).then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (d) {
+      return d.features.map(function (f) {
+        var t = f.properties, c = f.geometry.coordinates;
+        return { name: t.name || [t.street, t.housenumber].filter(Boolean).join(' '), addr: [[t.street, t.housenumber].filter(Boolean).join(' '), t.district, t.city, t.state, t.country].filter(function (x, i, l) { return x && l.indexOf(x) === i; }).join(', '), lat: c[1], lng: c[0], type: t.osm_value || '' };
+      });
+    });
+    var b = deep ? lookup(q).then(function (l) { return l.map(function (x) { var n = x.name || x.display_name.split(',')[0]; return { name: n, addr: x.display_name.replace(n + ', ', ''), lat: +x.lat, lng: +x.lon, type: x.type || '' }; }); }) : Promise.resolve([]);
+    var bad = 0, soft = function (p) { return p.catch(function () { bad++; return []; }); };
+    return Promise.all([soft(a), soft(b)]).then(function (r) {
+      if (bad === (deep ? 2 : 1)) throw 'search';
+      var out = [];
+      r[0].concat(r[1]).forEach(function (x) {
+        if (!x.name || !okPos(x.lat, x.lng) || out.some(function (y) { return L.latLng(x.lat, x.lng).distanceTo([y.lat, y.lng]) < 80 && (x.name === y.name || x.type === y.type); })) return;
+        x.kind = guess(x.type); out.push(x);
+      });
+      return out.slice(0, 8);
+    });
+  }
+  // input + list; near(): where to look first; pick(place)
+  function finder(input, ul, say, near, pick) {
+    var timer = 0, job = 0;
+    function go(deep) {
+      var q = input.value.trim(), j = ++job; clearTimeout(timer);
+      if (q.length < 2) { ul.textContent = ''; say(''); return; }
+      var c = near(); say('찾는 중…');
+      search(q, c, deep).then(function (l) {
+        if (j !== job) return;
+        ul.textContent = '';
+        say(l.length ? '' : deep ? '못 찾았어요. 영어나 현지 이름, 주소로 찾거나 아래에 직접 넣어 주세요.' : '아직 못 찾았어요. 찾기를 누르면 더 넓게 찾아요.');
+        l.forEach(function (x) {
+          var b = btn('p-hit', '', function () { job++; ul.textContent = ''; input.value = ''; say(''); pick(x); });
+          b.appendChild(el('strong', '', x.name)); b.appendChild(el('span', 'p-meta', [TYPES[x.type] || '', c ? far(L.latLng(c).distanceTo([x.lat, x.lng])) : '', x.addr].filter(Boolean).join(' · ')));
+          ul.appendChild(el('li')).appendChild(b);
+        });
+      }).catch(function () { if (j === job) { ul.textContent = ''; say('지금은 검색이 안 돼요. 아래에 직접 넣어 주세요.'); } });
+    }
+    input.addEventListener('input', function () { clearTimeout(timer); job++; timer = setTimeout(function () { go(false); }, 450); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(true); } });
+    return { go: function () { go(true); }, clear: function () { job++; clearTimeout(timer); input.value = ''; ul.textContent = ''; say(''); } };
+  }
+
   // OpenStreetMap objects through Overpass; q is a list of statements
   function osm(q, max) {
     return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent('[out:json][timeout:25];(' + q + ');out center ' + (max || 1500) + ';') })
@@ -260,5 +304,5 @@
     }).catch(function () { /* the page works without it */ });
     document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
   }
-  window.PlacesKit = { split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
+  window.PlacesKit = { finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
 })();

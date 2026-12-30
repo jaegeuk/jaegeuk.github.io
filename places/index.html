@@ -6,11 +6,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>내 맛집 지도 · Jaegeuk Kim</title>
   <meta name="description" content="가본 맛집과 할거리를 지도에 찍고 YouTube 영상을 붙여 두는 페이지.">
-  <script src="sun.js?v=18"></script>
+  <script src="sun.js?v=19"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=18">
+  <link rel="stylesheet" href="places.css?v=19">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -48,18 +48,19 @@
       <p id="msg" class="p-msg" role="status"></p>
       <ul id="list" class="p-list"></ul>
 
-      <details class="p-data">
-        <summary>백업 · 옮기기</summary>
-        <p>추가한 곳은 이 기기의 브라우저에만 저장됩니다. 가끔 파일로 백업해 두세요. 백업 파일을 저장소의 <code>places/places.json</code>에 올리면 모든 기기와 방문자에게 보입니다.</p>
-        <button type="button" id="export" class="p-btn">파일로 백업</button>
-        <label class="p-btn">백업 불러오기<input type="file" id="import" accept=".json,application/json" class="p-file"></label>
-      </details>
+      <p id="sync" class="p-meta"></p>
     </div>
   </main>
 
   <dialog id="edit" class="p-dialog" aria-labelledby="edit-title">
     <form id="form" autocomplete="off">
       <h2 id="edit-title">장소 추가</h2>
+      <div class="p-search">
+        <label for="f-q">장소 검색</label>
+        <div class="p-find"><input type="search" id="f-q" placeholder="가게 이름이나 주소" enterkeyhint="search" autocomplete="off"><button type="button" id="f-go" class="p-btn p-primary">찾기</button></div>
+        <p id="f-qmsg" class="p-hint" role="status"></p>
+        <ul id="f-hits" class="p-found"></ul>
+      </div>
       <label>구글 맵 링크 <span class="p-opt">붙여넣으면 이름과 위치를 읽습니다</span>
         <input type="url" id="f-link" placeholder="https://maps.app.goo.gl/…"></label>
       <label>이름
@@ -104,8 +105,9 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=18"></script>
-  <script src="mapkit.js?v=18"></script>
-  <script src="places.js?v=18"></script>
+  <script src="mapstyle.js?v=19"></script>
+  <script src="mapkit.js?v=19"></script>
+  <script src="sync.js?v=19"></script>
+  <script src="places.js?v=19"></script>
 </body>
 </html>
