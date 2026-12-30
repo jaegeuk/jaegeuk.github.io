@@ -51,6 +51,14 @@
 
   function tell(ok, text) { status = { ok: ok, text: text }; if (page && page.status) page.status(status); }
   function clock() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function why(d) {
+    var e = d && d.error;
+    if (e === 'busy') return '다른 기기가 저장하는 중이에요. 잠시 뒤 다시 해 볼게요.';
+    if (e === 'file') return 'Drive의 백업 파일을 읽을 수 없어 멈췄어요. 이 기기의 내용은 그대로예요.';
+    if (e === 'permission') return 'Drive 권한이 없어요. Apps Script에서 함수 setup을 고르고 실행을 눌러 허용해 주세요.';
+    if (e && d.v) return 'Drive에 저장하지 못했어요. 잠시 뒤 다시 해 볼게요.';
+    return '연결된 주소가 아직 예전 코드예요. Apps Script의 배포 관리에서 연필 → 새 버전으로 배포해 주세요. "새 배포"를 하셨다면 연결을 끊고 새 주소를 넣어 주세요.';
+  }
   function now() {
     clearTimeout(timer); timer = 0;
     var to = url();
@@ -62,7 +70,7 @@
     return fetch(to, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, keepalive: body.length < 20000 })
       .then(function (r) { return r.json(); }).then(function (d) {
         if (to !== url()) return;
-        if (!d || !Array.isArray(d.sync)) { tell(false, d && d.error === 'file' ? 'Drive의 백업 파일을 읽을 수 없어 멈췄어요. 이 기기의 내용은 그대로예요.' : d && d.error && d.error !== 'busy' ? '스크립트를 최신 코드로 바꾸고 새 버전으로 배포하면 켜져요.' : 'Drive에 저장하지 못했어요. 잠시 뒤 다시 해 볼게요.'); return; }
+        if (!d || !Array.isArray(d.sync)) { tell(false, why(d)); return; }
         if (d.sync.length && page && page.busy()) { later(5000); return; }        // someone is typing: take it in afterwards
         var n = d.sync.length ? apply(d.sync) : 0;
         tell(true, clock() + '에 Drive에 저장했어요.');

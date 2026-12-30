@@ -1,7 +1,7 @@
 /* On every release raise the number below and the ?v= in index.html and trip.html; open pages then reload.
    내 맛집 지도 service worker: installable page and share target.
    Network first; falls back to the last copy of the page files when offline. */
-var CACHE = 'places-v19';
+var CACHE = 'places-v20';
 var SHELL = ['./', 'places.css', 'places.js', 'mapkit.js', 'sync.js', 'sun.js', 'mapstyle.js', 'trip.html', 'trip.js', 'wish.js', 'places.json', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'maplibre/maplibre-gl.js', 'maplibre/leaflet-maplibre-gl.js', 'maplibre/maplibre-gl.css', '../style.css', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));

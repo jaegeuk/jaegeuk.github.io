@@ -15,7 +15,7 @@
  * 맛집과 여행은 내 Drive의 "내 맛집 지도" 폴더에 자동으로 저장됩니다. 하루에 한 번 그 전날 것을 따로 남기고, 14개까지 보관합니다.
  *
  * 이미 배포했다면: 코드를 새로 붙여 넣고 [배포] → [배포 관리] → 연필(수정) → 버전 [새 버전] → [배포]. URL은 그대로입니다.
- *   권한을 다시 물으면 허용해 주세요.
+ *   그 전에 위쪽 함수 목록에서 setup을 고르고 [실행]을 눌러 권한을 허용해 주세요. [새 배포]를 누르면 URL이 바뀌니 주의하세요.
  *
  * 캘린더는 읽기만 하고, 여행이나 식당 예약처럼 보이는 일정만 보냅니다 (지난 7일 ~ 앞으로 1년).
  * 어떤 캘린더를 쓸지는 여행 페이지에서 고릅니다.
@@ -67,9 +67,18 @@ var MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-
 var DAILY = 200;                                           // most messages a day, in case the URL leaks
 function key_() { return PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'); }
 
+var VERSION = 20;
+
+// Run this once from the editor (pick "setup", then Run) if Google has not asked for permission yet.
+function setup() {
+  CalendarApp.getDefaultCalendar().getTimeZone(); folder_(); UrlFetchApp.getRequest('https://generativelanguage.googleapis.com/');
+  Logger.log('권한이 모두 허용됐어요. 이제 [배포] → [배포 관리] → 연필 → [새 버전]으로 배포하세요.');
+}
+
 function doPost(e) {
   var out;
-  try { var q = JSON.parse(e.postData.contents); out = Array.isArray(q.sync) ? sync_(q.sync) : chat_(q); } catch (err) { out = { error: 'bad' }; }
+  try { var q = JSON.parse(e.postData.contents); out = Array.isArray(q.sync) ? trySync_(q.sync) : chat_(q); } catch (err) { out = { error: 'bad' }; }
+  out.v = VERSION;                                         // lets the page tell old code from other trouble
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -127,6 +136,9 @@ function chat_(q) {
 }
 
 /* ---- automatic backup: one JSON file in Drive, { key: { u: time changed, v: item or null } }; the newer one wins ---- */
+function trySync_(list) {
+  try { return sync_(list); } catch (err) { return { error: /permission|authoriz|권한|승인/i.test(String(err)) ? 'permission' : 'drive' }; }
+}
 function sync_(list) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { error: 'busy' };
