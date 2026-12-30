@@ -141,3 +141,12 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .papp .leaflet-control-attribution { pointer-events: auto; border-radius: 8px 0 0 8px; }
 .papp .leaflet-control-attribution.p-fold { display: none; }
 .papp .p-credit { pointer-events: auto; width: 30px; height: 28px; padding: 0; font-size: 14px; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg); }
+
+/* flights, hotels, cars */
+.t-info { margin: 4px 0 8px; padding: 4px 14px; border: 1px solid var(--rule); border-radius: 12px; }
+.t-info summary { min-height: 40px; padding: 7px 0; font-weight: 600; cursor: pointer; }
+.t-info .p-row { margin-top: 12px; }
+.t-info .p-list > li:last-child { border: 0; }
+.t-ev { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.t-ev .p-memo { margin: 0; font-weight: 600; }
+.t-hotel { display: grid; place-items: center; width: 34px; height: 34px; font-size: 18px; background: #fff; border: 2px solid #1f5fa8; border-radius: 10px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4); }

@@ -40,6 +40,16 @@
           <button type="button" id="share">가족과 공유</button>
           <button type="button" id="t-edit">여행 수정</button>
         </div>
+        <details id="info" class="t-info">
+          <summary id="info-sum">비행기 · 호텔 · 렌트카</summary>
+          <ul id="info-list" class="p-list"></ul>
+          <div id="info-add" class="p-row">
+            <button type="button" class="p-btn" data-add="air">+ 비행기</button>
+            <button type="button" class="p-btn" data-add="stay">+ 호텔</button>
+            <button type="button" class="p-btn" data-add="car">+ 렌트카</button>
+          </div>
+          <p id="info-find" class="p-links"></p>
+        </details>
         <div id="days" class="p-kinds" role="group" aria-label="날짜"></div>
         <ol id="stops" class="p-list t-stops"></ol>
         <div class="p-row t-actions">
@@ -115,10 +125,37 @@
     </form>
   </dialog>
 
+  <dialog id="info-dlg" class="p-dialog" aria-labelledby="info-title">
+    <form id="info-form" autocomplete="off">
+      <h2 id="info-title"></h2>
+      <label><span id="i-name-l"></span><input id="i-name" required maxlength="100"></label>
+      <div class="p-row p-two" id="i-route">
+        <label><span id="i-from-l"></span><input id="i-from" maxlength="100"></label>
+        <label><span id="i-to-l"></span><input id="i-to" maxlength="100"></label>
+      </div>
+      <label id="i-addr-box">주소 <span class="p-opt">지도에 표시할 때 씁니다</span><input id="i-addr" maxlength="200"></label>
+      <label><span id="i-start-l"></span><input type="datetime-local" id="i-start"></label>
+      <label><span id="i-end-l"></span><input type="datetime-local" id="i-end"></label>
+      <p id="i-hint" class="p-hint"></p>
+      <div class="p-row p-two">
+        <label>예약 번호<input id="i-code" maxlength="80"></label>
+        <label>전화<input type="tel" id="i-tel"></label>
+      </div>
+      <label>예약 확인 링크<input type="url" id="i-web" placeholder="https://…"></label>
+      <label>메모<textarea id="i-memo" rows="2"></textarea></label>
+      <p id="i-err" class="p-err" role="alert"></p>
+      <div class="p-row p-end">
+        <button type="button" id="i-del" class="p-btn p-danger">삭제</button>
+        <button type="button" id="i-cancel" class="p-btn">취소</button>
+        <button type="submit" class="p-btn p-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="share-dlg" class="p-dialog" aria-labelledby="share-title">
     <h2 id="share-title">가족과 공유</h2>
     <p>링크를 받은 사람은 가입 없이 일정과 지도를 볼 수 있어요. 나중에 일정을 고치면 링크를 다시 보내야 합니다.</p>
-    <label class="t-check"><input type="checkbox" id="h-code"> 예약 번호와 메모도 넣기</label>
+    <label class="t-check"><input type="checkbox" id="h-code"> 예약 번호, 확인 링크, 메모도 넣기</label>
     <p class="p-hint">링크를 가진 사람은 누구나 볼 수 있어요.</p>
     <input id="h-url" readonly aria-label="공유 링크">
     <p id="h-msg" class="p-hint" role="status"></p>
