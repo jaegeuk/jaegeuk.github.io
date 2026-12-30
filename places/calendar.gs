@@ -3,6 +3,7 @@
  *
  * 설치 (컴퓨터에서 5분, 예약이 들어 있는 구글 계정으로):
  *  1. https://script.google.com/create 를 열고, 이 파일 내용을 통째로 붙여 넣고 저장합니다.
+ *     (선택) 왼쪽 [서비스 +] → Google Calendar API → [추가]. 비행기 시각이 출발지·도착지 현지 시각으로 나옵니다.
  *  2. 오른쪽 위 [배포] → [새 배포] → 유형 [웹 앱]
  *       실행 사용자: 나 / 액세스 권한이 있는 사용자: 모든 사용자
  *  3. [배포]를 누르고 캘린더 권한을 허용한 뒤, 나온 "웹 앱 URL"을 복사합니다.
@@ -30,7 +31,20 @@ function doGet() {
         start: Utilities.formatDate(all ? e.getAllDayStartDate() : e.getStartTime(), z, f),
         end: Utilities.formatDate(all ? e.getAllDayEndDate() : e.getEndTime(), z, f)
       });
+      if (!all) local_(c.getId(), e, out[out.length - 1], f);
     });
   });
   return ContentService.createTextOutput(JSON.stringify({ tz: tz, calendars: cals, events: out })).setMimeType(ContentService.MimeType.JSON);
+}
+
+// with the optional Calendar API service: show each end of a flight in that airport's own time zone
+function local_(calId, e, row, f) {
+  if (typeof Calendar === 'undefined') return;
+  try {
+    var x = Calendar.Events.get(calId, e.getId().replace(/@google\.com$/, ''));
+    if (!x.start.timeZone || !x.end.timeZone) return;
+    row.start = Utilities.formatDate(e.getStartTime(), x.start.timeZone, f);
+    row.end = Utilities.formatDate(e.getEndTime(), x.end.timeZone, f);
+    row.local = x.start.timeZone !== x.end.timeZone;       // two zones: these really are the airports' times
+  } catch (err) { /* keep the calendar's own time zone */ }
 }
