@@ -8,6 +8,7 @@
   <meta name="description" content="가본 맛집과 할거리를 지도에 찍고 YouTube 영상을 붙여 두는 페이지.">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="places.css">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
@@ -24,6 +25,13 @@
   <main class="p-main">
     <div class="p-mapbox">
       <div id="map" class="p-map" aria-label="지도"></div>
+      <select id="style" class="p-style" aria-label="지도 스타일">
+        <option value="auto">자동</option>
+        <option value="liberty">컬러</option>
+        <option value="positron">심플</option>
+        <option value="dark">다크</option>
+        <option value="osm">기본</option>
+      </select>
       <button type="button" id="locate" class="p-btn p-locate" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>내 위치</button>
     </div>

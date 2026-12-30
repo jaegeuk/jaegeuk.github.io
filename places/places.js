@@ -66,10 +66,54 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function link(text, href) { var a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
-  function tiles(map) {
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-    return map;
+
+  /* ---- map look: OpenFreeMap vector styles (no key); plain OpenStreetMap tiles as the fallback ---- */
+  var darkMode = matchMedia('(prefers-color-scheme: dark)'), look = 'auto', drawn = [], glReady = null, noGL = !hasGL();
+  function hasGL() {
+    try { var g = document.createElement('canvas').getContext('webgl2'); if (!g) return false; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return true; } catch (e) { return false; }
   }
+  try { look = localStorage.getItem('places-style') || 'auto'; } catch (e) { /* storage off */ }
+  function script(src) {
+    return new Promise(function (ok, no) { var t = el('script'); t.src = src; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
+  }
+  function loadGL() {
+    return glReady || (glReady = script('maplibre/maplibre-gl.js').then(function () { return script('maplibre/leaflet-maplibre-gl.js'); }));
+  }
+  function plain(d) {
+    if (d.layer) d.layer.remove();
+    d.layer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(d.map);
+  }
+  function koreanNames(g) {
+    g.getStyle().layers.forEach(function (l) {
+      if (l.type === 'symbol' && l.layout && /\bname\b|name[:_]/.test(JSON.stringify(l.layout['text-field'] || '')))
+        g.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ko'], ['get', 'name']]);
+    });
+  }
+  function draw(d) {
+    var want = look === 'auto' ? (darkMode.matches ? 'dark' : 'liberty') : look, turn = d.turn = (d.turn || 0) + 1;
+    if (want === 'osm' || noGL) return plain(d);
+    loadGL().then(function () {
+      if (turn !== d.turn) return;
+      if (d.layer) { d.layer.remove(); d.layer = null; }
+      d.layer = L.maplibreGL({
+        style: 'https://tiles.openfreemap.org/styles/' + want,
+        attributionControl: { customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }
+      }).addTo(d.map);
+      var g = d.layer.getMaplibreMap(), up = false;
+      g.on('style.load', function () { up = true; koreanNames(g); });
+      g.on('error', function () { if (!up && turn === d.turn) { up = true; setTimeout(function () { if (turn === d.turn) plain(d); }, 0); } });
+    }).catch(function () { noGL = true; if (turn === d.turn) { d.layer = null; plain(d); } });   // no WebGL, or the script did not load
+  }
+  function tiles(map) { var d = { map: map }; map.setMinZoom(2); map.setMaxZoom(19); map.attributionControl.setPrefix(false); drawn.push(d); draw(d); return map; }
+  darkMode.addEventListener('change', function () { if (look === 'auto') drawn.forEach(draw); });
+  $('style').value = look;
+  if (!$('style').value) $('style').value = look = 'auto';
+  $('style').addEventListener('change', function () {
+    look = this.value;
+    try { localStorage.setItem('places-style', look); } catch (e) { /* storage off */ }
+    drawn.forEach(draw);
+  });
+
   function pin(k) { return L.divIcon({ className: '', html: '<div class="p-pin"><span>' + kind(k)[2] + '</span></div>', iconSize: [34, 34], iconAnchor: [17, 41] }); }
 
   /* ---- map + list ---- */
@@ -217,7 +261,7 @@
     star = p.star || 0; fkind = p.kind || 'food'; paintStar(); paintKind();
     $('edit').showModal(); $('edit').scrollTop = 0;
     if (!pick) {
-      pick = tiles(L.map('pick'));
+      pick = tiles(L.map('pick').setView(map.getCenter(), 13));
       pick.on('click', function (e) { var w = e.latlng.wrap(); setPos([w.lat, w.lng]); });
     }
     pick.invalidateSize();
