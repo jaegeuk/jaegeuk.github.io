@@ -33,7 +33,7 @@
   var REMOVE = /빼|삭제|지워|취소|없애|제외/;
 
   function clock(t) {
-    var m = t.match(/(오전|오후|아침|점심|저녁|밤|새벽)?\s*(\d{1,2})\s*시(?!간)\s*(?:(반)|(\d{1,2})\s*분)?/) || t.match(/()(\d{1,2}):(\d{2})/);
+    var m = t.match(/(오전|오후|아침|점심|저녁|밤|새벽)?\s*(\d{1,2})\s*시(?!간|작)\s*(?:(반)|(\d{1,2})\s*분)?/) || t.match(/()(\d{1,2}):(\d{2})/);
     if (!m) return null;
     var h = +m[2], colon = m[0].indexOf(':') > 0, min = colon ? +m[3] : m[3] ? 30 : +(m[4] || 0);
     if (h > 23 || min > 59) return null;
@@ -83,7 +83,24 @@
   function rest(t) {
     return t.replace(/\d+\s*월\s*\d+\s*일(에|부터)?|\d+\s*박\s*\d+\s*일|\d+\s*일\s*(차|째)?(에|간|동안|짜리)?|당일치기|하루(짜리)?|오늘|내일|모레|(이번 ?)?주말(에)?|첫날|마지막 ?날|여행/g, ' ').replace(/(넣어|추가|짜|만들어|잡아|채워|세워|추천).*$/, '').split(/\s+/).filter(function (x) { return x && !NOISE.test(x); }).join(' ').replace(/(에서|으로|에|을|를|은|는|로|의)$/, '').trim();
   }
-  function plan(t) { return PLANWORD.test(t) && PLANDO.test(t) && !/정리|줄여|빼|삭제|지워/.test(t) && !/일정(에|에다|에다가)\s+\S/.test(t.replace(/일정(에|에다|에다가)\s+(다|모두|이거|그거|그대로|이대로|알아서)?\s*(넣|추가)/, '')); }
+  // "집에서 출발해서 12:30 시작하는 경기 (주소) 까지": one way to one place, not a day plan.
+  // -> { from: 'home'|'hotel'|'me'|name, to, label, start: arrive by, leave: set departure } or null
+  function route(t) {
+    if (!/까지|가는 ?(길|법|방법)|출발|도착/.test(t) || /출발 ?(시간|편)|도착 ?(시간|편)/.test(t) && !/까지/.test(t)) return null;
+    var par = t.match(/[(（]([^()（）]{4,})[)）]/), out = par ? t.replace(par[0], ' @ ') : t, r = { from: 'me', to: '', label: '', start: '', leave: '' }, m, c;
+    out = out.replace(/\d+\s*월\s*\d+\s*일(에)?|\d+\s*일\s*[차째](에|날)?|오늘|내일|모레/g, ' ');
+    if ((m = out.match(/^(.*?)\s*에서\s*(.*?)(출발|나가|나와|떠나)\S*/))) {
+      var f = m[1].replace(/^.*[,.]/, '').trim(); c = clock(m[2]); if (c) r.leave = c.time; else if ((c = clock(f))) { r.leave = c.time; f = f.replace(c.text, '').replace(/^\s*에\s*/, '').trim(); }
+      r.from = /^(우리 ?)?집$/.test(f) ? 'home' : /호텔|숙소/.test(f) ? 'hotel' : !f || /여기|현재 ?위치|지금/.test(f) ? 'me' : f; out = out.slice(m[0].length);
+    } else if ((m = out.match(/^\s*(집|우리 ?집|호텔|숙소|여기|현재 ?위치)\s*에?서/))) { r.from = /집/.test(m[1]) ? 'home' : /호텔|숙소/.test(m[1]) ? 'hotel' : 'me'; out = out.slice(m[0].length); }
+    c = clock(out); if (c) { r.start = c.time; out = out.replace(c.text, ' '); }
+    m = out.match(/^(.*?)(까지|가는 ?(길|법|방법)|(에|으로|로)?\s*도착)/); var mid = (m ? m[1] : out.replace(/(일정|동선|넣어|만들|짜).*$/, ''));
+    if (!par && mid.replace(/@/g, '').trim().length < 2 && (c = out.match(/까지\s+(.+?)(에|으로|로)?\s*도착/))) mid = c[1];
+    mid = mid.replace(/@/g, ' ').replace(/(에\s+)?시작(하는|되는|인)?|(에\s+)?(열리는|있는|하는)|늦지 ?않게|맞춰(서)?/g, ' ').replace(/^\s*(에|부터)\s+/, ' ').replace(/\s+/g, ' ').trim().replace(/(에|으로|로)$/, '').trim();
+    r.to = par ? par[1].trim() : mid; r.label = par ? mid : '';
+    return r.to.length >= 2 ? r : null;
+  }
+  function plan(t) { return !route(t) && PLANWORD.test(t) && PLANDO.test(t) && !/정리|줄여|빼|삭제|지워/.test(t) && !/일정(에|에다|에다가)\s+\S/.test(t.replace(/일정(에|에다|에다가)\s+(다|모두|이거|그거|그대로|이대로|알아서)?\s*(넣|추가)/, '')); }
   // where and when: { rest: what may be a town, date: Date or null, days: number or 0 }
   function trip(t) {
     var now = new Date(), d = null, n = 0, m;
@@ -95,5 +112,5 @@
     if ((m = u.match(/(\d+)\s*박\s*(\d+)\s*일/))) n = +m[2]; else if ((m = u.match(/(\d+)\s*박/))) n = +m[1] + 1; else if ((m = u.match(/(\d+)\s*일(?!\s*[차째])/))) n = +m[1]; else if (/당일|하루/.test(u)) n = 1;
     return { rest: rest(t), date: d, days: Math.min(14, n) };
   }
-  window.Wish = { plan: plan, isTrip: function (t) { return PLANWORD.test(t) && PLANDO.test(t); }, trip: trip, day: function (t, n) { var w = when(t, n); return w ? w.day : null; }, read: read, simple: simple, hard: function (t) { return HARD.test(t); }, labels: WANTS.map(function (w) { return w[1]; }), want: function (l) { var w = WANTS.filter(function (x) { return x[1] === l; })[0]; return w ? { label: w[1], kind: w[2], q: w[3] } : null; } };
+  window.Wish = { plan: plan, route: route, isTrip: function (t) { return !!route(t) || PLANWORD.test(t) && PLANDO.test(t); }, trip: trip, day: function (t, n) { var w = when(t, n); return w ? w.day : null; }, read: read, simple: simple, hard: function (t) { return HARD.test(t); }, labels: WANTS.map(function (w) { return w[1]; }), want: function (l) { var w = WANTS.filter(function (x) { return x[1] === l; })[0]; return w ? { label: w[1], kind: w[2], q: w[3] } : null; } };
 })();

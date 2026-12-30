@@ -116,6 +116,9 @@
   }
 
   window.TripMap = {
+    // seconds and metres by car, or null
+    ride: function (a, b) { return fetchWay('car', [a, b]).then(function (r) { return r.legs[0]; }).catch(function () { return null; }); },
+    mins: mins,
     legText: legText,
     start: function (m) {
       map = m; layer = L.layerGroup().addTo(map);

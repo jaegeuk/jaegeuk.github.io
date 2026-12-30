@@ -263,3 +263,6 @@ html[data-sun="night"] .m-label i.ok { color: #4fc797; }
 #chat-ex::-webkit-scrollbar, #ask-ex::-webkit-scrollbar { display: none; }
 #chat-ex button, #ask-ex button { flex: none; min-height: 36px; padding: 3px 12px; font-size: 0.85rem; }
 .a-plan { align-self: flex-start; }
+.b-home { margin-top: 8px; white-space: normal; }
+.b-home .p-row { margin: 8px 0 0; }
+.t-go { display: block; margin-top: 6px; }

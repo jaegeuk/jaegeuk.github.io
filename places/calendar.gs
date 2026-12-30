@@ -67,7 +67,7 @@ var MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-
 var DAILY = 200;                                           // most messages a day, in case the URL leaks
 function key_() { return PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'); }
 
-var VERSION = 21;
+var VERSION = 22;
 
 // Run this once from the editor (pick "setup", then Run) if Google has not asked for permission yet.
 function setup() {
@@ -77,9 +77,16 @@ function setup() {
 
 function doPost(e) {
   var out;
-  try { var q = JSON.parse(e.postData.contents); out = Array.isArray(q.sync) ? trySync_(q.sync) : q.find ? find_(q) : chat_(q); } catch (err) { out = { error: 'bad' }; }
+  try { var q = JSON.parse(e.postData.contents); out = Array.isArray(q.sync) ? trySync_(q.sync) : q.gen ? gen_(q.gen) : q.find ? find_(q) : chat_(q); } catch (err) { out = { error: 'bad' }; }
   out.v = VERSION;                                         // lets the page tell old code from other trouble
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// The page brings its own instructions, so new abilities need no new deployment. The key and the daily cap stay here.
+function gen_(g) {
+  var a = gemini_(String(g.rules || '').slice(0, 12000), String(g.prompt || '').slice(0, 80000), g.schema || { type: 'object' }, 'gen'), m = a.model;
+  if (a.error) return a;
+  delete a.model; return { out: a, model: m };
 }
 
 function chat_(q) {

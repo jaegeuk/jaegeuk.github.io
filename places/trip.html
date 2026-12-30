@@ -6,11 +6,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>여행 · 여행/맛집</title>
   <meta name="description" content="하루 동선과 맛집, 예약을 정리하고 가족과 링크로 나누는 여행 페이지.">
-  <script src="sun.js?v=26"></script>
+  <script src="sun.js?v=27"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=26">
+  <link rel="stylesheet" href="places.css?v=27">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -180,6 +180,10 @@
       <button type="button" id="set-check" class="p-btn">연결 확인</button>
       <button type="button" id="set-off" class="p-btn p-danger">연결 끊기</button>
     </div>
+    <h3>집</h3>
+    <p class="p-hint">"집에서 출발"이라고 할 때 써요. 집 주소는 이 기기에만 저장되고, 공유 링크에는 안 들어갑니다. 여행에 넣은 "집 출발" 위치는 내 드라이브 백업에 함께 저장돼요. <span id="home-now"></span></p>
+    <form id="home-form" class="p-find" autocomplete="off"><input id="home-in" placeholder="집 주소" aria-label="집 주소"><button type="submit" class="p-btn">저장</button></form>
+    <button type="button" id="home-del" class="t-undo">집 주소 지우기</button>
     <h3>자동 백업</h3>
     <p id="set-bak" class="p-hint" role="status"></p>
     <div class="p-row p-end"><button type="button" id="set-close" class="p-btn">닫기</button></div>
@@ -266,12 +270,13 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=26"></script>
-  <script src="mapkit.js?v=26"></script>
-  <script src="wish.js?v=26"></script>
-  <script src="booking.js?v=26"></script>
-  <script src="sync.js?v=26"></script>
-  <script src="tripmap.js?v=26"></script>
-  <script src="trip.js?v=26"></script>
+  <script src="mapstyle.js?v=27"></script>
+  <script src="mapkit.js?v=27"></script>
+  <script src="brain.js?v=27"></script>
+  <script src="wish.js?v=27"></script>
+  <script src="booking.js?v=27"></script>
+  <script src="sync.js?v=27"></script>
+  <script src="tripmap.js?v=27"></script>
+  <script src="trip.js?v=27"></script>
 </body>
 </html>

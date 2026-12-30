@@ -32,13 +32,26 @@
     return [1500, 5000, 15000].reduce(function (q, m) { return q.then(function (l) { return l.length >= 8 ? l : around(p, want, m).then(function (n) { return n.length ? n : l; }); }); }, Promise.resolve([]));
   }
 
-  function gemini(text, p, town, near, want) {
+  function context(p, town, near) {
     var own = host.mine().slice(0, 150).map(function (x) { return { id: x.id, name: x.name, kind: x.kind, star: x.star || 0, memo: str(x.memo, 80), addr: str(x.addr, 60), km: p && x.lat != null ? +(dist(p, [x.lat, x.lng]) / 1000).toFixed(1) : null }; });
     var list = near.slice(0, 90).map(function (x, i) { return { n: i, name: x.name, type: x.type, cuisine: x.cuisine || undefined, hours: x.hours || undefined, km: +x.km.toFixed(1) }; });
+    return { town: town, nearby: list, saved: own };
+  }
+  function gemini(text, p, town, near, want) {
+    var x = context(p, town, near), own = x.saved, list = x.nearby;
     var c = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (c) c.abort(); }, 90000);
     var d = new Date(), body = { text: text, log: log.slice(-3), wants: window.Wish.labels, find: { town: town, now: d.toLocaleString('ko-KR', { weekday: 'long', hour: 'numeric', minute: '2-digit', month: 'long', day: 'numeric' }), nearby: list, saved: own } };
     return fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: c ? c.signal : undefined, body: JSON.stringify(body) }).then(function (r) { return r.json(); })
       .then(function (a) { clearTimeout(timer); if (!a || a.error) throw { ai: (a && a.error) || 'busy' }; if (!Array.isArray(a.places)) throw { ai: 'old' }; return a; }, function () { clearTimeout(timer); throw { ai: 'busy' }; });
+  }
+  // the newer way first; a script that does not know it yet gets the older request
+  function read(text, p, town, near, want) {
+    if (!window.Brain.on()) return gemini(text, p, town, near, want);
+    return window.Brain.find(text, context(p, town, near), log.slice(-3)).then(function (a) { a.places = Array.isArray(a.places) ? a.places : []; return a; }, function (e) {
+      if (!e || e.ai !== 'old') throw e;
+      if (window.Wish.isTrip(text)) return { action: 'rule' };
+      return gemini(text, p, town, near, want);
+    });
   }
   // what Gemini named -> places that exist
   function check(a, near, p) {
@@ -68,14 +81,16 @@
     });
   }
 
-  function ask(text) {
-    text = text.trim(); if (!text) return;
-    if (window.Wish.isTrip(text)) {                        // a plan belongs to the trip page; take what was just suggested along
-      return host.here().catch(function () { return null; }).then(function (p) {
-        try { sessionStorage.setItem('places-plan', JSON.stringify({ text: text, here: p, log: log.slice(-3), picks: last.map(function (x) { return { name: x.name, kind: x.kind, lat: x.lat, lng: x.lng, addr: x.addr, tel: x.tel, web: x.web, memo: x.why || '' }; }) })); } catch (e) { return; }
+  // a plan or a way belongs to the trip page; what was just suggested goes along
+  function hand(text, ai) {
+    return host.here().catch(function () { return null; }).then(function (p) {
+        try { sessionStorage.setItem('places-plan', JSON.stringify({ text: text, ai: ai || null, here: p, log: log.slice(-3), picks: last.map(function (x) { return { name: x.name, kind: x.kind, lat: x.lat, lng: x.lng, addr: x.addr, tel: x.tel, web: x.web, memo: x.why || '' }; }) })); } catch (e) { return; }
         location.href = 'trip.html#plan';
       });
-    }
+  }
+  function ask(text) {
+    text = text.trim(); if (!text) return;
+    if (!window.Brain.on() && window.Wish.isTrip(text)) return hand(text);     // with Gemini on, it decides
     var my = ++job, box = $('answer'), smart = store('places-ai') === '1' && url(), order = window.Wish.read(text, 1)[0] || {}, want = order.want && order.want.q.length ? order.want : null, p = null;
     box.textContent = ''; box.scrollTop = 0; layer.clearLayers(); $('ask-go').disabled = true;
     var you = el('p', 't-say t-me', text), it = el('p', 't-say t-it', '찾는 중…'), ul = el('ul', 'p-list'), wrap = el('div', 'a-talk');
@@ -86,7 +101,8 @@
       return Promise.all([p ? nearby(p, want).catch(function () { return []; }) : [], p ? K.nameAt(p).catch(function () { return ''; }) : '']).then(function (r) {
         if (!live()) return null;
         it.textContent = '생각하는 중…';
-        return gemini(text, p, r[1], r[0], want).then(function (a) {
+        return read(text, p, r[1], r[0], want).then(function (a) {
+          if (a.action && a.action !== 'find' && live()) { it.textContent = '여행 화면으로 옮겨서 넣을게요…'; hand(text, a.action === 'rule' ? null : { action: a.action, place: a.place, date: a.date, days: a.days, route: a.route }); return new Promise(function () { /* leaving the page */ }); }
           if (live()) it.textContent = str(a.reply, 600) || '찾아봤어요.';
           var mine = host.mine(), saved = (Array.isArray(a.saved) ? a.saved : []).map(function (id) { return mine.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean).slice(0, 8);
           return check(a, r[0], p).then(function (l) { return { saved: saved, list: l, say: it.textContent, by: a.model }; });
@@ -104,7 +120,7 @@
       if (!url() || store('places-ai') !== '1') { var tip = el('span', 't-by', '제미나이를 연결하면 말하듯이 물어볼 수 있어요. '), a = el('a', '', '연결하기'); a.href = 'trip.html#settings'; tip.appendChild(a); it.appendChild(tip); }
       log.push({ me: text, it: str(r.say, 200) });
       last = r.list.concat(r.saved.filter(function (x) { return x.lat != null; })).slice(0, 8);
-      if (last.length > 1) wrap.appendChild(btn('p-btn a-plan', '이대로 일정에 넣기', function () { ask('추천해준 곳으로 일정 넣어줘'); }));
+      if (last.length > 1) wrap.appendChild(btn('p-btn a-plan', '이대로 일정에 넣기', function () { hand('추천해준 곳으로 일정 넣어줘', { action: 'plan' }); }));
       r.saved.forEach(function (x) { ul.appendChild(savedCard(x)); });
       r.list.forEach(function (x, i) { ul.appendChild(card(x, i + 1)); });
       var pts = r.list.concat(r.saved).filter(function (x) { return x.lat != null; }).map(function (x) { return [x.lat, x.lng]; });
