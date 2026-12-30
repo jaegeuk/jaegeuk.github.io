@@ -71,7 +71,7 @@
   function ask(text) {
     text = text.trim(); if (!text) return;
     var my = ++job, box = $('answer'), smart = store('places-ai') === '1' && url(), order = window.Wish.read(text, 1)[0] || {}, want = order.want && order.want.q.length ? order.want : null, p = null;
-    box.textContent = ''; layer.clearLayers(); $('ask-go').disabled = true;
+    box.textContent = ''; box.scrollTop = 0; layer.clearLayers(); $('ask-go').disabled = true;
     var you = el('p', 't-say t-me', text), it = el('p', 't-say t-it', '찾는 중…'), ul = el('ul', 'p-list'), wrap = el('div', 'a-talk');
     wrap.appendChild(you); wrap.appendChild(it); box.appendChild(wrap); box.appendChild(ul);
     function live() { return my === job; }
@@ -120,7 +120,7 @@
     if (x.kind === 'food') l.appendChild(btn('', '예약 방법', function () { window.Booking.open({ name: x.name, kind: x.kind, lat: x.lat, lng: x.lng, tel: x.tel, web: x.web, map: map }); }));
     l.appendChild(btn('', '+ 가본 곳', function () { host.add({ name: x.name, kind: x.kind, lat: x.lat, lng: x.lng, addr: x.addr || '' }); }));
     li.appendChild(l);
-    L.marker(at, { icon: L.divIcon({ className: '', html: '<div class="t-num a-num">' + n + '</div>', iconSize: [30, 30] }), title: x.name, alt: x.name, zIndexOffset: 500 }).addTo(layer).on('click', function () { li.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    L.marker(at, { icon: L.divIcon({ className: '', html: '<div class="t-num a-num">' + n + '</div>', iconSize: [30, 30] }), title: x.name, alt: x.name, zIndexOffset: 500 }).addTo(layer).on('click', function () { li.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     return li;
   }
   window.Ask = {

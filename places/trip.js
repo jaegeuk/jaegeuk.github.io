@@ -829,7 +829,8 @@
   });
 
   /* ---- chat: say what you want and it goes into the route (wish.js reads the words) ---- */
-  function bubble(who, text) { var li = el('li', 't-say t-' + who, text); $('chat-log').appendChild(li); li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return li; }
+  function down() { var l = $('chat-log'); l.scrollTop = l.scrollHeight; }       // the log scrolls by itself; newest at the bottom
+  function bubble(who, text) { var li = el('li', 't-say t-' + who, text); $('chat-log').appendChild(li); down(); return li; }
   function apart(list, time) { return list.reduce(function (n, s) { return s.time ? Math.min(n, Math.abs(mins(s.time) - mins(time))) : n; }, 999); }
   function openTime(i, kind) {                             // a natural hour with nothing in it yet
     var tries = { food: ['12:00', '18:30', '13:30', '20:00'], cafe: ['14:45', '11:15', '16:30', '10:00'] }[kind] || ['10:00', '13:30', '15:30', '17:00', '11:15', '20:00'], list = cur.days[i];
@@ -988,7 +989,7 @@
       used1 = a.model ? str(a.model, 40).replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/ [a-z]/g, function (x) { return x.toUpperCase(); }) : '';
       if (a.reply) { said.push(str(a.reply, 600)); wait.textContent = said[0]; }
       return a.edits.slice(0, 30).reduce(function (p, e) {
-        return p.then(function () { return cur === trip && e ? doEdit(e) : ''; }).then(function (r) { if (r) { said.push(r); wait.textContent = said.join('\n'); } if (cur === trip) render(); });
+        return p.then(function () { return cur === trip && e ? doEdit(e) : ''; }).then(function (r) { if (r) { said.push(r); wait.textContent = said.join('\n'); down(); } if (cur === trip) render(); });
       }, Promise.resolve());
     }, function (e) {
       said.push(AIERR[e.ai] || AIERR.busy);
@@ -1002,7 +1003,7 @@
         save();
         wait.appendChild(btn('t-undo', '되돌리기', function () { trip.days = JSON.parse(was).map(function (d) { return d.map(cleanStop); }); save(); this.remove(); if (cur === trip) render(); }));
       }
-      wait.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      down();
     }).then(function () { talking = false; $('chat-go').disabled = false; });
   }
   $('chat-form').addEventListener('submit', function (e) { e.preventDefault(); if (talking) return; var t = $('chat-in').value.trim(); $('chat-in').value = ''; talk(t); });
