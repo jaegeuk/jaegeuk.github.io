@@ -173,3 +173,5 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .papp .t-undo { display: block; min-height: 36px; padding: 4px 0; font-size: 0.9rem; color: var(--link); background: none; border: 0; cursor: pointer; }
 #chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .t-must { color: var(--accent); margin-right: 6px; }
+.papp .t-inline { display: inline; min-height: 0; padding: 0; }
+#chat-ai { margin: 2px 0 6px; }

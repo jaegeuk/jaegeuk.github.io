@@ -22,6 +22,14 @@
   var WORDS = [[/아침|조식/, '08:30'], [/오전/, '10:00'], [/점심|런치|중식 ?시간/, '12:00'], [/오후|낮에/, '15:00'], [/저녁|디너/, '18:30'], [/밤에|밤 |밤$|야식/, '20:30']];
   // words that say how, when or with whom, never which place
   var NOISE = /^(일찍|늦게|천천히|구경|구경하.*|맛있는|맛있게|유명한|좋은|괜찮은|예쁜|이쁜|조용한|가까운|근처|주변|하루|오늘|내일|일정|전부|다시|우리|같이|함께|(애들?|아이들?|아기|가족들?|부모님|아내|남편|친구들?|엄마|아빠)(이?랑|하고|과|와|이|도)?)$/;
+  var HOME = /(호텔|숙소)\s*(로|에|에서|으로)?\s*(좀|일찍|다시)?\s*(복귀|돌아|들어가|들어오|귀가|쉬|휴식|가서 ?쉬|가자|갈래|가고)/;
+  // anything that needs understanding rather than word matching goes to Gemini, when it is connected
+  var HARD = /말고|대신|보다|너무|왜|어때|어떻|뭐가|\?|면 |면$|니까|는데|은데|ㄴ데|않|못 |덜|느긋|여유|분위기|비 ?오|날씨|유모차|부모님|아이|애들|아기|알레르기|바꿔|옮겨|미뤄|당겨|설명|알려/;
+  function simple(text, list) {
+    return text.length <= 40 && !HARD.test(text) && list.length > 0 && list.every(function (o) {
+      return o.act !== 'none' && (o.act !== 'add' || !o.name || (!o.want && /넣어|추가|가고 ?싶|가자|들르/.test(o.text) && o.name.split(' ').length <= 3));
+    });
+  }
   var REMOVE = /빼|삭제|지워|취소|없애|제외/;
 
   function clock(t) {
@@ -39,8 +47,9 @@
     for (var i = 0; i < names.length; i++) if ((m = t.match(new RegExp('(?:' + names[i] + ')\\s*날')))) return { text: m[0], day: i };
     return null;
   }
-  // -> [{ act: 'add'|'remove'|'fill'|'tidy'|'around'|'none', day, time, exact, want: { label, kind, q }, name, near }]
+  // -> [{ act: 'add'|'remove'|'fill'|'tidy'|'around'|'home'|'none', day, time, exact, want: { label, kind, q }, name, near }]
   function read(text, days) {
+    // "매일 6시에 호텔로 복귀"
     var last = null, m = text.match(/^(.+?)\s*(?:을|를)?\s*(?:위주|중심)\s*(?:으로|로)/);
     if (m) return [{ act: 'around', day: null, text: text, names: m[1].split(/\s*,\s*|\s*(?:이랑|랑|하고|그리고)\s+|(?:와|과)\s+/).map(function (x) { return x.trim(); }).filter(Boolean) }];
     return text.replace(/(그리고|그 ?다음에?|그런 ?다음|하고 나서)/g, ',').replace(/(고)\s+(?=\d+\s*일\s*[차째]|아침|점심|저녁|오전|오후|밤)/g, '$1,').split(/[,.\n!?~]+/).map(function (s) { return s.trim(); }).filter(Boolean).map(function (s) {
@@ -50,7 +59,9 @@
       WORDS.forEach(function (w) { if (w[0].test(rest)) { if (!o.time) o.time = w[1]; o.slot = o.slot || w[1]; rest = rest.replace(w[0], ' '); } });
       if (/호텔\s*(근처|주변|옆|앞)|숙소\s*(근처|주변|옆|앞)/.test(rest)) { o.near = 'hotel'; rest = rest.replace(/(호텔|숙소)\s*(근처|주변|옆|앞)(에서|에|의)?/, ' '); }
       else if (/(내|여기|지금 있는 곳|현재 ?위치)\s*(근처|주변|에서)?/.test(rest) && /여기|주변|현재 ?위치|지금 있는/.test(rest)) { o.near = 'me'; rest = rest.replace(/(지금 있는 곳|현재 ?위치|여기|내)\s*(근처|주변)?(에서|에|의)?/, ' '); }
+      if (/매일|날마다|모든 ?날/.test(s)) { o.every = true; rest = rest.replace(/매일|날마다|모든 ?날/, ' '); }
       if (REMOVE.test(rest)) o.act = 'remove';
+      if (HOME.test(s)) { o.want = { label: '호텔 복귀', kind: 'stay', q: [] }; if (o.act === 'add') { o.act = 'home'; o.time = o.time || '18:00'; } if (o.day == null) o.day = last; last = o.day; return o; }
       if (/동선.*(정리|줄|짧)|순서.*정리/.test(s)) return { act: 'tidy', day: o.day, text: s };
       var w = WANTS.filter(function (x) { return x[0].test(rest); })[0];
       // what is left after the verbs and particles may be the name of a place
@@ -67,5 +78,5 @@
       return o;
     });
   }
-  window.Wish = { read: read };
+  window.Wish = { read: read, simple: simple, hard: function (t) { return HARD.test(t); }, labels: WANTS.map(function (w) { return w[1]; }), want: function (l) { var w = WANTS.filter(function (x) { return x[1] === l; })[0]; return w ? { label: w[1], kind: w[2], q: w[3] } : null; } };
 })();
