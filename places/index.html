@@ -22,18 +22,24 @@
   </header>
 
   <main class="p-main">
-    <div id="map" class="p-map" aria-label="지도"></div>
+    <div class="p-mapbox">
+      <div id="map" class="p-map" aria-label="지도"></div>
+      <button type="button" id="locate" class="p-btn p-locate" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>내 위치</button>
+    </div>
 
     <div class="p-side">
       <div class="p-tools">
         <input type="search" id="q" placeholder="이름, 메모 검색" aria-label="검색">
         <select id="sort" aria-label="정렬">
           <option value="new">최근순</option>
+          <option value="near">가까운순</option>
           <option value="star">별점순</option>
           <option value="name">이름순</option>
         </select>
       </div>
       <div id="kinds" class="p-kinds" role="group" aria-label="종류"></div>
+      <p id="here-msg" class="p-msg" role="status"></p>
       <p id="msg" class="p-msg" role="status"></p>
       <ul id="list" class="p-list"></ul>
 
