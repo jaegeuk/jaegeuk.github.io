@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>내 맛집 지도 · Jaegeuk Kim</title>
+  <meta name="description" content="가본 맛집과 할거리를 지도에 찍고 YouTube 영상을 붙여 두는 페이지.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="places.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#c2492f">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="papp">
+  <header class="p-top">
+    <a class="p-back" href="../#hobbies" aria-label="Jaegeuk Kim 홈">&larr;</a>
+    <h1>내 맛집 지도</h1>
+    <button type="button" id="add" class="p-btn p-primary">+ 추가</button>
+  </header>
+
+  <main class="p-main">
+    <div id="map" class="p-map" aria-label="지도"></div>
+
+    <div class="p-side">
+      <div class="p-tools">
+        <input type="search" id="q" placeholder="이름, 메모 검색" aria-label="검색">
+        <select id="sort" aria-label="정렬">
+          <option value="new">최근순</option>
+          <option value="star">별점순</option>
+          <option value="name">이름순</option>
+        </select>
+      </div>
+      <div id="kinds" class="p-kinds" role="group" aria-label="종류"></div>
+      <p id="msg" class="p-msg" role="status"></p>
+      <ul id="list" class="p-list"></ul>
+
+      <details class="p-data">
+        <summary>백업 · 옮기기</summary>
+        <p>추가한 곳은 이 기기의 브라우저에만 저장됩니다. 가끔 파일로 백업해 두세요. 백업 파일을 저장소의 <code>places/places.json</code>에 올리면 모든 기기와 방문자에게 보입니다.</p>
+        <button type="button" id="export" class="p-btn">파일로 백업</button>
+        <label class="p-btn">백업 불러오기<input type="file" id="import" accept=".json,application/json" class="p-file"></label>
+      </details>
+    </div>
+  </main>
+
+  <dialog id="edit" class="p-dialog" aria-labelledby="edit-title">
+    <form id="form" autocomplete="off">
+      <h2 id="edit-title">장소 추가</h2>
+      <label>구글 맵 링크 <span class="p-opt">붙여넣으면 이름과 위치를 읽습니다</span>
+        <input type="url" id="f-link" placeholder="https://maps.app.goo.gl/…"></label>
+      <label>이름
+        <input id="f-name" required maxlength="100"></label>
+      <div id="f-kind" class="p-kinds" role="group" aria-label="종류"></div>
+
+      <fieldset>
+        <legend>위치</legend>
+        <div class="p-row">
+          <button type="button" id="f-here" class="p-btn">지금 여기</button>
+          <button type="button" id="f-find" class="p-btn">이름·주소로 찾기</button>
+        </div>
+        <input id="f-addr" placeholder="주소 (선택)" aria-label="주소">
+        <ul id="f-found" class="p-found"></ul>
+        <div id="pick" class="p-pick" aria-label="위치 고르기 지도"></div>
+        <p id="f-pos" class="p-hint" role="status"></p>
+      </fieldset>
+
+      <label>YouTube 링크 <span class="p-opt">여러 개면 줄을 바꿔서</span>
+        <textarea id="f-yt" rows="2" placeholder="https://youtu.be/…"></textarea></label>
+      <div class="p-row p-two">
+        <div><span class="p-label">별점</span><div id="f-star" class="p-star" role="group" aria-label="별점"></div></div>
+        <label>간 날<input type="date" id="f-date"></label>
+      </div>
+      <label>메모
+        <textarea id="f-memo" rows="2" placeholder="뭐가 맛있었나요?"></textarea></label>
+      <p id="f-err" class="p-err" role="alert"></p>
+      <div class="p-row p-end">
+        <button type="button" id="f-del" class="p-btn p-danger">삭제</button>
+        <button type="button" id="f-cancel" class="p-btn">취소</button>
+        <button type="submit" class="p-btn p-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="attach" class="p-dialog" aria-labelledby="attach-title">
+    <h2 id="attach-title">어디 영상인가요?</h2>
+    <p id="attach-name" class="p-hint"></p>
+    <div class="p-row"><button type="button" id="attach-new" class="p-btn p-primary">새 장소로 추가</button>
+      <button type="button" id="attach-cancel" class="p-btn">취소</button></div>
+    <ul id="attach-list" class="p-found"></ul>
+  </dialog>
+
+  <script src="leaflet/leaflet.js"></script>
+  <script src="places.js"></script>
+</body>
+</html>

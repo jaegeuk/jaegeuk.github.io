@@ -1,0 +1,19 @@
+/* 내 맛집 지도 service worker: installable page and share target.
+   Network first; falls back to the last copy of the page files when offline. */
+var CACHE = 'places-v1';
+var SHELL = ['./', 'places.css', 'places.js', 'places.json', 'leaflet/leaflet.js', 'leaflet/leaflet.css', '../style.css', 'icon-192.png'];
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
+  self.skipWaiting();
+});
+self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('fetch', function (e) {
+  var u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(fetch(u.origin + u.pathname, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) {
+    if (r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(u.origin + u.pathname, copy); }); }
+    return r;
+  }).catch(function () {
+    return caches.match(e.request, { ignoreSearch: true }).then(function (m) { return m || caches.match('./'); });
+  }));
+});
