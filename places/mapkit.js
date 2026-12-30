@@ -322,5 +322,5 @@
     }).catch(function () { /* the page works without it */ });
     document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
   }
-  window.PlacesKit = { finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
+  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
 })();

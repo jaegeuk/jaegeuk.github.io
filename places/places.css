@@ -214,3 +214,16 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .b-text:lang(ja), .b-text:lang(zh) { word-break: normal; line-break: strict; overflow-wrap: normal; }
 .b-grid { grid-template-columns: 1.25fr 1fr; }
 .papp .b-grid input { padding: 8px; }
+
+/* ask on the first screen */
+#ask { margin-top: 4px; }
+.papp #ask input { border-color: var(--accent); }
+#answer:empty { display: none; }
+#answer { margin: 6px 0 18px; padding: 0 0 14px; border-top: 0; border-bottom: 1px solid var(--rule); }
+.a-talk { display: flex; flex-direction: column; gap: 8px; }
+.a-talk .t-say { margin: 0; }
+.a-num { background: #1f5fa8; }
+.a-clear { margin-top: 10px; }
+.a-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.a-head h2 { margin: 0; font-size: 1.1rem; }
+.papp .a-head select { width: auto; }

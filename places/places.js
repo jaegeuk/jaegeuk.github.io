@@ -57,10 +57,13 @@
   var layer = L.layerGroup().addTo(map), marks = {}, filter = '', picked = '', fitted = '';
   var here = null, sortedAt = null, opening = true;        // opening: the view belongs to my location until the list is used
 
+  function hit(p, q) { return (p.name + ' ' + p.memo + ' ' + p.addr).toLowerCase().indexOf(q) >= 0; }
   function visible() {
     var q = $('q').value.trim().toLowerCase(), by = $('sort').value;
+    // while a question is being typed the list narrows only as long as something matches
+    if (q && !all().some(function (p) { return hit(p, q); })) q = '';
     return all().filter(function (p) {
-      return (!filter || p.kind === filter) && (!q || (p.name + ' ' + p.memo + ' ' + p.addr).toLowerCase().indexOf(q) >= 0);
+      return (!filter || p.kind === filter) && (!q || hit(p, q));
     }).sort(function (a, b) {
       if (by === 'name') return a.name.localeCompare(b.name, 'ko');
       if (by === 'near' && here) { var d = dist(a) - dist(b); if (d) return d < 0 ? -1 : 1; }
@@ -282,6 +285,21 @@
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
     .then(function (d) { base = d.places.map(clean).filter(Boolean); }).catch(function () { /* offline: local list only */ })
     .then(function () { render(); shared(); });
+  window.Ask.start({
+    map: map, mine: all, typed: render,
+    here: function () {
+      if (here) return Promise.resolve(here);
+      return new Promise(function (ok) {
+        var c = map.getZoom() > 7 ? [map.getCenter().lat, map.getCenter().lng] : null;
+        if (!navigator.geolocation) return ok(c);
+        navigator.geolocation.getCurrentPosition(function (g) { ok([g.coords.latitude, g.coords.longitude]); }, function () { ok(c); }, { timeout: 8000, maximumAge: 120000 });
+      });
+    },
+    select: function (id) { select(id, false); },
+    go: function (at) { map.setView(at, Math.max(map.getZoom(), 16)); },
+    view: function (pts) { opening = false; map.fitBounds(here && pts.some(function (p) { return map.distance(p, here) < 3e4; }) ? pts.concat([here]) : pts, { padding: [36, 36], maxZoom: 16, animate: false }); },
+    add: function (p) { open(p, true); }
+  });
   window.Sync.start({
     busy: function () { return !!document.querySelector('dialog[open], .p-vid.playing'); },
     reload: function () { load(); render(); },
