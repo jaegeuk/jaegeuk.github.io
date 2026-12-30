@@ -155,5 +155,41 @@
       return b;
     }
   }
-  window.PlacesKit = { osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
+  function nameAt(p) {                                     // the town a spot is in
+    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=ko&lat=' + p[0].toFixed(4) + '&lon=' + p[1].toFixed(4))
+      .then(function (r) { if (!r.ok) throw r; return r.json(); })
+      .then(function (d) { var a = d.address || {}; return a.city || a.town || a.village || a.county || d.name || ''; });
+  }
+
+  /* ---- my location: a blue dot that follows; kept in memory only, never saved ---- */
+  function follow(map, button, say, moved) {
+    var f = { here: null, start: start }, mark, ring, watch = null;
+    function start(move) {
+      if (f.here && move) map.setView(f.here, Math.max(map.getZoom(), 17));
+      if (watch != null) return;
+      if (!navigator.geolocation) return say('이 브라우저는 위치를 쓸 수 없어요.');
+      if (!f.here) say('내 위치를 찾는 중…');
+      watch = navigator.geolocation.watchPosition(function (g) {
+        var first = !f.here;
+        f.here = [g.coords.latitude, g.coords.longitude]; window.Sun.at(f.here); if (first) say('');
+        if (!mark) {
+          ring = L.circle(f.here, { radius: g.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
+          mark = L.marker(f.here, { icon: L.divIcon({ className: '', html: '<div class="p-dot"></div>', iconSize: [18, 18] }), title: '내 위치', alt: '내 위치', interactive: false, keyboard: false }).addTo(map);
+        } else { mark.setLatLng(f.here); ring.setLatLng(f.here).setRadius(g.coords.accuracy); }
+        button.setAttribute('aria-pressed', 'true');
+        if (first && move) map.setView(f.here, 17);
+        moved(f.here);
+      }, function (e) {
+        if (f.here && e.code !== 1) return;                // a missed update: keep the last spot
+        stop();
+        say(e.code === 1 ? '위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요.' : '위치를 못 가져왔어요. 잠시 뒤 다시 눌러 주세요.');
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+    }
+    function stop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; }
+    button.addEventListener('click', function () { start(true); });
+    // no GPS use in the background
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (f.here) start(false); });
+    return f;
+  }
+  window.PlacesKit = { nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
 })();

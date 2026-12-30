@@ -50,7 +50,7 @@
   /* ---- map + list ---- */
   var map = tiles(L.map('map').setView([37.5, 127], 3));
   var layer = L.layerGroup().addTo(map), marks = {}, filter = '', picked = '', fitted = '';
-  var here = null, hereMark = null, hereRing = null, watch = null, sortedAt = null;
+  var here = null, sortedAt = null;
 
   function visible() {
     var q = $('q').value.trim().toLowerCase(), by = $('sort').value;
@@ -127,38 +127,14 @@
   }
   chips($('kinds'), [['', '전체']].concat(KINDS), function () { return filter; }, function (k) { filter = k; render(); });
   $('q').addEventListener('input', render);
-  $('sort').addEventListener('change', function () { if (this.value === 'near' && !here) locate(false); render(); });
+  $('sort').addEventListener('change', function () { if (this.value === 'near' && !here) me.start(false); render(); });
 
   /* ---- my location (kept in memory only, never saved) ---- */
   function dist(p) { return p.lat == null ? 1e12 : map.distance(here, [p.lat, p.lng]); }
-  function locate(move) {
-    var say = function (t) { $('here-msg').textContent = t; };
-    if (here && move) map.setView(here, Math.max(map.getZoom(), 17));
-    if (watch != null) return;
-    if (!navigator.geolocation) return say('이 브라우저는 위치를 쓸 수 없어요.');
-    if (!here) say('내 위치를 찾는 중…');
-    watch = navigator.geolocation.watchPosition(function (g) {
-      var first = !here;
-      here = [g.coords.latitude, g.coords.longitude]; window.Sun.at(here); say('');
-      if (!hereMark) {
-        hereRing = L.circle(here, { radius: g.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
-        hereMark = L.marker(here, { icon: L.divIcon({ className: '', html: '<div class="p-dot"></div>', iconSize: [18, 18] }), title: '내 위치', alt: '내 위치', interactive: false, keyboard: false }).addTo(map);
-      } else { hereMark.setLatLng(here); hereRing.setLatLng(here).setRadius(g.coords.accuracy); }
-      $('locate').setAttribute('aria-pressed', 'true');
-      if (first && move) map.setView(here, 17);
-      // redraw the list only after a real move, so a playing video is not cut off by GPS jitter
-      if ((!sortedAt || map.distance(sortedAt, here) > 100) && !document.querySelector('.p-vid.playing')) { sortedAt = here; render(); }
-    }, function (e) {
-      if (here && e.code !== 1) return;                    // a missed update: keep the last spot
-      stop();
-      say(e.code === 1 ? '위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요.' : '위치를 못 가져왔어요. 잠시 뒤 다시 눌러 주세요.');
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
-  }
-  function stop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; }
-  $('locate').addEventListener('click', function () { locate(true); });
-  // no GPS use in the background
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stop(); else if (here) locate(false);
+  var me = K.follow(map, $('locate'), function (t) { $('here-msg').textContent = t; }, function (p) {
+    here = p;
+    // redraw the list only after a real move, so a playing video is not cut off by GPS jitter
+    if ((!sortedAt || map.distance(sortedAt, here) > 100) && !document.querySelector('.p-vid.playing')) { sortedAt = here; render(); }
   });
 
   /* ---- add / edit ---- */

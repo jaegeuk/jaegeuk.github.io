@@ -150,3 +150,7 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .t-ev { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .t-ev .p-memo { margin: 0; font-weight: 600; }
 .t-hotel { display: grid; place-items: center; width: 34px; height: 34px; font-size: 18px; background: #fff; border: 2px solid #1f5fa8; border-radius: 10px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4); }
+
+.papp .t-here { margin-top: 8px; }
+.t-steps { margin: 8px 0; padding-left: 1.3em; list-style: decimal; font-size: 0.95rem; }
+.t-steps li { padding: 4px 0; }
