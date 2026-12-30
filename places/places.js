@@ -98,6 +98,7 @@
     var ls = el('div', 'p-links');
     ls.appendChild(link('구글 맵', gmap(p)));
     p.yt.forEach(function (id, i) { ls.appendChild(link('YouTube' + (p.yt.length > 1 ? ' ' + (i + 1) : ''), 'https://youtu.be/' + id)); });
+    if (p.kind === 'food') ls.appendChild(btn('', '예약 방법', function () { window.Booking.open({ name: p.name, kind: p.kind, lat: p.lat, lng: p.lng, map: gmap(p) }); }));
     ls.appendChild(btn('', '수정', function () { open(p); }));
     li.appendChild(ls);
     return li;

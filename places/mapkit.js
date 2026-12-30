@@ -208,6 +208,9 @@
       if (tel) { var a = el('a', '', '전화'); a.href = 'tel:' + tel.replace(/[^\d+]/g, ''); l.appendChild(a); }
       if (web) l.appendChild(link('홈페이지', web));
       l.appendChild(link('별점·리뷰 (구글 맵)', 'https://www.google.com/maps/search/' + encodeURIComponent(s.name) + '/@' + s.lat.toFixed(6) + ',' + s.lng.toFixed(6) + ',18z'));
+      if (window.Booking && /^(food|cafe|see|do)$/.test(guess(s.id)) && /^(restaurant|cafe|bar|pub|museum|attraction|theme_park|zoo|aquarium|theatre|cinema|gallery|castle|public_bath|spa)$/.test(s.id)) l.appendChild(btn('', '예약 방법', function () {
+        window.Booking.open({ name: s.name, kind: guess(s.id), lat: s.lat, lng: s.lng, tel: tel, web: web, city: t['addr:city'] || '', map: 'https://www.google.com/maps/search/' + encodeURIComponent(s.name) + '/@' + s.lat.toFixed(6) + ',' + s.lng.toFixed(6) + ',18z' });
+      }));
       b.appendChild(l);
       var act = action();
       if (act) b.appendChild(btn('p-btn p-primary', act.text, function () { map.closePopup(); act.run({ name: s.name, kind: guess(s.id), lat: s.lat, lng: s.lng, addr: addr, tel: tel, web: web }); }));

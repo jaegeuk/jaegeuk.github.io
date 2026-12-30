@@ -128,6 +128,13 @@
     if (s.tel) { var a = el('a', '', '전화'); a.href = 'tel:' + s.tel.replace(/[^\d+]/g, ''); box.appendChild(a); }
     if (s.web) box.appendChild(link('홈페이지', s.web));
     box.appendChild(link('구글 맵', gmap(s)));
+    if (s.book !== 'done' && ['food', 'cafe', 'do', 'see'].indexOf(s.kind) >= 0) box.appendChild(btn('', '예약 방법', function () { howTo(s); }));
+  }
+  function howTo(s) {
+    var i = cur.days.findIndex(function (d) { return d.indexOf(s) >= 0; }), d = i >= 0 ? dayDate(i) : null;
+    window.Booking.open({ name: s.name, kind: s.kind, lat: s.lat, lng: s.lng, tel: s.tel, web: s.web, map: gmap(s), city: cur.place, time: s.time, code: s.code,
+      date: d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) : '' },
+      guest ? null : function (code) { s.book = 'done'; if (code) s.code = code; save(); render(); msg(s.name + ' 예약을 표시했어요.'); });
   }
   function row(s, n) {
     var li = el('li'); li.id = 's-' + s.id;
@@ -908,6 +915,15 @@
   var talking = false;
   function talk(text, spread) {                            // spread: wishes with no day go to different days
     if (talking || !text) return;
+    if (/예약/.test(text) && /어떻게|방법|하는 ?법|하려면/.test(text)) {      // "니시키 스시 예약 어떻게 해?"
+      var flat = text.replace(/\s/g, ''), named = null, open1 = [];
+      cur.days.forEach(function (d) { d.forEach(function (s) { if (flat.indexOf(s.name.replace(/\s/g, '')) >= 0) named = s; }); });
+      open1 = cur.days[day].slice().sort(byTime).filter(function (s) { return s.kind === 'food' && s.book !== 'done'; });
+      bubble('me', text); named = named || open1[0];
+      bubble('it', named ? named.name + ' 예약 방법을 열었어요.' + (open1.length > 1 && flat.indexOf(named.name.replace(/\s/g, '')) < 0 ? ' 다른 곳은 일정에서 "예약 방법"을 누르세요.' : '') : '예약할 식당이 아직 없어요. 먼저 식당을 넣어 주세요.');
+      if (named) howTo(named);
+      return;
+    }
     var trip = cur, was = JSON.stringify(trip.days), list = window.Wish.read(text, trip.days.length), open = trip.days.map(function (d, i) { return i; }).filter(function (i) { return free(i).length > 2; }), n = 0;
     if (!open.length) open = [day];
     var smart = ai && calUrl && !window.Wish.simple(text, list);
