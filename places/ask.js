@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var K = window.PlacesKit, el = K.el, btn = K.btn, link = K.link, log = [], job = 0, host = null, layer = null;
+  var K = window.PlacesKit, el = K.el, btn = K.btn, link = K.link, log = [], last = [], job = 0, host = null, layer = null;
   function store(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function url() { return store('places-calendar-url'); }
   var ERR = { limit: '제미나이 사용 한도에 걸려서 간단히 찾았어요.', key: '제미나이 키가 맞지 않아 간단히 찾았어요.', nokey: '제미나이 키가 없어 간단히 찾았어요.', busy: '제미나이가 답하지 못해서 간단히 찾았어요.' };
@@ -70,6 +70,12 @@
 
   function ask(text) {
     text = text.trim(); if (!text) return;
+    if (window.Wish.isTrip(text)) {                        // a plan belongs to the trip page; take what was just suggested along
+      return host.here().catch(function () { return null; }).then(function (p) {
+        try { sessionStorage.setItem('places-plan', JSON.stringify({ text: text, here: p, log: log.slice(-3), picks: last.map(function (x) { return { name: x.name, kind: x.kind, lat: x.lat, lng: x.lng, addr: x.addr, tel: x.tel, web: x.web, memo: x.why || '' }; }) })); } catch (e) { return; }
+        location.href = 'trip.html#plan';
+      });
+    }
     var my = ++job, box = $('answer'), smart = store('places-ai') === '1' && url(), order = window.Wish.read(text, 1)[0] || {}, want = order.want && order.want.q.length ? order.want : null, p = null;
     box.textContent = ''; box.scrollTop = 0; layer.clearLayers(); $('ask-go').disabled = true;
     var you = el('p', 't-say t-me', text), it = el('p', 't-say t-it', '찾는 중…'), ul = el('ul', 'p-list'), wrap = el('div', 'a-talk');
@@ -97,6 +103,8 @@
       if (r.by) it.appendChild(el('span', 't-by', str(r.by, 40).replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/ [a-z]/g, function (x) { return x.toUpperCase(); })));
       if (!url() || store('places-ai') !== '1') { var tip = el('span', 't-by', '제미나이를 연결하면 말하듯이 물어볼 수 있어요. '), a = el('a', '', '연결하기'); a.href = 'trip.html#settings'; tip.appendChild(a); it.appendChild(tip); }
       log.push({ me: text, it: str(r.say, 200) });
+      last = r.list.concat(r.saved.filter(function (x) { return x.lat != null; })).slice(0, 8);
+      if (last.length > 1) wrap.appendChild(btn('p-btn a-plan', '이대로 일정에 넣기', function () { ask('추천해준 곳으로 일정 넣어줘'); }));
       r.saved.forEach(function (x) { ul.appendChild(savedCard(x)); });
       r.list.forEach(function (x, i) { ul.appendChild(card(x, i + 1)); });
       var pts = r.list.concat(r.saved).filter(function (x) { return x.lat != null; }).map(function (x) { return [x.lat, x.lng]; });
@@ -104,7 +112,7 @@
       if (r.list.length || r.saved.length) box.appendChild(btn('p-btn a-clear', '결과 지우기', clear));
     }).catch(function () { if (live()) it.textContent = '지금은 찾을 수 없어요. 잠시 뒤 다시 해 보세요.'; }).then(function () { if (live()) $('ask-go').disabled = false; });
   }
-  function clear() { job++; $('answer').textContent = ''; layer.clearLayers(); $('ask-go').disabled = false; }
+  function clear() { job++; last = []; $('answer').textContent = ''; layer.clearLayers(); $('ask-go').disabled = false; }
   function savedCard(x) {
     var li = el('li'); li.appendChild(btn('p-name', K.kind(x.kind)[2] + ' ' + x.name, function () { host.select(x.id); }));
     li.appendChild(el('p', 'p-meta', ['가본 곳', x.star ? '★'.repeat(x.star) : '', x.memo].filter(Boolean).join(' · '))); return li;
@@ -128,7 +136,7 @@
     start: function (h) {
       host = h; layer = L.layerGroup().addTo(h.map);
       $('ask').addEventListener('submit', function (e) { e.preventDefault(); var t = $('q').value; $('q').value = ''; $('q').blur(); h.typed(); ask(t); });
-      ['근처 맛집', '조용한 카페', '아이랑 갈 만한 곳', '별점 높았던 곳 어디였지?'].forEach(function (t) { $('ask-ex').appendChild(btn('', t, function () { ask(t); })); });
+      ['근처 맛집', '오늘 일정 짜줘', '조용한 카페', '아이랑 갈 만한 곳', '별점 높았던 곳 어디였지?'].forEach(function (t) { $('ask-ex').appendChild(btn('', t, function () { ask(t); })); });
     }
   };
 })();

@@ -21,7 +21,7 @@
   ];
   var WORDS = [[/아침|조식/, '08:30'], [/오전/, '10:00'], [/점심|런치|중식 ?시간/, '12:00'], [/오후|낮에/, '15:00'], [/저녁|디너/, '18:30'], [/밤에|밤 |밤$|야식/, '20:30']];
   // words that say how, when or with whom, never which place
-  var NOISE = /^(일찍|늦게|천천히|구경|구경하.*|맛있는|맛있게|유명한|좋은|괜찮은|예쁜|이쁜|조용한|가까운|근처|주변|하루|오늘|내일|일정|전부|다시|우리|같이|함께|(애들?|아이들?|아기|가족들?|부모님|아내|남편|친구들?|엄마|아빠)(이?랑|하고|과|와|이|도)?)$/;
+  var NOISE = /^(일정(에|에다|에다가|을|으로|표|표에)?|동선(을|에|으로)?|코스(를|로)?|계획(을|에)?|이거|그거|이걸(로)?|그걸(로)?|이대로|그대로|거|것|추천한|추천해준|추천해|알려준|다|모두|빈|시간(에|을)?|나머지|알아서|제미나이(가)?|일찍|늦게|천천히|구경|구경하.*|맛있는|맛있게|유명한|좋은|괜찮은|예쁜|이쁜|조용한|가까운|근처|주변|하루|오늘|내일|일정|전부|다시|우리|같이|함께|(애들?|아이들?|아기|가족들?|부모님|아내|남편|친구들?|엄마|아빠)(이?랑|하고|과|와|이|도)?)$/;
   var HOME = /(호텔|숙소)\s*(로|에|에서|으로)?\s*(좀|일찍|다시)?\s*(복귀|돌아|들어가|들어오|귀가|쉬|휴식|가서 ?쉬|가자|갈래|가고)/;
   // anything that needs understanding rather than word matching goes to Gemini, when it is connected
   var HARD = /말고|대신|보다|너무|왜|어때|어떻|뭐가|\?|면 |면$|니까|는데|은데|ㄴ데|않|못 |덜|느긋|여유|분위기|비 ?오|날씨|유모차|부모님|아이|애들|아기|알레르기|바꿔|옮겨|미뤄|당겨|설명|알려/;
@@ -78,5 +78,22 @@
       return o;
     });
   }
-  window.Wish = { read: read, simple: simple, hard: function (t) { return HARD.test(t); }, labels: WANTS.map(function (w) { return w[1]; }), want: function (l) { var w = WANTS.filter(function (x) { return x[1] === l; })[0]; return w ? { label: w[1], kind: w[2], q: w[3] } : null; } };
+  // "일정 넣어줘", "하루 코스 짜줘": a whole plan, not one place ("일정에 금각사 넣어줘" is one place)
+  var PLANWORD = /일정|동선|코스|스케줄|여행 ?계획/, PLANDO = /넣|추가|짜|만들|잡아|채워|세워|추천/;
+  function rest(t) {
+    return t.replace(/\d+\s*월\s*\d+\s*일(에|부터)?|\d+\s*박\s*\d+\s*일|\d+\s*일\s*(차|째)?(에|간|동안|짜리)?|당일치기|하루(짜리)?|오늘|내일|모레|(이번 ?)?주말(에)?|첫날|마지막 ?날|여행/g, ' ').replace(/(넣어|추가|짜|만들어|잡아|채워|세워|추천).*$/, '').split(/\s+/).filter(function (x) { return x && !NOISE.test(x); }).join(' ').replace(/(에서|으로|에|을|를|은|는|로|의)$/, '').trim();
+  }
+  function plan(t) { return PLANWORD.test(t) && PLANDO.test(t) && !/정리|줄여|빼|삭제|지워/.test(t) && !/일정(에|에다|에다가)\s+\S/.test(t.replace(/일정(에|에다|에다가)\s+(다|모두|이거|그거|그대로|이대로|알아서)?\s*(넣|추가)/, '')); }
+  // where and when: { rest: what may be a town, date: Date or null, days: number or 0 }
+  function trip(t) {
+    var now = new Date(), d = null, n = 0, m;
+    function plus(k) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + k); }
+    if ((m = t.match(/(\d+)\s*월\s*(\d+)\s*일/))) { d = new Date(now.getFullYear(), m[1] - 1, +m[2]); if (d < plus(0)) d.setFullYear(d.getFullYear() + 1); }
+    else if (/모레/.test(t)) d = plus(2); else if (/내일/.test(t)) d = plus(1); else if (/오늘/.test(t)) d = plus(0);
+    else if (/주말/.test(t)) { d = plus((6 - now.getDay() + 7) % 7); n = 2; }
+    var u = t.replace(/\d+\s*월\s*\d+\s*일/g, ' ');
+    if ((m = u.match(/(\d+)\s*박\s*(\d+)\s*일/))) n = +m[2]; else if ((m = u.match(/(\d+)\s*박/))) n = +m[1] + 1; else if ((m = u.match(/(\d+)\s*일(?!\s*[차째])/))) n = +m[1]; else if (/당일|하루/.test(u)) n = 1;
+    return { rest: rest(t), date: d, days: Math.min(14, n) };
+  }
+  window.Wish = { plan: plan, isTrip: function (t) { return PLANWORD.test(t) && PLANDO.test(t); }, trip: trip, day: function (t, n) { var w = when(t, n); return w ? w.day : null; }, read: read, simple: simple, hard: function (t) { return HARD.test(t); }, labels: WANTS.map(function (w) { return w[1]; }), want: function (l) { var w = WANTS.filter(function (x) { return x[1] === l; })[0]; return w ? { label: w[1], kind: w[2], q: w[3] } : null; } };
 })();
