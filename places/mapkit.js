@@ -28,8 +28,8 @@
   function link(text, href) { var a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
   function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m < 1e5 ? (m / 1000).toFixed(1) : Math.round(m / 1000)) + 'km'; }
 
-  /* ---- map look: pastel or night, following the device; plain OpenStreetMap tiles only as the fallback ---- */
-  var darkMode = matchMedia('(prefers-color-scheme: dark)'), drawn = [], glReady = null, noGL = !hasGL();
+  /* ---- map look: pastel by day, night after sunset (sun.js); plain OpenStreetMap tiles only as the fallback ---- */
+  var drawn = [], glReady = null, noGL = !hasGL();
   function hasGL() {
     try { var g = document.createElement('canvas').getContext('webgl2'); if (!g) return false; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return true; } catch (e) { return false; }
   }
@@ -50,7 +50,7 @@
       if (turn !== d.turn) return;
       if (d.layer) { d.layer.remove(); d.layer = null; }
       d.layer = L.maplibreGL({
-        style: window.PlacesStyle.build(darkMode.matches),
+        style: window.PlacesStyle.build(window.Sun.night),
         attributionControl: { customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }
       }).addTo(d.map);
       var g = d.layer.getMaplibreMap(), up = false;
@@ -69,7 +69,7 @@
     map.on('mousedown touchstart dragstart click', function () { clearTimeout(t); set(false); });
   }
   function tiles(map) { var d = { map: map }; map.setMinZoom(2); map.setMaxZoom(19); map.attributionControl.setPrefix(false); credit(map); drawn.push(d); draw(d); return map; }
-  darkMode.addEventListener('change', function () { drawn.forEach(draw); });
+  window.addEventListener('sunchange', function () { drawn.forEach(draw); });
   function pin(k) { return L.divIcon({ className: '', html: '<div class="p-pin"><span>' + kind(k)[2] + '</span></div>', iconSize: [34, 34], iconAnchor: [17, 41] }); }
 
   // OpenStreetMap search; only runs on a tap or a share, never while typing

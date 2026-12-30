@@ -139,7 +139,7 @@
     if (!here) say('내 위치를 찾는 중…');
     watch = navigator.geolocation.watchPosition(function (g) {
       var first = !here;
-      here = [g.coords.latitude, g.coords.longitude]; say('');
+      here = [g.coords.latitude, g.coords.longitude]; window.Sun.at(here); say('');
       if (!hereMark) {
         hereRing = L.circle(here, { radius: g.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
         hereMark = L.marker(here, { icon: L.divIcon({ className: '', html: '<div class="p-dot"></div>', iconSize: [18, 18] }), title: '내 위치', alt: '내 위치', interactive: false, keyboard: false }).addTo(map);

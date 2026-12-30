@@ -1,6 +1,8 @@
 /* 내 맛집 지도 */
 .papp { --accent: #c2492f; --on-accent: #fff; --danger: #b3261e; word-break: keep-all; overflow-wrap: anywhere; }
-@media (prefers-color-scheme: dark) { .papp { --accent: #e58068; --on-accent: #1d1d1b; --danger: #f2948d; } }
+html[data-sun="day"] { --bg: #fbfbf9; --fg: #1d1d1b; --muted: #6b6b66; --rule: #e4e3de; --link: #1f5fa8; --link-hover: #0e3d70; color-scheme: light; }
+html[data-sun="night"] { --bg: #161615; --fg: #e8e7e2; --muted: #9a9993; --rule: #2e2e2b; --link: #7fb0ea; --link-hover: #b3d1f4; color-scheme: dark; }
+html[data-sun="night"] .papp { --accent: #e58068; --on-accent: #1d1d1b; --danger: #f2948d; }
 
 .p-top {
   display: flex; align-items: center; gap: 10px; margin: 0;
@@ -109,7 +111,7 @@ a.p-btn { text-decoration: none; }
 .t-book { display: inline-block; margin-top: 4px; padding: 1px 10px; font-size: 0.82rem; border: 1px solid; border-radius: 999px; }
 .t-need { color: var(--danger); }
 .t-done { color: #1f7a52; }
-@media (prefers-color-scheme: dark) { .t-done { color: #4fc797; } }
+html[data-sun="night"] .t-done { color: #4fc797; }
 .t-actions { margin: 16px 0 0; }
 .t-books { margin: 28px 0 0; padding-top: 20px; }
 .t-books h2 { font-size: 1.1rem; }
