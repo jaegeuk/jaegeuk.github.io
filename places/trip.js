@@ -130,9 +130,7 @@
 
   /* ---- suggestions from OpenStreetMap (Overpass) ---- */
   function overpass(q) {
-    return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent('[out:json][timeout:25];(' + q + ');out center 1500;') })
-      .then(function (r) { if (!r.ok) throw r; return r.json(); })
-      .then(function (d) { if (!d.elements.length && d.remark) throw d; return d.elements.map(fromOsm).filter(Boolean); });
+    return K.osm(q).then(function (l) { return l.map(fromOsm).filter(Boolean); });
   }
   function fromOsm(e) {
     var t = e.tags || {}, p = e.center || e, name = t['name:ko'] || t.name;
@@ -281,8 +279,8 @@
     if (p) { mark = L.marker(p, { icon: L.divIcon({ className: '', html: '<div class="t-num">●</div>', iconSize: [30, 30] }) }).addTo(pick); pick.setView(p, Math.max(pick.getZoom(), 15)); }
     $('s-pos').textContent = text || (p ? '위치를 정했어요. 지도를 누르면 옮길 수 있어요.' : '찾기를 쓰거나 지도를 눌러 위치를 정하세요.');
   }
-  function openStop(s) {
-    st = s; var v = s || { kind: 'food', book: '' };
+  function openStop(s, draft) {
+    st = s; var v = s || draft || { kind: 'food', book: '' };
     $('stop-title').textContent = s ? '장소 수정' : '장소 추가'; $('s-del').style.display = s ? '' : 'none';
     ['name', 'time', 'addr', 'tel', 'code', 'web', 'memo', 'book'].forEach(function (k) { $('s-' + k).value = v[k] || ''; });
     extra = { link: v.link || '' }; sk = v.kind; paint(); $('s-found').textContent = ''; $('s-err').textContent = '';
@@ -296,6 +294,7 @@
     setPos(v.lat != null ? at(v) : null);
   }
   $('add').addEventListener('click', function () { openStop(null); });
+  K.shops(map, function () { return cur && !guest ? { text: '+ ' + (day + 1) + '일차에 추가', run: function (p) { openStop(null, p); } } : null; });
   $('s-cancel').addEventListener('click', function () { $('stop-dlg').close(); });
   $('stop-dlg').addEventListener('close', function () { job++; });
   $('s-mine').addEventListener('change', function () {

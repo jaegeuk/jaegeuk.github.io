@@ -120,3 +120,11 @@ a.p-btn { text-decoration: none; }
 .papp button:disabled { opacity: 0.5; cursor: default; }
 .t-stops { margin: 0; padding: 0; list-style: none; }
 .p-found .p-links button { width: auto; padding: 8px 0; color: var(--link); border: 0; }
+
+/* shop popup */
+.p-pop .leaflet-popup-content-wrapper, .p-pop .leaflet-popup-tip { color: var(--fg); background: var(--bg); }
+.p-pop .leaflet-popup-content { margin: 14px 16px; font-size: 0.95rem; line-height: 1.5; }
+.p-pop .leaflet-popup-content p { margin: 4px 0 0; }
+.p-pop-name { font-size: 1.05rem; padding-right: 12px; display: block; }
+.p-pop .p-links a { color: var(--link); }
+.p-open > .p-style, .p-open > .p-locate { visibility: hidden; }

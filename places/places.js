@@ -133,7 +133,7 @@
   function dist(p) { return p.lat == null ? 1e12 : map.distance(here, [p.lat, p.lng]); }
   function locate(move) {
     var say = function (t) { $('here-msg').textContent = t; };
-    if (here && move) map.setView(here, Math.max(map.getZoom(), 15));
+    if (here && move) map.setView(here, Math.max(map.getZoom(), 17));
     if (watch != null) return;
     if (!navigator.geolocation) return say('이 브라우저는 위치를 쓸 수 없어요.');
     if (!here) say('내 위치를 찾는 중…');
@@ -145,7 +145,7 @@
         hereMark = L.marker(here, { icon: L.divIcon({ className: '', html: '<div class="p-dot"></div>', iconSize: [18, 18] }), title: '내 위치', alt: '내 위치', interactive: false, keyboard: false }).addTo(map);
       } else { hereMark.setLatLng(here); hereRing.setLatLng(here).setRadius(g.coords.accuracy); }
       $('locate').setAttribute('aria-pressed', 'true');
-      if (first && move) map.setView(here, 15);
+      if (first && move) map.setView(here, 17);
       // redraw the list only after a real move, so a playing video is not cut off by GPS jitter
       if ((!sortedAt || map.distance(sortedAt, here) > 100) && !document.querySelector('.p-vid.playing')) { sortedAt = here; render(); }
     }, function (e) {
@@ -206,6 +206,7 @@
   }
   $('f-link').addEventListener('input', takeLink);
   $('add').addEventListener('click', function () { open(null); });
+  K.shops(map, function () { return { text: '+ 가본 곳에 추가', run: function (p) { open(p, true); } }; });
   $('f-cancel').addEventListener('click', function () { $('edit').close(); });
   $('edit').addEventListener('close', function () { job++; });
 
