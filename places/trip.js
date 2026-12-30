@@ -1063,7 +1063,12 @@
     if (r.name && !$('s-name').value) $('s-name').value = r.name;
     if (r.pos) setPos(r.pos, '링크에서 위치를 읽었어요.'); else $('s-pos').textContent = '링크는 넣었지만 위치는 안 들어 있어요. 찾거나 지도를 눌러 주세요.';
   });
-  var finder = K.finder($('s-q'), $('s-hits'), function (t) { $('s-qmsg').textContent = t; }, function () { return cur && cur.lat != null ? [cur.lat, cur.lng] : me.here; }, function (x) {
+  var finder = K.finder($('s-q'), $('s-hits'), function (t) { $('s-qmsg').textContent = t; }, function () {
+    // near me when I am there; otherwise near that day's stops, the hotel, or the town
+    var c = cur.lat != null ? [cur.lat, cur.lng] : null, i = +$('s-day').value || 0, l = placed(cur.days[i] || []).sort(byTime), h = hotel(i) || hotel(i - 1);
+    if (me.here && (!c || map.distance(me.here, c) < 5e4)) return me.here;
+    return l.length ? at(l[l.length - 1]) : h ? at(h) : c;
+  }, function (x) {
     $('s-name').value = x.name; $('s-addr').value = x.addr; extra.link = ''; sk = x.kind; paint(); $('s-found').textContent = '';
     setPos([x.lat, x.lng], '검색한 곳의 위치예요. 지도를 누르면 옮길 수 있어요.');
   });

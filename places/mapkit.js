@@ -73,31 +73,46 @@
   function pin(k) { return L.divIcon({ className: '', html: '<div class="p-pin"><span>' + kind(k)[2] + '</span></div>', iconSize: [34, 34], iconAnchor: [17, 41] }); }
 
   // OpenStreetMap search; only runs on a tap or a share, never while typing
-  function lookup(q) {
-    return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ko&q=' + encodeURIComponent(q))
+  function lookup(q, box) {                                // box: prefer this area
+    return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ko&q=' + encodeURIComponent(q) + (box ? '&viewbox=' + box : ''))
       .then(function (r) { if (!r.ok) throw r; return r.json(); });
   }
 
   /* ---- find a place by name while typing: Photon (made for that), and Nominatim too once the user asks for it ---- */
+  // Around you first (about 30 km), nearest on top; the whole world only when nothing is near or the user presses the button.
   function search(q, near, deep) {
-    var P = 'https://photon.komoot.io/api/?limit=8&q=' + encodeURIComponent(q) + (near ? '&lat=' + near[0].toFixed(2) + '&lon=' + near[1].toFixed(2) + '&zoom=12&location_bias_scale=0.3' : '');
-    var a = fetch(P).then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (d) {
-      return d.features.map(function (f) {
-        var t = f.properties, c = f.geometry.coordinates;
-        return { name: t.name || [t.street, t.housenumber].filter(Boolean).join(' '), addr: [[t.street, t.housenumber].filter(Boolean).join(' '), t.district, t.city, t.state, t.country].filter(function (x, i, l) { return x && l.indexOf(x) === i; }).join(', '), lat: c[1], lng: c[0], type: t.osm_value || '' };
-      });
-    });
-    var b = deep ? lookup(q).then(function (l) { return l.map(function (x) { var n = x.name || x.display_name.split(',')[0]; return { name: n, addr: x.display_name.replace(n + ', ', ''), lat: +x.lat, lng: +x.lon, type: x.type || '' }; }); }) : Promise.resolve([]);
-    var bad = 0, soft = function (p) { return p.catch(function () { bad++; return []; }); };
-    return Promise.all([soft(a), soft(b)]).then(function (r) {
-      if (bad === (deep ? 2 : 1)) throw 'search';
+    var bad = 0, tries = 0, soft = function (p) { tries++; return p.catch(function () { bad++; return []; }); };
+    function photon(box) {
+      var u = 'https://photon.komoot.io/api/?limit=' + (box ? 20 : 8) + '&q=' + encodeURIComponent(q);
+      if (near) u += '&lat=' + near[0].toFixed(3) + '&lon=' + near[1].toFixed(3) + '&zoom=14&location_bias_scale=0.1';
+      if (box) u += '&bbox=' + box;
+      return soft(fetch(u).then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (d) {
+        return d.features.map(function (f) {
+          var t = f.properties, c = f.geometry.coordinates;
+          return { name: t.name || [t.street, t.housenumber].filter(Boolean).join(' '), addr: [[t.street, t.housenumber].filter(Boolean).join(' '), t.district, t.city, t.state, t.country].filter(function (x, i, l) { return x && l.indexOf(x) === i; }).join(', '), lat: c[1], lng: c[0], type: t.osm_value || '' };
+        });
+      }));
+    }
+    function nominatim(box) {
+      return soft(lookup(q, box).then(function (l) { return l.map(function (x) { var n = x.name || x.display_name.split(',')[0]; return { name: n, addr: x.display_name.replace(n + ', ', ''), lat: +x.lat, lng: +x.lon, type: x.type || '' }; }); }));
+    }
+    var box = null;
+    if (near) { var dy = 0.27, dx = Math.min(5, dy / Math.max(0.05, Math.cos(near[0] * Math.PI / 180))); box = [near[1] - dx, near[0] - dy, near[1] + dx, near[0] + dy].map(function (x) { return x.toFixed(3); }).join(','); }
+    function tidy(l) {
       var out = [];
-      r[0].concat(r[1]).forEach(function (x) {
+      l.forEach(function (x) {
         if (!x.name || !okPos(x.lat, x.lng) || out.some(function (y) { return L.latLng(x.lat, x.lng).distanceTo([y.lat, y.lng]) < 80 && (x.name === y.name || x.type === y.type); })) return;
-        x.kind = guess(x.type); out.push(x);
+        x.kind = guess(x.type); x.far = near ? L.latLng(near).distanceTo([x.lat, x.lng]) : null; out.push(x);
       });
-      return out.slice(0, 8);
-    });
+      if (near) out.sort(function (a, b) { return a.far - b.far; });
+      return out;
+    }
+    var first = box ? Promise.all([photon(box), deep ? nominatim(box) : []]) : Promise.resolve([[], []]);
+    return first.then(function (r) {
+      var local = tidy(r[0].concat(r[1]));
+      if (local.length && !deep) return local.slice(0, 8);
+      return Promise.all([photon(null), deep && !local.length ? nominatim(null) : []]).then(function (w) { return tidy(local.slice(0, 8).concat(w[0], w[1])).slice(0, 12); });
+    }).then(function (l) { if (!l.length && bad === tries) throw 'search'; return l; });
   }
   // input + list; near(): where to look first; pick(place)
   function finder(input, ul, say, near, pick) {
@@ -109,10 +124,10 @@
       search(q, c, deep).then(function (l) {
         if (j !== job) return;
         ul.textContent = '';
-        say(l.length ? '' : deep ? '못 찾았어요. 영어나 현지 이름, 주소로 찾거나 아래에 직접 넣어 주세요.' : '아직 못 찾았어요. 찾기를 누르면 더 넓게 찾아요.');
+        say(l.length ? (c && l[0].far > 5e4 ? '근처에는 없어서 먼 곳까지 찾았어요.' : '') : deep ? '못 찾았어요. 영어나 현지 이름, 주소로 찾거나 아래에 직접 넣어 주세요.' : '아직 못 찾았어요. 찾기를 누르면 더 넓게 찾아요.');
         l.forEach(function (x) {
           var b = btn('p-hit', '', function () { job++; ul.textContent = ''; input.value = ''; say(''); pick(x); });
-          b.appendChild(el('strong', '', x.name)); b.appendChild(el('span', 'p-meta', [TYPES[x.type] || '', c ? far(L.latLng(c).distanceTo([x.lat, x.lng])) : '', x.addr].filter(Boolean).join(' · ')));
+          b.appendChild(el('strong', '', x.name)); b.appendChild(el('span', 'p-meta', [TYPES[x.type] || '', x.far != null ? far(x.far) : '', x.addr].filter(Boolean).join(' · ')));
           ul.appendChild(el('li')).appendChild(b);
         });
       }).catch(function () { if (j === job) { ul.textContent = ''; say('지금은 검색이 안 돼요. 아래에 직접 넣어 주세요.'); } });
