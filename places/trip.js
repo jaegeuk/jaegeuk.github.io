@@ -56,6 +56,20 @@
   function byTime(a, b) { return (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0; }
   function dayDate(i) { if (!cur.start) return null; var p = cur.start.split('-'); return new Date(+p[0], p[1] - 1, +p[2] + i); }
   function mins(t) { return +t.slice(0, 2) * 60 + +t.slice(3); }
+  // a trip is over the day after its last day; one without a date never is
+  function over(t) { if (!t.start) return false; var p = t.start.split('-'), n = new Date(); return new Date(+p[0], p[1] - 1, +p[2] + t.days.length) <= new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function byStart(a, b) { return (a.start || '9999') < (b.start || '9999') ? -1 : (a.start || '9999') > (b.start || '9999') ? 1 : 0; }
+  function firstTrip() { return trips.filter(function (t) { return !over(t); }).sort(byStart)[0] || null; }       // the one under way, or the next
+  function renderPast() {
+    var l = guest ? [] : trips.filter(over).sort(byStart).reverse(), ul = $('past-list');
+    $('past').hidden = !l.length; $('past-sum').textContent = '지난 여행 (' + l.length + ')'; ul.textContent = '';
+    l.forEach(function (t) {
+      var b = btn('p-hit', '', function () { cur = t; day = 0; msg(''); $('chat-log').textContent = ''; talkLog = []; render(); document.querySelector('.p-side').scrollTop = 0; });
+      b.appendChild(el('strong', '', t.place)); b.appendChild(el('span', 'p-meta', t.start.replace(/-/g, '.') + ' · ' + t.days.length + '일 · ' + t.days.reduce(function (n, d) { return n + d.length; }, 0) + '곳'));
+      if (t === cur) b.setAttribute('aria-current', 'true');
+      ul.appendChild(el('li')).appendChild(b);
+    });
+  }
   function dayName(i) { var d = dayDate(i); return (i + 1) + '일차' + (d ? ' ' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + DAYS[d.getDay()] + ')' : ''); }
 
   /* ---- screen ---- */
@@ -68,11 +82,11 @@
   }
   function render() {
     $('trip').hidden = !cur; $('guest').hidden = !guest;
-    layer.clearLayers();
-    if (!cur) { msg('아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
+    layer.clearLayers(); renderPast();
+    if (!cur) { msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
     day = Math.min(day, cur.days.length - 1);
     var sel = $('trips'); sel.textContent = '';
-    (guest ? [cur] : trips).forEach(function (t) { var o = el('option', '', t.place + (t.start ? ' · ' + t.start.replace(/-/g, '.') : '')); o.value = t.id; sel.appendChild(o); });
+    (guest ? [cur] : trips.filter(function (t) { return !over(t) || t === cur; }).sort(byStart)).forEach(function (t) { var o = el('option', '', t.place + (t.start ? ' · ' + t.start.replace(/-/g, '.') : '') + (over(t) ? ' (지난 여행)' : '')); o.value = t.id; sel.appendChild(o); });
     sel.value = cur.id;
     $('t-info').textContent = cur.days.length + '일 · ' + cur.days.reduce(function (n, d) { return n + d.length; }, 0) + '곳';
     ['t-edit', 'add', 'plan', 'suggest', 'nearby', 'tidy', 'chat'].forEach(function (id) { $(id).style.display = guest ? 'none' : ''; });
@@ -344,10 +358,21 @@
     else { p.appendChild(document.createTextNode('간단한 말만 알아들어요. ')); p.appendChild(btn('t-undo t-inline', '제미나이 연결하기', function () { calNew = false; $('cal-dlg').showModal(); loadCal(); })); }
     $('cal-ai').textContent = !calUrl ? '' : ai ? '✨ 제미나이 채팅이 켜져 있어요.' : '제미나이 채팅은 꺼져 있어요. 켜려면 스크립트를 최신 코드로 바꾸고 GEMINI_KEY를 넣은 뒤 새 버전으로 배포하세요.';
   }
+  // what is over is left out; in the middle of a trip its earlier bookings (the flight out) stay with it
+  function current(evs) {
+    var now = Date.now() - new Date().getTimezoneOffset() * 6e4;
+    function end(b) { return Math.max(utc(b.start), b.end ? utc(b.end) : 0); }
+    var keep = {};
+    groups(evs.map(function (x) { return x.b; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; })).forEach(function (g) {
+      if (g.list.some(function (b) { return (b.type === 'stay' || b.type === 'car') && utc(b.start) <= now && end(b) >= now; })) g.list.forEach(function (b) { keep[b.id] = 1; });
+    });
+    return evs.filter(function (x) { return x.b.start && (end(x.b) >= now || keep[x.b.id]); });
+  }
   function readCal() {                                     // -> { cals, evs: [{ cal, b }] }
     return fetch(calUrl).then(function (r) { return r.json(); }).then(function (d) {
       var cals = (Array.isArray(d.calendars) ? d.calendars : []).map(function (c) { return { id: str(c.id, 300), name: str(c.name, 80), n: 0 }; });
       var evs = d.events.map(function (e) { try { return { cal: str(e.cal, 300), b: fromCal(e, d.tz) }; } catch (x) { return null; } }).filter(function (x) { return x && x.b; });
+      evs = current(evs);
       evs.forEach(function (x) { cals.forEach(function (c) { if (c.id === x.cal) c.n++; }); });
       setAi(!!d.ai);
       return { cals: cals.sort(function (a, b) { return b.n - a.n; }), evs: evs };
@@ -1005,7 +1030,7 @@
   $('g-cancel').addEventListener('click', function () { $('trip-dlg').close(); });
   $('g-del').addEventListener('click', function () {
     if (!confirm(editing.place + ' 여행을 삭제할까요?')) return;
-    trips = trips.filter(function (t) { return t !== editing; }); cur = trips[trips.length - 1] || null; day = 0;
+    trips = trips.filter(function (t) { return t !== editing; }); cur = firstTrip(); day = 0;
     save(); $('trip-dlg').close(); msg(''); render();
   });
   $('trip-form').addEventListener('submit', function (e) {
@@ -1165,7 +1190,7 @@
   });
   function start() {
     var m = location.hash.match(/^#t=(.+)$/);
-    guest = false; cur = trips[trips.length - 1] || null; day = 0; msg('');
+    guest = false; cur = firstTrip(); day = 0; msg('');
     if (!m) {
       if (cur) cur.days.forEach(function (d, i) { if (isToday(i)) day = i; });      // during a trip, open on today
       render();
@@ -1192,7 +1217,7 @@
     reload: function () {
       var id = cur && cur.id; loadTrips(); loadMine([]);
       if (guest) return;
-      cur = trips.filter(function (t) { return t.id === id; })[0] || trips[trips.length - 1] || null; if (!cur || cur.id !== id) day = 0;
+      cur = trips.filter(function (t) { return t.id === id; })[0] || firstTrip(); if (!cur || cur.id !== id) day = 0;
       render();
     },
     status: showBak

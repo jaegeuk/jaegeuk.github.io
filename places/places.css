@@ -227,3 +227,8 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .a-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .a-head h2 { margin: 0; font-size: 1.1rem; }
 .papp .a-head select { width: auto; }
+
+/* past trips */
+.t-past { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.t-past summary { min-height: 40px; padding: 7px 0; font-weight: 600; color: var(--muted); cursor: pointer; }
+.t-past [aria-current="true"] strong { color: var(--accent); }
