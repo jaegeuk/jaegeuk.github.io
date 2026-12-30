@@ -12,6 +12,7 @@
   try {
     var s = JSON.parse(localStorage.getItem(KEY));
     if (s && s.items) mine = { items: s.items, gone: s.gone || {} };
+    Object.keys(mine.items).forEach(function (id) { var p = clean(mine.items[id]); if (p) mine.items[id] = p; else delete mine.items[id]; });
   } catch (e) { /* storage off */ }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(mine)); return true; } catch (e) { return false; }

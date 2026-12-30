@@ -271,6 +271,61 @@
   var AI = 'places-ai', ai = false;                         // the script has a Gemini key
   try { ai = !!calUrl && localStorage.getItem(AI) === '1'; } catch (e) { /* storage off */ }
   function setAi(on) { ai = on; try { localStorage.setItem(AI, on ? '1' : '0'); } catch (e) { /* this visit only */ } showAi(); }
+  /* ---- settings: the Google connection and the backup in one place ---- */
+  function openSet() { $('set-bak').textContent = ''; if (!$('set-dlg').open) $('set-dlg').showModal(); $('set-dlg').scrollTop = 0; showSet(true); }
+  function showSet(check) {
+    var on = !!calUrl, say = function (t) { $('set-msg').textContent = t; };
+    $('set-cal').textContent = on ? '연결됨' : '연결 안 됨'; $('set-ai').textContent = ai ? '켜짐' : on ? '꺼짐 (스크립트에 GEMINI_KEY 필요)' : '연결 안 됨';
+    $('set-on').style.display = on ? 'none' : ''; $('set-off').style.display = $('set-check').style.display = on ? '' : 'none';
+    $('set-pick').textContent = '';
+    if (!on) return say('연결하면 비행기, 호텔, 렌트카를 캘린더에서 가져오고 제미나이와 채팅할 수 있어요.');
+    if (!check) return;
+    say('연결을 확인하는 중…');
+    var asked = calUrl;
+    readCal().then(function (d) {
+      if (asked !== calUrl) return;
+      $('set-ai').textContent = ai ? '켜짐' : '꺼짐 (스크립트에 GEMINI_KEY 필요)';
+      $('set-pick').textContent = ''; pickCals($('set-pick'), d, function (l) { say('쓸 캘린더를 고르세요. 여행 예약 ' + l.length + '개가 보여요.'); });
+    }).catch(function () { if (asked === calUrl) { $('set-cal').textContent = '연결됨 (지금은 응답 없음)'; say(CALERR); } });
+  }
+  function unlink() {
+    if (!confirm('구글 캘린더' + (ai ? '와 제미나이' : '') + ' 연결을 끊을까요? 이미 가져온 예약은 여행에 그대로 남아요.')) return;
+    calUrl = ''; found = [];
+    try { [CAL, CALOFF, AI].forEach(function (k) { localStorage.removeItem(k); }); } catch (x) { /* nothing kept */ }
+    $('cal-url').value = ''; ai = false; showAi();
+    if ($('cal-dlg').open) loadCal();
+    if ($('set-dlg').open) { showSet(false); $('set-msg').textContent = '연결을 끊었어요. 구글 쪽까지 완전히 막으려면 Apps Script의 배포 관리에서 보관처리하세요.'; }
+  }
+  $('gear').addEventListener('click', openSet);
+  $('set-close').addEventListener('click', function () { $('set-dlg').close(); });
+  $('set-on').addEventListener('click', function () { calNew = 'set'; $('cal-dlg').showModal(); loadCal(); });
+  $('set-check').addEventListener('click', function () { showSet(true); });
+  $('set-off').addEventListener('click', unlink);
+
+  // one file with the places and the trips; the script URL stays out, since it works like a password
+  $('set-save').addEventListener('click', function () {
+    var own = {}; try { own = JSON.parse(localStorage.getItem('places-v1')) || {}; } catch (e) { /* storage off */ }
+    var d = new Date(), a = el('a'), name = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'places', places: Object.keys(own.items || {}).map(function (k) { return own.items[k]; }), trips: trips }, null, 1)], { type: 'application/json' }));
+    a.download = 'places-backup-' + name + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    $('set-bak').textContent = '백업 파일을 저장했어요.';
+  });
+  $('set-load').addEventListener('change', function () {
+    var f = this.files[0]; this.value = ''; if (!f) return;
+    f.text().then(function (t) {
+      var d = JSON.parse(t), pl = Array.isArray(d.places) ? d.places : [], tr = (Array.isArray(d.trips) ? d.trips : []).map(cleanTrip).filter(Boolean);
+      if (!pl.length && !tr.length) throw 0;
+      if (!confirm('맛집 ' + pl.length + '곳과 여행 ' + tr.length + '개를 불러올까요? 같은 항목은 백업 내용으로 바뀝니다.')) return;
+      var own = {}; try { own = JSON.parse(localStorage.getItem('places-v1')) || {}; } catch (e) { /* storage off */ }
+      own.items = own.items || {}; own.gone = own.gone || {};
+      pl.forEach(function (p) { if (p && p.id && p.name) { own.items[p.id] = p; delete own.gone[p.id]; } });     // the places page cleans these when it reads them
+      try { localStorage.setItem('places-v1', JSON.stringify(own)); } catch (e) { $('set-bak').textContent = '이 기기에 저장하지 못했어요.'; return; }
+      tr.forEach(function (x) { trips = trips.filter(function (y) { return y.id !== x.id; }).concat(x); });
+      leaveGuest(); cur = trips[trips.length - 1] || null; day = 0; msg(''); save(); render(); loadMine([]);
+      $('set-bak').textContent = '맛집 ' + pl.length + '곳, 여행 ' + tr.length + '개를 불러왔어요.';
+    }).catch(function () { $('set-bak').textContent = '백업 파일을 읽을 수 없어요.'; });
+  });
   function showAi() {
     var p = $('chat-ai'); p.textContent = '';
     if (ai) p.textContent = '✨ 제미나이 연결됨. 편하게 말해 주세요. 일정과 대화가 구글로 전송됩니다.';
@@ -409,9 +464,9 @@
     e.preventDefault(); var u = $('cal-url').value.trim();
     if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $('cal-msg').textContent = 'https://script.google.com 으로 시작하고 /exec 로 끝나는 웹 앱 URL을 넣어 주세요.'; return; }
     calUrl = u; try { localStorage.setItem(CAL, u); } catch (x) { /* this visit only */ }
-    if (calNew) { $('cal-dlg').close(); loadGroups(); } else loadCal();
+    if (calNew) { $('cal-dlg').close(); if (calNew === 'set') showSet(true); else loadGroups(); } else loadCal();
   });
-  $('cal-reset').addEventListener('click', function () { calUrl = ''; try { localStorage.removeItem(CAL); localStorage.removeItem(CALOFF); } catch (x) { /* nothing kept */ } $('cal-url').value = ''; setAi(false); loadCal(); });
+  $('cal-reset').addEventListener('click', unlink);
   function locateStays(trip, add) {
     // one lookup a second, as the free search service asks
     add.filter(function (b) { return b.type === 'stay' && b.lat == null; }).reduce(function (q, b) {
@@ -1051,6 +1106,7 @@
     unpack(m[1]).then(function (t) { cur = t; guest = true; render(); }).catch(function () { render(); msg('공유 링크를 읽을 수 없어요. 링크가 잘렸는지 확인해 주세요.'); });
   }
   window.addEventListener('hashchange', start);
+  if (location.hash === '#settings') { history.replaceState(null, '', location.pathname); setTimeout(openSet, 0); }
 
   /* my visited places: the public list plus this browser's own */
   function loadMine(base) {

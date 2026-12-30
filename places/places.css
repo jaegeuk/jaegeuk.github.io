@@ -175,3 +175,14 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .t-must { color: var(--accent); margin-right: 6px; }
 .papp .t-inline { display: inline; min-height: 0; padding: 0; }
 #chat-ai { margin: 2px 0 6px; }
+
+/* settings */
+.papp .p-gear { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; color: var(--fg); background: none; border: 0; cursor: pointer; }
+.p-gear svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.t-set { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 8px; font-size: 0.95rem; }
+.t-set dt { color: var(--muted); }
+.t-set dd { margin: 0; }
+@media (max-width: 480px) { .p-top { gap: 6px; } .p-top .p-btn { padding: 6px 12px; } }
+.p-dialog label.p-btn { display: inline-flex; margin-top: 0; font-weight: 400; }
+#set-dlg .p-danger { margin-right: 0; }
+#set-dlg h3 { margin-top: 20px; }
