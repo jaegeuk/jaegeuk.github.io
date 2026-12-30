@@ -194,6 +194,58 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (f.here) start(false); });
     return f;
   }
+  /* ---- drag the bar between the map and the list; the size is remembered, one for tall and one for wide screens ---- */
+  // area(): the spots that should stay in sight if they were before the drag
+  function split(map, area) {
+    var bar = document.getElementById('split'), main = bar.parentNode, wide = matchMedia('(min-width: 900px)'), KEY = 'places-split', size = {}, frame = 0;
+    try { size = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage off */ }
+    function key() { return wide.matches ? 'side' : 'map'; }
+    function ok(v) { v = +v; return isFinite(v) && v > 0 ? Math.max(15, Math.min(85, v)) : null; }   // both halves stay reachable
+    function show() {
+      ['map', 'side'].forEach(function (k) { var v = ok(size[k]); if (v) main.style.setProperty('--' + k, v.toFixed(1) + '%'); else main.style.removeProperty('--' + k); });
+      bar.setAttribute('aria-orientation', wide.matches ? 'vertical' : 'horizontal');
+      bar.setAttribute('aria-valuemin', 15); bar.setAttribute('aria-valuemax', 85); bar.setAttribute('aria-valuenow', Math.round(now()));
+      if (!frame) frame = requestAnimationFrame(function () { frame = 0; map.invalidateSize({ animate: false }); });
+    }
+    function now() {
+      var m = main.getBoundingClientRect(), b = bar.getBoundingClientRect();
+      return ok(size[key()]) || (wide.matches ? (m.right - b.right) / m.width : (b.top - m.top) / m.height) * 100;
+    }
+    function set(v) { size[key()] = ok(v) || 15; show(); }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(size)); } catch (e) { /* this visit only */ } }
+    function reset() { delete size[key()]; show(); save(); }
+    function spots() { var a = area ? area() : []; return a.length ? L.latLngBounds(a) : null; }
+    function inSight() { var a = spots(); return !!a && map.getBounds().contains(a); }
+    function refit() { map.invalidateSize({ animate: false }); if (!inSight() && spots()) map.fitBounds(spots(), { padding: [24, 24], maxZoom: 15, animate: false }); }
+    var grab = null, tap = 0;
+    bar.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      var b = bar.getBoundingClientRect(); grab = { off: wide.matches ? e.clientX - b.right : e.clientY - b.top, seen: inSight(), x: e.clientX, y: e.clientY, moved: false };
+      bar.setPointerCapture(e.pointerId); bar.classList.add('on'); e.preventDefault();
+    });
+    bar.addEventListener('pointermove', function (e) {
+      if (!grab) return;
+      if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 4) return;
+      grab.moved = true; var m = main.getBoundingClientRect();
+      set((wide.matches ? (m.right - (e.clientX - grab.off)) / m.width : (e.clientY - grab.off - m.top) / m.height) * 100);
+    });
+    function end() {
+      if (!grab) return;
+      var t = Date.now(); bar.classList.remove('on');
+      if (grab.moved) save(); else if (t - tap < 400) { reset(); t = 0; }     // two taps: back to the usual size
+      if (grab.seen) refit();
+      tap = grab.moved ? 0 : t; grab = null;
+    }
+    bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+    bar.addEventListener('keydown', function (e) {
+      var d = { ArrowUp: -4, ArrowDown: 4, ArrowLeft: 4, ArrowRight: -4 }[e.key];
+      if (e.key === 'Enter') reset(); else if (d && wide.matches === /Left|Right/.test(e.key)) { set(now() + d); save(); } else return;
+      e.preventDefault();
+    });
+    wide.addEventListener('change', function () { show(); refit(); });
+    show(); map.invalidateSize({ animate: false });          // the remembered size counts from the first view on
+  }
+
   /* ---- updates: each release changes the version in sw.js, and an open page then reloads itself ---- */
   function app() {
     var v = (document.querySelector('script[src^="mapkit.js?v="]') || { src: '' }).src.split('v=')[1];
@@ -208,5 +260,5 @@
     }).catch(function () { /* the page works without it */ });
     document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
   }
-  window.PlacesKit = { app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
+  window.PlacesKit = { split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
 })();

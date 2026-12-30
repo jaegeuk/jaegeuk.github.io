@@ -115,7 +115,6 @@
     if (scroll) $('p-' + id).scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (marks[id]) {
       map.setView(marks[id].getLatLng(), Math.max(map.getZoom(), 15));
-      if (matchMedia('(max-width: 899px)').matches) $('map').scrollIntoView({ behavior: 'smooth' });
     }
   }
   function chips(box, items, get, set) {
@@ -287,6 +286,7 @@
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
     .then(function (d) { base = d.places.map(clean).filter(Boolean); }).catch(function () { /* offline: local list only */ })
     .then(function () { render(); shared(); });
+  K.split(map);
   me.open();
   K.app();
 })();

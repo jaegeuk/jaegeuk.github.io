@@ -11,18 +11,24 @@ html[data-sun="night"] .papp { --accent: #e58068; --on-accent: #1d1d1b; --danger
 .p-top h1 { flex: 1; font-size: 1.2rem; }
 .p-back { font-size: 1.3rem; padding: 4px 10px 4px 0; color: var(--fg); }
 
-.p-main { max-width: none; padding: 0; }
-.p-mapbox { position: relative; }
+/* the page fills the screen: map, a bar to drag, and a list that scrolls by itself */
+body.papp { display: flex; flex-direction: column; height: 100vh; height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
+.p-top { flex: none; }
+.p-main { max-width: none; width: 100%; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template: var(--map, 42%) 26px minmax(0, 1fr) / minmax(0, 1fr); }
+.p-split { position: relative; z-index: 2; cursor: row-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.p-split::before { content: ""; position: absolute; inset: 0; margin: auto; width: 48px; height: 5px; border-radius: 3px; background: var(--muted); opacity: 0.55; }
+.p-split:hover::before, .p-split.on::before { background: var(--accent); opacity: 1; }
+@media (min-width: 900px) { .p-split { cursor: col-resize; } .p-split::before { width: 5px; height: 48px; } }
+.p-mapbox { position: relative; min-width: 0; min-height: 0; }
 .p-locate { position: absolute; right: 12px; bottom: 30px; z-index: 1; gap: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 .p-locate svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .p-locate[aria-pressed="true"] { color: #1a73e8; border-color: #1a73e8; }
 .p-dot { width: 18px; height: 18px; background: #1a73e8; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); }
-.p-map { height: 42vh; min-height: 240px; z-index: 0; background: var(--rule); }
-.p-side { padding: 14px 16px 40px; }
+.p-map { height: 100%; z-index: 0; background: var(--rule); }
+.p-side { padding: 6px 16px 40px; min-width: 0; min-height: 0; overflow-y: auto; }
 @media (min-width: 900px) {
-  .p-main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: calc(100vh - 62px); }
-  .p-map { height: 100%; }
-  .p-side { overflow-y: auto; }
+  .p-main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 18px var(--side, 420px); }
+  .p-side { padding: 14px 16px 40px 4px; }
 }
 
 .papp button, .papp input, .papp select, .papp textarea { font: inherit; }
@@ -186,3 +192,4 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .p-dialog label.p-btn { display: inline-flex; margin-top: 0; font-weight: 400; }
 #set-dlg .p-danger { margin-right: 0; }
 #set-dlg h3 { margin-top: 20px; }
+.t-by { display: block; margin-top: 2px; font-size: 0.75rem; color: var(--muted); }

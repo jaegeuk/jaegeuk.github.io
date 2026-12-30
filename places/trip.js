@@ -58,7 +58,8 @@
   function dayName(i) { var d = dayDate(i); return (i + 1) + '일차' + (d ? ' ' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + DAYS[d.getDay()] + ')' : ''); }
 
   /* ---- screen ---- */
-  var map = K.tiles(L.map('map').setView([37.5, 127], 3)), layer = L.layerGroup().addTo(map);
+  var map = K.tiles(L.map('map').setView([37.5, 127], 3)); var inView = []; K.split(map, function () { return inView; });
+  var layer = L.layerGroup().addTo(map);
   function placed(list) { return list.filter(function (s) { return s.lat != null; }); }
   function at(s) { return [s.lat, s.lng]; }
   function gmap(s) {
@@ -108,7 +109,9 @@
     if (pts.length && mineStart) way.unshift(mineStart); else if (pts.length && am) way.unshift(at(am));             // the day starts and ends at the hotel
     if (pts.length && pm && map.distance(pts[pts.length - 1], at(pm)) > 50) way.push(at(pm));
     if (pts.length > 1) [['#fff', 8, 0.9], ['#e0573a', 4, 1]].forEach(function (w) { L.polyline(pts, { color: w[0], weight: w[1], opacity: w[2], lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layer); });
-    if (view.length) map.fitBounds(view, { padding: [40, 40], maxZoom: 15, animate: false });
+    inView = view;
+    var z = map.getSize(), pad = Math.min(40, Math.round(Math.min(z.x, z.y) / 6));                      // a small map cannot spare a wide margin
+    if (view.length) map.fitBounds(view, { padding: [pad, pad], maxZoom: 15, animate: false });
     else if (cur.lat != null) map.setView([cur.lat, cur.lng], 12, { animate: false });
     $('dir').style.display = way.length > 1 ? '' : 'none';
     if (way.length > 1) $('dir').href = directions(way);
@@ -864,7 +867,7 @@
     var t = { place: cur.place, start: cur.start, currentDay: day + 1, today: new Date().toDateString(), days: cur.days.map(function (d, i) {
       return { day: i + 1, date: cur.start ? dayName(i) : '', freeHours: free(i).map(function (s) { return s[0]; }), stops: d.slice().sort(byTime).map(function (s) { return { id: s.id, time: s.time, name: s.name, kind: s.kind, booked: s.book === 'done', must: !!s.must }; }) };
     }), bookings: cur.info.map(function (b) { return { type: b.type, name: b.name, from: b.from, to: b.to, start: b.start, end: b.end }; }) };   // no codes, phones, links or notes
-    var c = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (c) c.abort(); }, 45000);
+    var c = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (c) c.abort(); }, 90000);
     return fetch(calUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: c ? c.signal : undefined, body: JSON.stringify({ text: text, trip: t, log: talkLog.slice(-6), wants: window.Wish.labels }) })
       .then(function (r) { return r.json(); }).then(function (a) { if (!a || a.error || !Array.isArray(a.edits)) throw { ai: (a && a.error) || 'busy' }; return a; })
       .then(function (a) { clearTimeout(timer); return a; }, function (e) { clearTimeout(timer); throw e && e.ai ? e : { ai: 'busy' }; });
@@ -924,6 +927,7 @@
     var smart = ai && calUrl && !window.Wish.simple(text, list);
     bubble('me', text); var wait = bubble('it', smart ? '생각하는 중…' : '찾는 중…'), said = [];
     talking = true; $('chat-go').disabled = true;
+    var used1 = '';                                        // which model answered
     var each = [];                                         // "매일" means the same wish on every day
     list.forEach(function (o) { if (o.every) trip.days.forEach(function (d, i) { each.push(Object.assign({}, o, { day: i })); }); else each.push(o); });
     // a sentence we cannot really read must not end up as a made-up place name
@@ -938,6 +942,7 @@
     }, Promise.resolve()); }
     (!smart ? plain() : ask(text).then(function (a) {
       if (cur !== trip) return;
+      used1 = a.model ? str(a.model, 40).replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/ [a-z]/g, function (x) { return x.toUpperCase(); }) : '';
       if (a.reply) { said.push(str(a.reply, 600)); wait.textContent = said[0]; }
       return a.edits.slice(0, 30).reduce(function (p, e) {
         return p.then(function () { return cur === trip && e ? doEdit(e) : ''; }).then(function (r) { if (r) { said.push(r); wait.textContent = said.join('\n'); } if (cur === trip) render(); });
@@ -947,7 +952,9 @@
       if (list.every(function (o) { return o.act !== 'none' && !(o.act === 'add' && o.name); })) { said.push('대신 간단히 처리했어요.'); return plain(); }
     })).then(function () {
       wait.textContent = said.join('\n') || '무엇을 넣을까요?';
-      talkLog.push({ me: text, it: wait.textContent.slice(0, 400) });
+      var full = wait.textContent;
+      if (used1) wait.appendChild(el('span', 't-by', used1));
+      talkLog.push({ me: text, it: full.slice(0, 400) });
       if (JSON.stringify(trip.days) !== was) {
         save();
         wait.appendChild(btn('t-undo', '되돌리기', function () { trip.days = JSON.parse(was).map(function (d) { return d.map(cleanStop); }); save(); this.remove(); if (cur === trip) render(); }));
