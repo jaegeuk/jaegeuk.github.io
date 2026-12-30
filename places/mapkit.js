@@ -52,18 +52,22 @@
     });
   }
   function draw(d) {
-    var want = look === 'auto' ? (darkMode.matches ? 'dark' : 'liberty') : look, turn = d.turn = (d.turn || 0) + 1;
+    var own, want = look === 'auto' ? (darkMode.matches ? 'dark' : 'pastel') : look, turn = d.turn = (d.turn || 0) + 1;
+    own = want === 'pastel' || want === 'dark';
     if (want === 'osm' || noGL) return plain(d);
     loadGL().then(function () {
       if (turn !== d.turn) return;
       if (d.layer) { d.layer.remove(); d.layer = null; }
       d.layer = L.maplibreGL({
-        style: 'https://tiles.openfreemap.org/styles/' + want,
+        style: own ? window.PlacesStyle.build(want === 'dark') : 'https://tiles.openfreemap.org/styles/' + want,
         attributionControl: { customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }
       }).addTo(d.map);
       var g = d.layer.getMaplibreMap(), up = false;
-      g.on('style.load', function () { up = true; koreanNames(g); });
-      g.on('error', function () { if (!up && turn === d.turn) { up = true; setTimeout(function () { if (turn === d.turn) plain(d); }, 0); } });
+      if (own) {
+        window.PlacesStyle.badges(g);
+        g.on('data', function (e) { if (e.dataType === 'source' && e.sourceDataType === 'metadata') up = true; });   // the tile server answered
+      } else g.on('style.load', function () { up = true; koreanNames(g); });
+      g.on('error', function (e) { if (!up && e.error && e.error.status != null && turn === d.turn) { up = true; setTimeout(function () { if (turn === d.turn) plain(d); }, 0); } });
     }).catch(function () { noGL = true; if (turn === d.turn) { d.layer = null; plain(d); } });   // no WebGL, or the script did not load
   }
   function tiles(map) { var d = { map: map }; map.setMinZoom(2); map.setMaxZoom(19); map.attributionControl.setPrefix(false); drawn.push(d); draw(d); return map; }

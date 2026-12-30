@@ -28,9 +28,10 @@
       <div id="map" class="p-map" aria-label="지도"></div>
       <select id="style" class="p-style" aria-label="지도 스타일">
         <option value="auto">자동</option>
+        <option value="pastel">파스텔</option>
+        <option value="dark">밤</option>
         <option value="liberty">컬러</option>
         <option value="positron">심플</option>
-        <option value="dark">다크</option>
         <option value="osm">기본</option>
       </select>
       <button type="button" id="locate" class="p-btn p-locate" aria-pressed="false">
@@ -108,6 +109,7 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
+  <script src="mapstyle.js"></script>
   <script src="mapkit.js"></script>
   <script src="places.js"></script>
 </body>

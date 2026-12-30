@@ -77,7 +77,7 @@
       ol.appendChild(row(s, s.lat != null ? n : 0));
     });
     var pts = placed(list).map(at);
-    if (pts.length > 1) L.polyline(pts, { color: '#c2492f', weight: 3, dashArray: '6 7', interactive: false }).addTo(layer);
+    if (pts.length > 1) [['#fff', 8, 0.9], ['#e0573a', 4, 1]].forEach(function (w) { L.polyline(pts, { color: w[0], weight: w[1], opacity: w[2], lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layer); });
     if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15, animate: false });
     else if (cur.lat != null) map.setView([cur.lat, cur.lng], 12, { animate: false });
     $('dir').style.display = pts.length > 1 ? '' : 'none';

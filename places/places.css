@@ -128,3 +128,9 @@ a.p-btn { text-decoration: none; }
 .p-pop-name { font-size: 1.05rem; padding-right: 12px; display: block; }
 .p-pop .p-links a { color: var(--link); }
 .p-open > .p-style, .p-open > .p-locate { visibility: hidden; }
+
+/* map controls */
+.papp .leaflet-bar { border: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
+.papp .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; color: var(--fg); background: var(--bg); border-color: var(--rule); }
+.papp .leaflet-control-attribution { font-size: 10px; color: var(--muted); background: color-mix(in srgb, var(--bg) 75%, transparent); }
+.papp .p-style, .p-locate { border: 0; border-radius: 12px; }
