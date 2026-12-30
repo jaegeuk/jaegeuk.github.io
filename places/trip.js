@@ -665,5 +665,5 @@
   loadMine([]);
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { loadMine(d.places); }).catch(function () { /* offline */ });
   start();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  K.app();
 })();

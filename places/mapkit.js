@@ -191,5 +191,19 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (f.here) start(false); });
     return f;
   }
-  window.PlacesKit = { nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
+  /* ---- updates: each release changes the version in sw.js, and an open page then reloads itself ---- */
+  function app() {
+    var v = (document.querySelector('script[src^="mapkit.js?v="]') || { src: '' }).src.split('v=')[1];
+    if (v) document.querySelector('.p-side').appendChild(el('p', 'p-meta', '버전 ' + v));
+    if (!('serviceWorker' in navigator)) return;
+    var had = !!navigator.serviceWorker.controller, due = false;
+    function busy() { return document.querySelector('dialog[open], .p-vid.playing'); }   // never throw away typing
+    function reload() { if (due && !busy()) { due = false; location.reload(); } }
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (had) { due = true; reload(); } had = true; });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) {
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) { reload(); r.update().catch(function () { /* offline */ }); } });
+    }).catch(function () { /* the page works without it */ });
+    document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
+  }
+  window.PlacesKit = { app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
 })();

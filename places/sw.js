@@ -1,12 +1,15 @@
-/* 내 맛집 지도 service worker: installable page and share target.
+/* On every release raise the number below and the ?v= in index.html and trip.html; open pages then reload.
+   내 맛집 지도 service worker: installable page and share target.
    Network first; falls back to the last copy of the page files when offline. */
-var CACHE = 'places-v9';
+var CACHE = 'places-v10';
 var SHELL = ['./', 'places.css', 'places.js', 'mapkit.js', 'sun.js', 'mapstyle.js', 'trip.html', 'trip.js', 'places.json', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'maplibre/maplibre-gl.js', 'maplibre/leaflet-maplibre-gl.js', 'maplibre/maplibre-gl.css', '../style.css', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
   self.skipWaiting();
 });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (l) { return Promise.all(l.filter(function (n) { return /^places-v/.test(n) && n !== CACHE; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));
+});
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;

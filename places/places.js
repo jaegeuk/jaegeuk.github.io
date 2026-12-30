@@ -286,5 +286,5 @@
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
     .then(function (d) { base = d.places.map(clean).filter(Boolean); }).catch(function () { /* offline: local list only */ })
     .then(function () { render(); shared(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  K.app();
 })();
