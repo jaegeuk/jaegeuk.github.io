@@ -163,30 +163,33 @@
 
   /* ---- my location: a blue dot that follows; kept in memory only, never saved ---- */
   function follow(map, button, say, moved) {
-    var f = { here: null, start: start }, mark, ring, watch = null;
+    // open(): on page load, go to where the user is; no complaint if they say no, no jump once they touch the map
+    var f = { here: null, start: start, open: function () { quiet = true; start(true); } }, mark, ring, watch = null, quiet = false, touched = false;
+    map.getContainer().addEventListener('pointerdown', function () { touched = true; });
     function start(move) {
       if (f.here && move) map.setView(f.here, Math.max(map.getZoom(), 17));
       if (watch != null) return;
-      if (!navigator.geolocation) return say('이 브라우저는 위치를 쓸 수 없어요.');
-      if (!f.here) say('내 위치를 찾는 중…');
+      if (!navigator.geolocation) return quiet || say('이 브라우저는 위치를 쓸 수 없어요.');
+      if (!f.here && !quiet) say('내 위치를 찾는 중…');
       watch = navigator.geolocation.watchPosition(function (g) {
         var first = !f.here;
-        f.here = [g.coords.latitude, g.coords.longitude]; window.Sun.at(f.here); if (first) say('');
+        f.here = [g.coords.latitude, g.coords.longitude]; window.Sun.at(f.here); if (first && !quiet) say('');
         if (!mark) {
           ring = L.circle(f.here, { radius: g.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
           mark = L.marker(f.here, { icon: L.divIcon({ className: '', html: '<div class="p-dot"></div>', iconSize: [18, 18] }), title: '내 위치', alt: '내 위치', interactive: false, keyboard: false }).addTo(map);
         } else { mark.setLatLng(f.here); ring.setLatLng(f.here).setRadius(g.coords.accuracy); }
         button.setAttribute('aria-pressed', 'true');
-        if (first && move) map.setView(f.here, 17);
+        if (first && move && !(quiet && touched)) map.setView(f.here, quiet ? 15 : 17);
         moved(f.here);
       }, function (e) {
         if (f.here && e.code !== 1) return;                // a missed update: keep the last spot
         stop();
+        if (quiet) { quiet = false; return; }
         say(e.code === 1 ? '위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요.' : '위치를 못 가져왔어요. 잠시 뒤 다시 눌러 주세요.');
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
     }
     function stop() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; }
-    button.addEventListener('click', function () { start(true); });
+    button.addEventListener('click', function () { if (quiet && !f.here) { stop(); touched = false; } quiet = false; start(true); });
     // no GPS use in the background
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (f.here) start(false); });
     return f;

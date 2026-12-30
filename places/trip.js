@@ -103,7 +103,8 @@
       L.marker(at(h), { icon: L.divIcon({ className: '', html: '<div class="t-hotel">🏨</div>', iconSize: [34, 34] }), title: h.name, alt: h.name }).addTo(layer).bindPopup(el('strong', '', h.name), { className: 'p-pop' });
       view.push(at(h));
     });
-    if (pts.length && am) way.unshift(at(am));             // the day starts and ends at the hotel
+    var mineStart = startHere(day);
+    if (pts.length && mineStart) way.unshift(mineStart); else if (pts.length && am) way.unshift(at(am));             // the day starts and ends at the hotel
     if (pts.length && pm) way.push(at(pm));
     if (pts.length > 1) [['#fff', 8, 0.9], ['#e0573a', 4, 1]].forEach(function (w) { L.polyline(pts, { color: w[0], weight: w[1], opacity: w[2], lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layer); });
     if (view.length) map.fitBounds(view, { padding: [40, 40], maxZoom: 15, animate: false });
@@ -590,7 +591,7 @@
       if (trip.lat == null) { trip.lat = r.ok[0].lat; trip.lng = r.ok[0].lng; }
       var hours = function (i) { return free(i).filter(function (s) { return apart(trip.days[i], s[0]) >= 45; }); };
       var all = trip.days.map(function (d, i) { return i; }), days = all.map(function (i) { return { i: i, room: hours(i).filter(function (s) { return s[1]; }).length }; });
-      var h = hotel(0) || hotel(1), must = split(tour(ok, h ? at(h) : [trip.lat, trip.lng]), days);
+      var h = hotel(0) || hotel(1), must = split(tour(ok, startHere(0) || (h ? at(h) : [trip.lat, trip.lng])), days);
       return fill(all, null, hours, must, !extra).then(function () {
         var n = trip.days.reduce(function (a, d) { return a + d.filter(function (s) { return s.must; }).length; }, 0);
         if (ok.length && !n) { trip.days = was; save(); render(); return; }
@@ -623,12 +624,14 @@
     var b = this;
     if (cur.lat == null) return msg('여행지 위치를 몰라요. 여행 수정에서 지역 이름을 다시 저장해 주세요.');
     if (cur.days[day].length && !confirm('지금 일정은 두고 추천 장소를 더할까요?')) return;
-    b.disabled = true; fill([day], null, free).then(function () { b.disabled = false; });
+    b.disabled = true; var p = startHere(day);
+    fill([day], p, p ? todayLeft : free).then(function () { b.disabled = false; });
   });
 
   /* from where I stand, for what is left of today */
   function hm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function todayLeft() {
+  function todayLeft(i) { return todayHours().filter(function (s) { return isFree(i, s[0]); }); }
+  function todayHours() {
     var now = new Date(), d = dayDate(day);
     if (d && d.toDateString() !== now.toDateString()) return SLOTS;
     var left = SLOTS.filter(function (s) { return s[0] > hm(now); });
@@ -643,8 +646,14 @@
       navigator.geolocation.getCurrentPosition(function (g) { ok([g.coords.latitude, g.coords.longitude]); }, no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     });
   }
+  function isToday(i) { var d = dayDate(i); return !!d && d.toDateString() === new Date().toDateString(); }
+  function startHere(i) {                                  // today's route starts where I am, when I am in the area
+    return !guest && me.here && isToday(i) && (cur.lat == null || map.distance(me.here, [cur.lat, cur.lng]) < 1e5) ? me.here : null;
+  }
   var NOWHERE = '위치를 못 가져왔어요. 위치 권한을 확인해 주세요.';
-  var me = K.follow(map, $('locate'), msg, function () {});
+  var seenHere = false, me = K.follow(map, $('locate'), msg, function () {
+    if (!seenHere && cur && startHere(day)) { seenHere = true; render(); }
+  });
   $('nearby').addEventListener('click', function () {
     var b = this, trip = cur, i = day; b.disabled = true; msg('내 위치를 찾는 중…');
     whereAmI().then(function (p) {
@@ -724,7 +733,7 @@
       return planAround(l.concat(o.names.filter(function (n) { return l.indexOf(n) < 0; })), true).then(function () { return $('msg').textContent; });
     }
     if (o.act === 'tidy') { $('tidy').click(); return Promise.resolve($('msg').textContent); }
-    if (o.act === 'fill') return fill([i], null, free).then(function () { return $('msg').textContent; });
+    if (o.act === 'fill') return fill([i], startHere(i), startHere(i) ? todayLeft : free).then(function () { return $('msg').textContent; });
     if (o.act === 'none') return Promise.resolve('"' + o.text + '"은 못 알아들었어요. "점심은 라멘", "3시에 카페", "금각사 넣어줘", "저녁 빼줘"처럼 써 주세요.');
     return (o.name ? byName(o, i) : Promise.resolve(null)).then(function (done) {
       if (done) return done;
@@ -952,7 +961,12 @@
   function start() {
     var m = location.hash.match(/^#t=(.+)$/);
     guest = false; cur = trips[trips.length - 1] || null; day = 0; msg('');
-    if (!m) return render();
+    if (!m) {
+      if (cur) cur.days.forEach(function (d, i) { if (isToday(i)) day = i; });      // during a trip, open on today
+      render();
+      if (!cur || isToday(day)) me.open();
+      return;
+    }
     unpack(m[1]).then(function (t) { cur = t; guest = true; render(); }).catch(function () { render(); msg('공유 링크를 읽을 수 없어요. 링크가 잘렸는지 확인해 주세요.'); });
   }
   window.addEventListener('hashchange', start);

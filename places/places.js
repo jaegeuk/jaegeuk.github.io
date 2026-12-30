@@ -50,7 +50,7 @@
   /* ---- map + list ---- */
   var map = tiles(L.map('map').setView([37.5, 127], 3));
   var layer = L.layerGroup().addTo(map), marks = {}, filter = '', picked = '', fitted = '';
-  var here = null, sortedAt = null;
+  var here = null, sortedAt = null, opening = true;        // opening: the view belongs to my location until the list is used
 
   function visible() {
     var q = $('q').value.trim().toLowerCase(), by = $('sort').value;
@@ -73,7 +73,7 @@
     });
     var pts = list.filter(function (p) { return p.lat != null; }).map(function (p) { return [p.lat, p.lng]; });
     var sig = JSON.stringify(pts.slice().sort());
-    if (pts.length && sig !== fitted) map.fitBounds(pts, { padding: [40, 48], maxZoom: 15, animate: false });
+    if (pts.length && sig !== fitted && !(opening && here)) map.fitBounds(pts, { padding: [40, 48], maxZoom: 15, animate: false });
     fitted = sig;
   }
   function card(p) {
@@ -125,8 +125,8 @@
     function paint() { Array.prototype.forEach.call(box.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === get())); }); }
     paint(); return paint;
   }
-  chips($('kinds'), [['', '전체']].concat(KINDS), function () { return filter; }, function (k) { filter = k; render(); });
-  $('q').addEventListener('input', render);
+  chips($('kinds'), [['', '전체']].concat(KINDS), function () { return filter; }, function (k) { filter = k; opening = false; render(); });
+  $('q').addEventListener('input', function () { opening = false; render(); });
   $('sort').addEventListener('change', function () { if (this.value === 'near' && !here) me.start(false); render(); });
 
   /* ---- my location (kept in memory only, never saved) ---- */
@@ -226,7 +226,7 @@
       if (old) mine.items[p.id] = old; else delete mine.items[p.id];
       err.textContent = '저장하지 못했어요. 시크릿 모드이거나 저장 공간이 꽉 찼을 수 있어요.'; return;
     }
-    picked = p.id; $('edit').close(); render();
+    picked = p.id; opening = false; $('edit').close(); render();
   });
   $('f-del').addEventListener('click', function () {
     if (!cur || !confirm(cur.name + ' 기록을 삭제할까요?')) return;
@@ -286,5 +286,6 @@
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
     .then(function (d) { base = d.places.map(clean).filter(Boolean); }).catch(function () { /* offline: local list only */ })
     .then(function () { render(); shared(); });
+  me.open();
   K.app();
 })();
