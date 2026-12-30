@@ -23,7 +23,7 @@
     var p = K.okPos(s.lat, s.lng);
     return {
       id: str(s.id || K.newId(), 24), name: str(s.name, 100), kind: kind(s.kind)[0], time: /^\d\d:\d\d$/.test(s.time) ? s.time : '',
-      lat: p ? p[0] : null, lng: p ? p[1] : null, addr: str(s.addr, 200), link: K.http(str(s.link, 800)), web: K.http(str(s.web, 800)),
+      lat: p ? p[0] : null, lng: p ? p[1] : null, addr: str(s.addr, 200), near: str(s.near, 120), link: K.http(str(s.link, 800)), web: K.http(str(s.web, 800)),
       tel: str(s.tel, 40).replace(/[^\d+\-() ]/g, ''), book: s.book === 'need' || s.book === 'done' ? s.book : '', code: str(s.code, 80), memo: str(s.memo, 1000), auto: s.auto ? 1 : 0, want: str(s.want, 20), must: s.must ? 1 : 0
     };
   }
@@ -73,8 +73,13 @@
   function dayName(i) { var d = dayDate(i); return (i + 1) + '일차' + (d ? ' ' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + DAYS[d.getDay()] + ')' : ''); }
 
   /* ---- screen ---- */
-  var map = K.tiles(L.map('map').setView([37.5, 127], 3)); var inView = []; K.split(map, function () { return inView; });
+  var map = K.tiles(L.map('map', { zoomSnap: 0.25 }).setView([37.5, 127], 3)); var inView = []; K.split(map, function () { return inView; }); window.TripMap.start(map);
   var layer = L.layerGroup().addTo(map);
+  // the whole screen for the map, to see names and addresses
+  $('big').addEventListener('click', function () {
+    var on = document.body.classList.toggle('m-wide'); this.setAttribute('aria-pressed', String(on)); this.textContent = on ? '일정 보기' : '크게 보기';
+    map.invalidateSize({ animate: false }); if (inView.length) { var z = map.getSize(); map.fitBounds(inView, { padding: [Math.min(90, z.x / 6), Math.min(90, z.y / 6)], maxZoom: 16, animate: false }); }
+  });
   function placed(list) { return list.filter(function (s) { return s.lat != null; }); }
   function at(s) { return [s.lat, s.lng]; }
   function gmap(s) {
@@ -82,7 +87,7 @@
   }
   function render() {
     $('trip').hidden = !cur; $('guest').hidden = !guest;
-    layer.clearLayers(); renderPast();
+    layer.clearLayers(); window.TripMap.clear(); renderPast();
     if (!cur) { msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
     day = Math.min(day, cur.days.length - 1);
     var sel = $('trips'); sel.textContent = '';
@@ -98,7 +103,7 @@
     });
 
     renderInfo();
-    var list = cur.days[day].sort(byTime), ol = $('stops'), prev = null, n = 0, evs = events(day);
+    var list = cur.days[day].sort(byTime), ol = $('stops'), prev = null, n = 0, evs = events(day), drawn = [], legRows = [];
     function before(time) { while (evs.length && (time == null || evs[0].time <= time)) ol.appendChild(evRow(evs.shift())); }
     ol.textContent = '';
     if (!list.length && !evs.length) ol.appendChild(el('li', 't-leg', '')).appendChild(el('span', '', guest ? '일정이 없어요.' : '비어 있어요. 하루 추천을 누르거나 장소를 추가하세요.'));
@@ -106,9 +111,8 @@
       before(s.time || null);
       if (s.lat != null) {
         n++;
-        if (prev) { var leg = el('li', 't-leg'); leg.appendChild(el('span', '', '↓ 직선거리 ' + K.far(map.distance(at(prev), at(s))))); ol.appendChild(leg); }
-        L.marker(at(s), { icon: L.divIcon({ className: '', html: '<div class="t-num">' + n + '</div>', iconSize: [30, 30] }), title: s.name, alt: s.name }).addTo(layer)
-          .on('click', function () { $('s-' + s.id).scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+        if (prev) { var leg = el('li', 't-leg'), txt = el('span', '', '↓ 직선거리 ' + K.far(map.distance(at(prev), at(s)))); leg.appendChild(txt); ol.appendChild(leg); legRows.push(txt); }
+        drawn.push({ name: s.name, time: s.time, where: s.addr || s.near, kind: s.kind, lat: s.lat, lng: s.lng, n: n, book: s.book, map: gmap(s), show: function () { $('s-' + s.id).scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
         prev = s;
       }
       ol.appendChild(row(s, s.lat != null ? n : 0));
@@ -117,21 +121,33 @@
     var pts = placed(list).map(at), am = hotel(day - 1), pm = hotel(day), way = pts.slice(), view = pts.slice();
     [am, pm].forEach(function (h, i) {
       if (!h || (i && h === am)) return;
-      L.marker(at(h), { icon: L.divIcon({ className: '', html: '<div class="t-hotel">🏨</div>', iconSize: [34, 34] }), title: h.name, alt: h.name }).addTo(layer).bindPopup(el('strong', '', h.name), { className: 'p-pop' });
+      if (!drawn.some(function (d) { return map.distance([d.lat, d.lng], at(h)) < 30; })) drawn.push({ name: h.name, time: '', where: h.addr, kind: 'stay', lat: h.lat, lng: h.lng, n: 0, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.name + ' ' + (h.addr || cur.place)) });
       view.push(at(h));
     });
     var mineStart = startHere(day);
     if (pts.length && mineStart) way.unshift(mineStart); else if (pts.length && am) way.unshift(at(am));             // the day starts and ends at the hotel
     if (pts.length && pm && map.distance(pts[pts.length - 1], at(pm)) > 50) way.push(at(pm));
-    if (pts.length > 1) [['#fff', 8, 0.9], ['#e0573a', 4, 1]].forEach(function (w) { L.polyline(pts, { color: w[0], weight: w[1], opacity: w[2], lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layer); });
     inView = view;
-    var z = map.getSize(), pad = Math.min(40, Math.round(Math.min(z.x, z.y) / 6));                      // a small map cannot spare a wide margin
+    var z = map.getSize(), pad = Math.min(64, Math.round(Math.min(z.x, z.y) / 6));                      // room for the labels; a small map cannot spare it
     if (view.length) map.fitBounds(view, { padding: [pad, pad], maxZoom: 15, animate: false });
     else if (cur.lat != null) map.setView([cur.lat, cur.lng], 12, { animate: false });
+    // the drawn way starts and ends at the hotel too; the leg texts in the list belong to the stops between
+    var road = pts.slice(), off = 0; if (pts.length && am && map.distance(at(am), pts[0]) > 50) { road.unshift(at(am)); off = 1; } if (pts.length && pm && map.distance(at(pm), pts[pts.length - 1]) > 50) road.push(at(pm));
+    window.TripMap.draw(drawn, road, function (l) { legRows.forEach(function (t, i) { var x = l[i + off]; if (x) t.textContent = '↓ ' + window.TripMap.legText(x); }); });
+    addresses(list);
     $('dir').style.display = way.length > 1 ? '' : 'none';
     if (way.length > 1) $('dir').href = directions(way);
     $('tidy').disabled = pts.length < 3;
     renderBooks();
+  }
+  // stops without an address get one from the map, one a second
+  var asked = {};
+  function addresses(list) {
+    var trip = cur, want = list.filter(function (s) { return s.lat != null && !s.addr && !s.near && !asked[s.id + s.lat]; }), got = 0;
+    want.reduce(function (p, s) {
+      asked[s.id + s.lat] = 1;
+      return p.then(function () { return window.TripMap.address(at(s)); }).then(function (a) { if (a) { s.near = str(a, 120); got++; } }).catch(function () { /* it stays without */ });
+    }, Promise.resolve()).then(function () { if (!got) return; if (!guest && trips.indexOf(trip) >= 0) save(); if (cur === trip && !working && !document.querySelector('dialog[open]')) render(); });
   }
   function directions(pts) {
     var s = pts.map(function (p) { return p.join(','); });
@@ -155,7 +171,7 @@
     li.appendChild(el('span', 't-time', s.time || '-'));
     var b = el('div');
     b.appendChild(btn('p-name', (n ? n + '. ' : '') + kind(s.kind)[2] + ' ' + s.name, function () { if (s.lat != null) map.setView(at(s), 16); }));
-    var meta = [s.addr, s.lat == null ? '위치 없음' : ''].filter(Boolean).join(' · ');
+    var meta = [s.addr || s.near, s.lat == null ? '위치 없음' : ''].filter(Boolean).join(' · ');
     if (meta) b.appendChild(el('p', 'p-meta', meta));
     if (s.memo) b.appendChild(el('p', 'p-memo', s.memo));
     if (s.must) b.appendChild(el('span', 't-book t-must', '꼭 가기'));
@@ -1129,6 +1145,7 @@
     var v = { id: st ? st.id : K.newId(), kind: sk, link: extra.link, lat: pos && +pos[0].toFixed(6), lng: pos && +pos[1].toFixed(6), auto: st && st.auto && st.name === $('s-name').value.trim() };
     ['name', 'time', 'addr', 'tel', 'code', 'web', 'memo', 'book'].forEach(function (k) { v[k] = $('s-' + k).value.trim(); });
     if (!v.name) { $('s-err').textContent = '이름을 넣어 주세요.'; return; }
+    if (st && st.lat === v.lat && st.lng === v.lng) v.near = st.near;
     v = cleanStop(v);
     cur.days = cur.days.map(function (d) { return d.filter(function (s) { return s.id !== v.id; }); });
     day = +$('s-day').value; cur.days[day].push(v);

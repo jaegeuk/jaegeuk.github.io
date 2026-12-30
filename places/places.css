@@ -232,3 +232,25 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .t-past { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .t-past summary { min-height: 40px; padding: 7px 0; font-weight: 600; color: var(--muted); cursor: pointer; }
 .t-past [aria-current="true"] strong { color: var(--accent); }
+
+/* a day on the map */
+.m-measure { position: absolute; left: -9999px; top: 0; width: 600px; visibility: hidden; font-size: 13px; }
+.m-measure > * { width: max-content; }
+.m-dot { position: relative; display: grid; place-items: center; width: 36px; height: 36px; font-size: 18px; line-height: 1; background: #fff; border: 3px solid var(--k); border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.m-dot em { position: absolute; right: -7px; top: -8px; min-width: 19px; height: 19px; padding: 0 4px; font: 700 12px/19px system-ui, sans-serif; text-align: center; color: #fff; background: var(--k); border-radius: 10px; }
+.m-label { box-sizing: border-box; max-width: 176px; padding: 5px 9px; font-size: 13px; line-height: 1.35; color: var(--fg); background: var(--bg); border-left: 4px solid var(--k); border-radius: 9px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28); }
+.m-label.m-full { max-width: 200px; }
+.m-label div { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.m-label b { font-variant-numeric: tabular-nums; }
+.m-label strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; }
+.m-label span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 11px; color: var(--muted); }
+.m-label i { padding: 0 6px; font-size: 10.5px; font-style: normal; color: var(--danger); border: 1px solid; border-radius: 8px; }
+.m-label i.ok { color: #1f7a52; }
+html[data-sun="night"] .m-label i.ok { color: #4fc797; }
+.m-time { padding: 3px 8px; }
+.m-min { padding: 2px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--fg); background: var(--bg); border-radius: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.m-arrow { display: block; width: 16px; height: 16px; fill: #fff; stroke: #c2492f; stroke-width: 1.5; }
+.papp .m-big { position: absolute; top: 10px; right: 12px; z-index: 1; border: 0; border-radius: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.p-open > .m-big { visibility: hidden; }
+.m-wide .p-side, .m-wide .p-split { display: none; }
+.m-wide .p-main { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
