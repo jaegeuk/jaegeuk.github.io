@@ -1,5 +1,5 @@
 /**
- * 내 맛집 지도 연결: 구글 캘린더(비행기·호텔·렌트카) + 제미나이 채팅 (Google Apps Script)
+ * 내 맛집 지도 연결: 구글 캘린더(비행기·호텔·렌트카·식당) + 제미나이 채팅 (Google Apps Script)
  *
  * 설치 (컴퓨터에서 5분, 예약이 들어 있는 구글 계정으로):
  *  1. https://script.google.com/create 를 열고, 이 파일 내용을 통째로 붙여 넣고 저장합니다.
@@ -14,12 +14,14 @@
  *
  * 이미 배포했다면: 코드를 새로 붙여 넣고 [배포] → [배포 관리] → 연필(수정) → 버전 [새 버전] → [배포]. URL은 그대로입니다.
  *
- * 캘린더는 읽기만 하고, 제목이 여행 예약처럼 보이는 일정만 보냅니다 (지난 7일 ~ 앞으로 1년).
+ * 캘린더는 읽기만 하고, 여행이나 식당 예약처럼 보이는 일정만 보냅니다 (지난 7일 ~ 앞으로 1년).
  * 어떤 캘린더를 쓸지는 여행 페이지에서 고릅니다.
  * URL을 아는 사람은 그 여행 일정을 보고 제미나이 한도를 쓸 수 있으니 URL은 공유하지 마세요.
  * 끊으려면 [배포] → [배포 관리]에서 보관처리하면 됩니다.
  */
-var TRAVEL = /flight|항공|비행기|\bstay at\b|hotel|hostel|resort|airbnb|\binn\b|check-?in|숙박|숙소|호텔|리조트|펜션|체크인|rental car|car rental|rent-?a-?car|\b(hertz|avis|enterprise|sixt|alamo|budget|turo)\b|렌트|렌터카/i;
+var TRAVEL = /flight|항공|비행기|\bstay at\b|hotel|hostel|motel|resort|airbnb|vrbo|ryokan|\binn\b|marriott|hilton|hyatt|sheraton|westin|hampton|courtyard|fairfield|radisson|novotel|\bibis\b|four seasons|ritz-carlton|게스트하우스|료칸|민박|에어비앤비|숙박|숙소|호텔|호스텔|모텔|리조트|펜션|rental car|car rental|rent-?a-?car|\b(hertz|avis|enterprise|sixt|alamo|budget|turo|europcar|thrifty)\b|렌트|렌터카|쏘카/i;   // wide on purpose; the page keeps only real bookings
+
+var DINING = /^(reservation|table|dinner|lunch|brunch|breakfast|supper)\b|식당|레스토랑|맛집|점심|저녁|런치|디너|브런치|식사|오마카세|restaurant/i, DINEAPP = /opentable|resy\.com|exploretock|yelp.*reservation|catchtable|캐치테이블|tabelog|테이블링/i;
 
 function doGet() {
   var now = Date.now(), day = 864e5, main = CalendarApp.getDefaultCalendar(), tz = main.getTimeZone(), out = [], cals = [];
@@ -27,7 +29,7 @@ function doGet() {
     if (/#holiday@|#contacts@|#weather@/.test(c.getId())) return;
     cals.push({ id: c.getId(), name: c.getName(), main: c.getId() === main.getId() });
     c.getEvents(new Date(now - 7 * day), new Date(now + 365 * day)).forEach(function (e) {
-      if (!TRAVEL.test(e.getTitle())) return;
+      if (!TRAVEL.test(e.getTitle()) && !DINING.test(e.getTitle()) && !DINEAPP.test(e.getDescription())) return;
       var all = e.isAllDayEvent(), f = all ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm";
       // all-day dates are midnight in the script's own time zone; the end date is the day after the last one
       var z = all ? Session.getScriptTimeZone() : tz;
@@ -50,6 +52,7 @@ function local_(calId, e, row, f) {
     if (!x.start.timeZone || !x.end.timeZone) return;
     row.start = Utilities.formatDate(e.getStartTime(), x.start.timeZone, f);
     row.end = Utilities.formatDate(e.getEndTime(), x.end.timeZone, f);
+    row.zoned = true;
     row.local = x.start.timeZone !== x.end.timeZone;       // two zones: these really are the airports' times
   } catch (err) { /* keep the calendar's own time zone */ }
 }
