@@ -1,7 +1,6 @@
 /* Shared by the places page and the trip page: map look, links, search, small DOM helpers. */
 (function () {
   'use strict';
-  var $ = function (id) { return document.getElementById(id); };
   var KINDS = [['food', '맛집', '🍜'], ['cafe', '카페', '☕'], ['do', '할거리', '🎡'], ['see', '볼거리', '🏞️']];
   function http(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -29,12 +28,11 @@
   function link(text, href) { var a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
   function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m < 1e5 ? (m / 1000).toFixed(1) : Math.round(m / 1000)) + 'km'; }
 
-  /* ---- map look: OpenFreeMap vector styles (no key); plain OpenStreetMap tiles as the fallback ---- */
-  var darkMode = matchMedia('(prefers-color-scheme: dark)'), look = 'auto', drawn = [], glReady = null, noGL = !hasGL();
+  /* ---- map look: pastel or night, following the device; plain OpenStreetMap tiles only as the fallback ---- */
+  var darkMode = matchMedia('(prefers-color-scheme: dark)'), drawn = [], glReady = null, noGL = !hasGL();
   function hasGL() {
     try { var g = document.createElement('canvas').getContext('webgl2'); if (!g) return false; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return true; } catch (e) { return false; }
   }
-  try { look = localStorage.getItem('places-style') || 'auto'; } catch (e) { /* storage off */ }
   function script(src) {
     return new Promise(function (ok, no) { var t = el('script'); t.src = src; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
   }
@@ -45,41 +43,33 @@
     if (d.layer) d.layer.remove();
     d.layer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(d.map);
   }
-  function koreanNames(g) {
-    g.getStyle().layers.forEach(function (l) {
-      if (l.type === 'symbol' && l.layout && /\bname\b|name[:_]/.test(JSON.stringify(l.layout['text-field'] || '')))
-        g.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ko'], ['get', 'name']]);
-    });
-  }
   function draw(d) {
-    var own, want = look === 'auto' ? (darkMode.matches ? 'dark' : 'pastel') : look, turn = d.turn = (d.turn || 0) + 1;
-    own = want === 'pastel' || want === 'dark';
-    if (want === 'osm' || noGL) return plain(d);
+    var turn = d.turn = (d.turn || 0) + 1;
+    if (noGL) return plain(d);
     loadGL().then(function () {
       if (turn !== d.turn) return;
       if (d.layer) { d.layer.remove(); d.layer = null; }
       d.layer = L.maplibreGL({
-        style: own ? window.PlacesStyle.build(want === 'dark') : 'https://tiles.openfreemap.org/styles/' + want,
+        style: window.PlacesStyle.build(darkMode.matches),
         attributionControl: { customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }
       }).addTo(d.map);
       var g = d.layer.getMaplibreMap(), up = false;
-      if (own) {
-        window.PlacesStyle.badges(g);
-        g.on('data', function (e) { if (e.dataType === 'source' && e.sourceDataType === 'metadata') up = true; });   // the tile server answered
-      } else g.on('style.load', function () { up = true; koreanNames(g); });
+      window.PlacesStyle.badges(g);
+      g.on('data', function (e) { if (e.dataType === 'source' && e.sourceDataType === 'metadata') up = true; });   // the tile server answered
       g.on('error', function (e) { if (!up && e.error && e.error.status != null && turn === d.turn) { up = true; setTimeout(function () { if (turn === d.turn) plain(d); }, 0); } });
     }).catch(function () { noGL = true; if (turn === d.turn) { d.layer = null; plain(d); } });   // no WebGL, or the script did not load
   }
-  function tiles(map) { var d = { map: map }; map.setMinZoom(2); map.setMaxZoom(19); map.attributionControl.setPrefix(false); drawn.push(d); draw(d); return map; }
-  darkMode.addEventListener('change', function () { if (look === 'auto') drawn.forEach(draw); });
-  $('style').value = look;
-  if (!$('style').value) $('style').value = look = 'auto';
-  $('style').addEventListener('change', function () {
-    look = this.value;
-    try { localStorage.setItem('places-style', look); } catch (e) { /* storage off */ }
-    drawn.forEach(draw);
-  });
-
+  // the map data license asks for a visible credit: show it first, then fold it into a small button
+  function credit(map) {
+    var c = map.attributionControl.getContainer(), b = btn('p-credit', 'ⓘ', function () { set(c.classList.contains('p-fold')); });
+    function set(open) { c.classList.toggle('p-fold', !open); b.setAttribute('aria-expanded', String(open)); }
+    b.setAttribute('aria-label', '지도 출처');
+    c.parentNode.appendChild(b); L.DomEvent.disableClickPropagation(b); set(true);
+    var t = setTimeout(function () { set(false); }, 5000);
+    map.on('mousedown touchstart dragstart click', function () { clearTimeout(t); set(false); });
+  }
+  function tiles(map) { var d = { map: map }; map.setMinZoom(2); map.setMaxZoom(19); map.attributionControl.setPrefix(false); credit(map); drawn.push(d); draw(d); return map; }
+  darkMode.addEventListener('change', function () { drawn.forEach(draw); });
   function pin(k) { return L.divIcon({ className: '', html: '<div class="p-pin"><span>' + kind(k)[2] + '</span></div>', iconSize: [34, 34], iconAnchor: [17, 41] }); }
 
   // OpenStreetMap search; only runs on a tap or a share, never while typing
