@@ -172,3 +172,4 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .t-it { align-self: flex-start; background: color-mix(in srgb, var(--fg) 7%, var(--bg)); border-bottom-left-radius: 5px; }
 .papp .t-undo { display: block; min-height: 36px; padding: 4px 0; font-size: 0.9rem; color: var(--link); background: none; border: 0; cursor: pointer; }
 #chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.t-must { color: var(--accent); margin-right: 6px; }

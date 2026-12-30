@@ -39,9 +39,10 @@
     for (var i = 0; i < names.length; i++) if ((m = t.match(new RegExp('(?:' + names[i] + ')\\s*날')))) return { text: m[0], day: i };
     return null;
   }
-  // -> [{ act: 'add'|'remove'|'fill'|'tidy'|'none', day, time, exact, want: { label, kind, q }, name, near }]
+  // -> [{ act: 'add'|'remove'|'fill'|'tidy'|'around'|'none', day, time, exact, want: { label, kind, q }, name, near }]
   function read(text, days) {
-    var last = null;
+    var last = null, m = text.match(/^(.+?)\s*(?:을|를)?\s*(?:위주|중심)\s*(?:으로|로)/);
+    if (m) return [{ act: 'around', day: null, text: text, names: m[1].split(/\s*,\s*|\s*(?:이랑|랑|하고|그리고)\s+|(?:와|과)\s+/).map(function (x) { return x.trim(); }).filter(Boolean) }];
     return text.replace(/(그리고|그 ?다음에?|그런 ?다음|하고 나서)/g, ',').replace(/(고)\s+(?=\d+\s*일\s*[차째]|아침|점심|저녁|오전|오후|밤)/g, '$1,').split(/[,.\n!?~]+/).map(function (s) { return s.trim(); }).filter(Boolean).map(function (s) {
       var o = { act: 'add', day: null, time: '', text: s }, d = when(s, days), rest = s, c;
       if (d) { o.day = d.day; rest = rest.replace(d.text, ' '); }

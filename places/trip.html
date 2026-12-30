@@ -6,11 +6,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>여행 · 내 맛집 지도</title>
   <meta name="description" content="하루 동선과 맛집, 예약을 정리하고 가족과 링크로 나누는 여행 페이지.">
-  <script src="sun.js?v=12"></script>
+  <script src="sun.js?v=13"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=12">
+  <link rel="stylesheet" href="places.css?v=13">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -57,6 +57,7 @@
         <ol id="stops" class="p-list t-stops"></ol>
         <div class="p-row t-actions">
           <button type="button" id="add" class="p-btn p-primary">+ 장소</button>
+          <button type="button" id="plan" class="p-btn">가고 싶은 곳으로 짜기</button>
           <button type="button" id="suggest" class="p-btn">하루 추천</button>
           <button type="button" id="nearby" class="p-btn">내 주변 추천</button>
           <button type="button" id="tidy" class="p-btn">동선 정리</button>
@@ -98,6 +99,8 @@
         <label>며칠<input type="number" id="g-days" min="1" max="14" value="1" inputmode="numeric" required></label>
       </div>
       <label id="g-autobox" class="t-check"><input type="checkbox" id="g-auto" checked> 추천 동선과 맛집으로 채우기</label>
+      <label id="g-mustbox">꼭 가고 싶은 곳 <span class="p-opt">한 줄에 하나씩, 여기를 중심으로 짭니다</span>
+        <textarea id="g-must" rows="3" maxlength="2000" placeholder="금각사&#10;후시미 이나리&#10;니시키 시장"></textarea></label>
       <label id="g-wishbox">원하는 게 있나요? <span class="p-opt">선택</span>
         <textarea id="g-wish" rows="2" maxlength="300" placeholder="예: 첫날 저녁은 스시, 2일차에 온천"></textarea></label>
       <p id="g-err" class="p-err" role="alert"></p>
@@ -145,6 +148,19 @@
         <button type="button" id="s-del" class="p-btn p-danger">빼기</button>
         <button type="button" id="s-cancel" class="p-btn">취소</button>
         <button type="submit" class="p-btn p-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="must-dlg" class="p-dialog" aria-labelledby="must-title">
+    <form id="must-form" autocomplete="off">
+      <h2 id="must-title">가고 싶은 곳으로 짜기</h2>
+      <label>꼭 가고 싶은 곳 <span class="p-opt">한 줄에 하나씩</span>
+        <textarea id="m-list" rows="6" maxlength="2000" required placeholder="금각사&#10;후시미 이나리&#10;니시키 시장"></textarea></label>
+      <p class="p-hint">가까운 곳끼리 같은 날로 묶고, 남는 시간은 근처 추천과 맛집으로 채워요. 전에 추천으로 넣은 곳은 새로 짜고, 직접 넣거나 예약한 곳은 그대로 둡니다. 구글 맵 링크도 넣을 수 있어요.</p>
+      <div class="p-row p-end">
+        <button type="button" id="m-cancel" class="p-btn">취소</button>
+        <button type="submit" class="p-btn p-primary">동선 짜기</button>
       </div>
     </form>
   </dialog>
@@ -215,9 +231,9 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=12"></script>
-  <script src="mapkit.js?v=12"></script>
-  <script src="wish.js?v=12"></script>
-  <script src="trip.js?v=12"></script>
+  <script src="mapstyle.js?v=13"></script>
+  <script src="mapkit.js?v=13"></script>
+  <script src="wish.js?v=13"></script>
+  <script src="trip.js?v=13"></script>
 </body>
 </html>
