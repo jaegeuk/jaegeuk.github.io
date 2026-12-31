@@ -56,6 +56,10 @@
   }
   function amount(n, unit) {
     if (unit === 'top') return lang === 'ko' ? '적당량' : 'to top';
+    if (unit === 'oz') {
+      var w = Math.floor(n + 0.01), f = { 0: '', 25: '¼', 33: '⅓', 50: '½', 67: '⅔', 75: '¾' }[Math.round(Math.max(n - w, 0) * 100)];
+      return (f == null ? Math.round(n * 100) / 100 : (w || !f ? w : '') + f) + ' oz';
+    }
     if (unit === 'ml' || unit === 'g') return n + ' ' + unit;
     if (lang === 'ko') return n + ({ scoop: '스쿱', shot: '샷', cube: '개', dash: '대시', tsp: '작은술', piece: '조각', leaf: '장', count: '개' }[unit] || ' ' + unit);
     if (unit === 'count') return String(n);

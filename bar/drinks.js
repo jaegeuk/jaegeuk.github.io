@@ -5,7 +5,7 @@
 //   points: short tasting notes shown in the guest menu and the recipe
 //   story : background to tell guests, shown to the bartender only
 //   steps : { en, ko, items: [[en, ko, amount for one glass, unit]] }
-//           units: ml, g, scoop, shot, cube, dash, tsp, piece, leaf, count, top (= fill the glass)
+//           units: ml, oz (syrups and purees; 4 / 3 shows as 1⅓), g, scoop, shot, cube, dash, tsp, piece, leaf, count, top (= fill the glass)
 window.OHBAR = {
   cats: [
     { id: 'cocktail', en: 'Cocktails', ko: '칵테일' },
@@ -121,7 +121,7 @@ window.OHBAR = {
       img: 'shirley-temple.svg',
       steps: [
         { en: 'Fill a tall glass with ice.', ko: '긴 잔에 얼음을 가득 채운다.' },
-        { en: 'Pour in the grenadine and lime juice.', ko: '그레나딘 시럽과 라임즙을 붓는다.', items: [['Grenadine', '그레나딘 시럽', 30, 'ml'], ['Lime juice', '라임즙', 15, 'ml']] },
+        { en: 'Pour in the grenadine and lime juice.', ko: '그레나딘 시럽과 라임즙을 붓는다.', items: [['Grenadine', '그레나딘 시럽', 1, 'oz'], ['Lime juice', '라임즙', 15, 'ml']] },
         { en: 'Slowly add the ginger ale and stir lightly.', ko: '진저에일을 천천히 붓고 가볍게 젓는다.', items: [['Ginger ale', '진저에일', 200, 'ml']] },
         { en: 'Garnish with a maraschino cherry.', ko: '마라스키노 체리를 올린다.', items: [['Maraschino cherry', '마라스키노 체리', 1, 'count']] }
       ]
@@ -293,7 +293,7 @@ window.OHBAR = {
       img: 'golden-spring.jpg', card: 'golden-spring-card.jpg',
       steps: [
         { en: 'Fill the shaker with tea.', ko: '셰이커에 차를 붓는다.', items: [['Osmanthus oolong tea', '계화 우롱차', 400, 'ml']] },
-        { en: 'Measure with a jigger and add to the shaker.', ko: '지거로 계량해 셰이커에 넣는다.', items: [['Sugar', '설탕', 40, 'ml']] },
+        { en: 'Measure with a jigger and add to the shaker.', ko: '지거로 계량해 셰이커에 넣는다.', items: [['Sugar syrup', '설탕 시럽', 4 / 3, 'oz']] },
         { en: 'Add the pineapple puree.', ko: '파인애플 퓌레를 넣는다.', items: [['Pineapple puree', '파인애플 퓌레', 3, 'scoop']] },
         { en: 'Add some ice. Put on the top half of the shaker, then the small lid.', ko: '얼음을 넣고, 셰이커 윗부분을 덮은 다음 작은 뚜껑을 닫는다.' },
         { en: 'Shake carefully while holding the lid.', ko: '뚜껑을 잡고 조심해서 흔든다.' },
@@ -321,7 +321,7 @@ window.OHBAR = {
       img: 'berry-merry.jpg', card: 'berry-merry-card.jpg',
       steps: [
         { en: 'Fill the shaker with tea.', ko: '셰이커에 차를 붓는다.', items: [['Jasmine green tea', '재스민 녹차', 400, 'ml']] },
-        { en: 'Measure with a jigger and add to the shaker.', ko: '지거로 계량해 셰이커에 넣는다.', items: [['Sugar', '설탕', 40, 'ml'], ['Strawberry puree', '딸기 퓌레', 40, 'ml'], ['Orange juice', '오렌지 주스', 40, 'ml']] },
+        { en: 'Measure with a jigger and add to the shaker.', ko: '지거로 계량해 셰이커에 넣는다.', items: [['Sugar syrup', '설탕 시럽', 4 / 3, 'oz'], ['Strawberry puree', '딸기 퓌레', 4 / 3, 'oz'], ['Orange juice', '오렌지 주스', 40, 'ml']] },
         { en: 'Add some ice. Put on the top half of the shaker, then the small lid.', ko: '얼음을 넣고, 셰이커 윗부분을 덮은 다음 작은 뚜껑을 닫는다.' },
         { en: 'Shake carefully while holding the lid.', ko: '뚜껑을 잡고 조심해서 흔든다.' },
         { en: 'Pour into a serving cup.', ko: '서빙 컵에 옮겨 담는다.' }
@@ -379,7 +379,7 @@ window.OHBAR = {
       img: 'osmanthus-oolong-milk-tea.jpg', card: 'osmanthus-oolong-milk-tea-card.jpg',
       steps: [
         { en: 'Fill the shaker with tea.', ko: '셰이커에 차를 붓는다.', items: [['Osmanthus oolong tea', '계화 우롱차', 350, 'ml']] },
-        { en: 'Measure with a jigger and add to the shaker. Use half-and-half or milk, not both.', ko: '지거로 계량해 셰이커에 넣는다. 하프앤하프와 우유는 둘 중 하나만.', items: [['Sugar', '설탕', 40, 'ml'], ['Half-and-half', '하프앤하프', 40, 'ml'], ['or milk of choice', '또는 원하는 우유', 100, 'ml']] },
+        { en: 'Measure with a jigger and add to the shaker. Use half-and-half or milk, not both.', ko: '지거로 계량해 셰이커에 넣는다. 하프앤하프와 우유는 둘 중 하나만.', items: [['Sugar syrup', '설탕 시럽', 4 / 3, 'oz'], ['Half-and-half', '하프앤하프', 40, 'ml'], ['or milk of choice', '또는 원하는 우유', 100, 'ml']] },
         { en: 'Add some ice. Put on the top half of the shaker, then the small lid.', ko: '얼음을 넣고, 셰이커 윗부분을 덮은 다음 작은 뚜껑을 닫는다.' },
         { en: 'Shake carefully while holding the lid.', ko: '뚜껑을 잡고 조심해서 흔든다.' },
         { en: 'Pour into a serving cup.', ko: '서빙 컵에 옮겨 담는다.' }
