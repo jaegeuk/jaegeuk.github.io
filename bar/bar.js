@@ -5,8 +5,8 @@
   'use strict';
   var D = window.OHBAR, view = document.getElementById('view');
   var lang;
-  try { lang = localStorage.getItem('lang'); } catch (e) { /* storage off */ }
-  if (lang !== 'ko' && lang !== 'en') lang = (navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
+  try { lang = localStorage.getItem('ohbar-lang'); } catch (e) { /* storage off */ }
+  if (lang !== 'en') lang = 'ko';   /* Korean unless English was picked here */
   var guest = /[?&]guest\b/.test(location.search);
   document.body.classList.toggle('guest', guest);
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -412,7 +412,7 @@
   });
   document.getElementById('lang').onclick = function () {
     lang = lang === 'ko' ? 'en' : 'ko';
-    try { localStorage.setItem('lang', lang); } catch (e) { /* storage off */ }
+    try { localStorage.setItem('ohbar-lang', lang); } catch (e) { /* storage off */ }
     draw(false);
   };
   window.addEventListener('hashchange', function () { draw(true); });
