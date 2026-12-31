@@ -75,5 +75,10 @@
     var s = function (v, n) { return String(v || '').slice(0, n).trim(); };
     return { from: r.from === 'other' ? s(r.from_text, 200) || 'me' : /^(home|hotel)$/.test(r.from) ? r.from : 'me', to: s(r.to, 300), venue: s(r.venue, 80), label: s(r.label, 60), start: hm(r.start), leave: hm(r.leave) };
   }
-  window.Brain = { on: on, chat: chat, find: find, route: route, isOld: function () { return old; } };
+  var MSG = { ckey: '클로드 키가 맞지 않아요. 스크립트 속성의 CLAUDE_KEY를 확인해 주세요.', credit: '클로드 크레딧이 없거나 사용 한도에 걸렸어요.', cmodel: '클로드 모델 이름이 맞지 않아요. 스크립트 속성의 CLAUDE_MODEL을 확인해 주세요.', climit: '클로드 사용 한도에 걸렸어요. 잠시 뒤나 내일 다시 해 보세요.',
+    limit: '제미나이 사용 한도에 걸렸어요. 잠시 뒤나 내일 다시 해 보세요.', key: '제미나이 키가 맞지 않아요. 스크립트 속성의 GEMINI_KEY를 확인해 주세요.', nokey: 'AI 키가 없어요.' };
+  // 'claude-haiku-5-5' -> 'Claude Haiku 5.5'
+  function modelName(m) { return String(m || '').slice(0, 40).replace(/(\d)-(?=\d)/g, '$1.').replace(/-/g, ' ').replace(/(^| )[a-z]/g, function (x) { return x.toUpperCase(); }); }
+  window.Brain = { on: on, why: function (e) { return MSG[e] || 'AI가 지금 답하지 못했어요.'; }, modelName: modelName, who: function () { return store('places-ai-who') === 'claude' ? '클로드' : '제미나이'; },
+     chat: chat, find: find, route: route, isOld: function () { return old; } };
 })();

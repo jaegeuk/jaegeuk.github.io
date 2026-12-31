@@ -7,7 +7,6 @@
   var K = window.PlacesKit, el = K.el, btn = K.btn, link = K.link, log = [], last = [], job = 0, host = null, layer = null;
   function store(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function url() { return store('places-calendar-url'); }
-  var ERR = { limit: '제미나이 사용 한도에 걸려서 간단히 찾았어요.', key: '제미나이 키가 맞지 않아 간단히 찾았어요.', nokey: '제미나이 키가 없어 간단히 찾았어요.', busy: '제미나이가 답하지 못해서 간단히 찾았어요.' };
   function str(v, n) { return String(v == null ? '' : v).slice(0, n); }
   function dist(a, b) { return L.latLng(a).distanceTo(b); }
 
@@ -108,7 +107,7 @@
           return check(a, r[0], p).then(function (l) { return { saved: saved, list: l, say: it.textContent, by: a.model }; });
         });
       });
-    }).then(function (r) { return r; }, function (e) { return { fail: e && e.ai === 'old' ? '스크립트가 예전 코드라 간단히 찾았어요. 최신 코드로 바꾸면 제미나이가 답해요.' : ERR[e && e.ai] || ERR.busy }; }).then(function (r) {
+    }).then(function (r) { return r; }, function (e) { return { fail: e && e.ai === 'old' ? '스크립트가 예전 코드라 간단히 찾았어요. 최신 코드로 바꾸면 AI가 답해요.' : window.Brain.why(e && e.ai) + ' 간단히 찾았어요.' }; }).then(function (r) {
       if (!live()) return;
       if (r && !r.fail) return r;
       var q = text.replace(/\s/g, '').toLowerCase(), saved = host.mine().filter(function (x) { return x.name.length > 1 && q.indexOf(x.name.replace(/\s/g, '').toLowerCase()) >= 0; });
@@ -116,8 +115,8 @@
     }).then(function (r) {
       if (!live() || !r) return;
       it.textContent = r.say + (r.by && !r.list.length && !r.saved.length ? '' : '');
-      if (r.by) it.appendChild(el('span', 't-by', str(r.by, 40).replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/ [a-z]/g, function (x) { return x.toUpperCase(); })));
-      if (!url() || store('places-ai') !== '1') { var tip = el('span', 't-by', '제미나이를 연결하면 말하듯이 물어볼 수 있어요. '), a = el('a', '', '연결하기'); a.href = 'trip.html#settings'; tip.appendChild(a); it.appendChild(tip); }
+      if (r.by) it.appendChild(el('span', 't-by', window.Brain.modelName(r.by)));
+      if (!url() || store('places-ai') !== '1') { var tip = el('span', 't-by', 'AI를 연결하면 말하듯이 물어볼 수 있어요. '), a = el('a', '', '연결하기'); a.href = 'trip.html#settings'; tip.appendChild(a); it.appendChild(tip); }
       log.push({ me: text, it: str(r.say, 200) });
       last = r.list.concat(r.saved.filter(function (x) { return x.lat != null; })).slice(0, 8);
       if (last.length > 1) wrap.appendChild(btn('p-btn a-plan', '이대로 일정에 넣기', function () { hand('추천해준 곳으로 일정 넣어줘', { action: 'plan' }); }));

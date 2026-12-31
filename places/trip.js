@@ -337,23 +337,23 @@
   function showSet(check) {
     showBak(); showHome(); if (check && calUrl) window.Sync.now();
     var on = !!calUrl, say = function (t) { $('set-msg').textContent = t; };
-    $('set-cal').textContent = on ? '연결됨' : '연결 안 됨'; $('set-ai').textContent = ai ? '켜짐' : on ? '꺼짐 (스크립트에 GEMINI_KEY 필요)' : '연결 안 됨';
+    $('set-cal').textContent = on ? '연결됨' : '연결 안 됨'; $('set-ai').textContent = ai ? '켜짐 (' + window.Brain.who() + ')' : on ? '꺼짐 (스크립트에 키 필요)' : '연결 안 됨';
     $('set-on').style.display = on ? 'none' : ''; $('set-off').style.display = $('set-check').style.display = on ? '' : 'none';
     $('set-pick').textContent = '';
-    if (!on) return say('연결하면 비행기, 호텔, 렌트카를 캘린더에서 가져오고 제미나이와 채팅할 수 있어요.');
+    if (!on) return say('연결하면 비행기, 호텔, 렌트카를 캘린더에서 가져오고 AI와 채팅할 수 있어요.');
     if (!check) return;
     say('연결을 확인하는 중…');
     var asked = calUrl;
     readCal().then(function (d) {
       if (asked !== calUrl) return;
-      $('set-ai').textContent = ai ? '켜짐' : '꺼짐 (스크립트에 GEMINI_KEY 필요)';
+      $('set-ai').textContent = ai ? '켜짐 (' + window.Brain.who() + ')' : '꺼짐 (스크립트에 키 필요)';
       $('set-pick').textContent = ''; pickCals($('set-pick'), d, function (l) { say(d.evs.length ? '쓸 캘린더를 고르세요. 비행기·호텔·렌트카·식당 예약 ' + l.length + '개가 보여요.' : '앞으로 1년 안에 비행기, 호텔, 렌트카, 식당 예약이 없어요.'); });
     }).catch(function () { if (asked === calUrl) { $('set-cal').textContent = '연결됨 (지금은 응답 없음)'; say(CALERR); } });
   }
   function unlink() {
-    if (!confirm('구글 캘린더' + (ai ? '와 제미나이' : '') + ' 연결을 끊을까요? 이미 가져온 예약은 여행에 그대로 남아요.')) return;
+    if (!confirm('구글 캘린더' + (ai ? '와 AI' : '') + ' 연결을 끊을까요? 이미 가져온 예약은 여행에 그대로 남아요.')) return;
     calUrl = ''; found = [];
-    try { [CAL, CALOFF, AI].forEach(function (k) { localStorage.removeItem(k); }); } catch (x) { /* nothing kept */ }
+    try { [CAL, CALOFF, AI, 'places-ai-who'].forEach(function (k) { localStorage.removeItem(k); }); } catch (x) { /* nothing kept */ }
     $('cal-url').value = ''; ai = false; showAi();
     if ($('cal-dlg').open) loadCal();
     if ($('set-dlg').open) { showSet(false); $('set-msg').textContent = '연결을 끊었어요. 구글 쪽까지 완전히 막으려면 Apps Script의 배포 관리에서 보관처리하세요.'; }
@@ -375,9 +375,9 @@
   }
   function showAi() {
     var p = $('chat-ai'); p.textContent = '';
-    if (ai) p.textContent = '✨ 제미나이 연결됨. 편하게 말해 주세요. 일정과 대화가 구글로 전송됩니다.';
-    else { p.appendChild(document.createTextNode('간단한 말만 알아들어요. ')); p.appendChild(btn('t-undo t-inline', '제미나이 연결하기', function () { calNew = false; $('cal-dlg').showModal(); loadCal(); })); }
-    $('cal-ai').textContent = !calUrl ? '' : ai ? '✨ 제미나이 채팅이 켜져 있어요.' : '제미나이 채팅은 꺼져 있어요. 켜려면 스크립트를 최신 코드로 바꾸고 GEMINI_KEY를 넣은 뒤 새 버전으로 배포하세요.';
+    if (ai) p.textContent = '✨ ' + window.Brain.who() + ' 연결됨. 편하게 말해 주세요. 일정과 대화가 ' + (window.Brain.who() === '클로드' ? '앤트로픽으로(클로드가 안 되면 구글로)' : '구글로') + ' 전송됩니다.';
+    else { p.appendChild(document.createTextNode('간단한 말만 알아들어요. ')); p.appendChild(btn('t-undo t-inline', 'AI 연결하기', function () { calNew = false; $('cal-dlg').showModal(); loadCal(); })); }
+    $('cal-ai').textContent = !calUrl ? '' : ai ? '✨ ' + window.Brain.who() + ' 채팅이 켜져 있어요.' : 'AI 채팅은 꺼져 있어요. 켜려면 스크립트를 최신 코드로 바꾸고 GEMINI_KEY나 CLAUDE_KEY를 넣은 뒤 새 버전으로 배포하세요.';
   }
   // what is over is left out; in the middle of a trip its earlier bookings (the flight out) stay with it
   function current(evs) {
@@ -395,6 +395,7 @@
       var evs = d.events.map(function (e) { try { return { cal: str(e.cal, 300), b: fromCal(e, d.tz) }; } catch (x) { return null; } }).filter(function (x) { return x && x.b; });
       evs = current(evs);
       evs.forEach(function (x) { cals.forEach(function (c) { if (c.id === x.cal) c.n++; }); });
+      try { localStorage.setItem('places-ai-who', d.who === 'claude' ? 'claude' : 'gemini'); } catch (e) { /* this visit only */ }
       setAi(!!d.ai);
       return { cals: cals.sort(function (a, b) { return b.n - a.n; }), evs: evs };
     });
@@ -944,7 +945,7 @@
     }).catch(function () { return (name || local) + ': 지금은 지도에서 확인하지 못해 넣지 않았어요.'; });
   }
   function flat(t) { return String(t || '').replace(/\s/g, '').toLowerCase(); }
-  var known = {}, talkLog = [], AIERR = { limit: '제미나이 사용 한도에 걸렸어요. 잠시 뒤나 내일 다시 해 보세요.', key: '제미나이 키가 맞지 않아요. 스크립트 속성의 GEMINI_KEY를 확인해 주세요.', nokey: '제미나이 키가 없어요.', busy: '제미나이가 지금 답하지 못했어요.', bad: '제미나이가 지금 답하지 못했어요.' };
+  var known = {}, talkLog = [];
   function doWish(o, i) {
     if (o.act === 'remove') return Promise.resolve(takeOut(o, i));
     if (o.act === 'home') return Promise.resolve(goHome(i, o.time));
@@ -997,7 +998,7 @@
     list.forEach(function (o) { if (o.every) trip.days.forEach(function (d, i) { each.push(Object.assign({}, o, { day: i })); }); else each.push(o); });
     // a sentence we cannot really read must not end up as a made-up place name
     var lost = window.Wish.hard(text) && each.some(function (o) { return o.act === 'add' && o.name; });
-    function plain() { if (lost) { said.push('이런 부탁은 제미나이를 연결하면 알아들어요. 지금은 "점심은 라멘", "금각사 넣어줘", "6시에 호텔로 복귀"처럼 짧게 써 주세요.'); return Promise.resolve(); } return each.reduce(function (p, o) {
+    function plain() { if (lost) { said.push('이런 부탁은 AI를 연결하면 알아들어요. 지금은 "점심은 라멘", "금각사 넣어줘", "6시에 호텔로 복귀"처럼 짧게 써 주세요.'); return Promise.resolve(); } return each.reduce(function (p, o) {
       return p.then(function () {
         if (cur !== trip) return;
         var i = o.day != null ? o.day : spread ? open[n++ % open.length] : day;
@@ -1013,7 +1014,7 @@
         return p.then(function () { return cur === trip && e ? doEdit(e) : ''; }).then(function (r) { if (r) { said.push(r); wait.textContent = said.join('\n'); down(); } if (cur === trip) render(); });
       }, Promise.resolve());
     }, function (e) {
-      said.push(AIERR[e.ai] || AIERR.busy);
+      said.pushwindow.Brain.why(e.ai);
       if (list.every(function (o) { return o.act !== 'none' && !(o.act === 'add' && o.name); })) { said.push('대신 간단히 처리했어요.'); return plain(); }
     })).then(function () {
       wait.textContent = said.join('\n') || '무엇을 넣을까요?';
@@ -1045,8 +1046,8 @@
       return talk(text, false, { reply: a.reply || (a.action === 'route' ? '어디까지 가는지 주소나 이름을 알려주세요.' : ''), edits: a.action === 'edit' && Array.isArray(a.edits) ? a.edits : [], model: a.model });
     }, function (e) {
       free1(); talk(text, false, null, true);
-      if (e && e.ai === 'old') bubble('it', '스크립트를 최신 코드(VERSION 22)로 바꾸면 제미나이가 말을 직접 해석해요. 이번에는 예전 방식으로 처리했어요.');
-      else if (e && e.ai !== 'busy') bubble('it', (AIERR[e.ai] || AIERR.busy) + ' 단어 규칙으로 처리했어요.');
+      if (e && e.ai === 'old') bubble('it', '스크립트를 최신 코드로 바꾸면 AI가 말을 직접 해석해요. 이번에는 예전 방식으로 처리했어요.');
+      else if (e && e.ai !== 'busy') bubble('it', window.Brain.why(e.ai) + ' 단어 규칙으로 처리했어요.');
     });
   }
   function undoable(li, trip, was) { li.appendChild(btn('t-undo', '되돌리기', function () { trip.days = JSON.parse(was).map(function (d) { return d.map(cleanStop); }); save(); this.remove(); if (cur === trip) render(); })); }
@@ -1145,7 +1146,7 @@
           f.sort(function (a, b) { return b.score - a.score; });
           var all = picks.concat(s, f.slice(0, 30 + idx.length * 8));
           all.forEach(function (x) { [x.name, x.local].forEach(function (n) { if (n && !known[flat(n)]) known[flat(n)] = x; }); });
-          wait.textContent = '제미나이가 동선을 짜는 중…';
+          wait.textContent = window.Brain.who() + '가 동선을 짜는 중…';
           return ask(text.slice(0, 200) + '\n[planDays의 날마다 freeHours를 채우는 하루 동선을 만들어 add로 넣어라. 하루 볼거리 2~4곳에 점심과 저녁 식당. planPlaces에 있는 곳을 먼저 쓰고 name은 거기 적힌 그대로. picked는 방금 추천한 곳이니 꼭 넣어라. east/north(km)가 가까운 곳끼리 이어서 덜 걷게. 이미 있는 일정은 지우지 마라.]', {
             planDays: idx.map(function (i) { return i + 1; }), days: trip.days.map(function (d, i) { return { day: i + 1, date: trip.start ? dayName(i) : '', freeHours: idx.indexOf(i) >= 0 ? hrs(i).map(function (x) { return x[0]; }) : [], stops: d.slice().sort(byTime).map(function (x) { return { id: x.id, time: x.time, name: x.name, kind: x.kind, booked: x.book === 'done' }; }) }; }),
             picked: picks.map(function (x) { return x.name; }),
@@ -1159,10 +1160,10 @@
           return p.then(function () { return cur === trip ? doEdit(e) : ''; }).then(function (x) { if (/^"|: 지금은/.test(x || '')) lost.push(str(e.name || e.local, 60)); });
         }, Promise.resolve());
       }).then(function () {
-        if (cur === trip && JSON.stringify(trip.days) === was) return plain('제미나이가 고른 곳을 지도에서 못 찾아 다른 추천으로 넣었어요.');
+        if (cur === trip && JSON.stringify(trip.days) === was) return plain('AI가 고른 곳을 지도에서 못 찾아 다른 추천으로 넣었어요.');
       });
     }
-    return (smart ? plan().catch(function (e) { return plain((AIERR[e && e.ai] || AIERR.busy) + ' 대신 기본 추천으로 넣었어요.'); }) : plain('')).then(function () {
+    return (smart ? plan().catch(function (e) { return plain(window.Brain.why(e && e.ai) + ' 대신 기본 추천으로 넣었어요.'); }) : plain('')).then(function () {
       var old = {}; JSON.parse(was).forEach(function (d) { d.forEach(function (x) { old[x.id] = 1; }); });
       var lines = trip.days.map(function (d, i) { var n = d.filter(function (x) { return !old[x.id]; }).sort(byTime); return n.length ? dayName(i) + ': ' + n.map(function (x) { return x.time + ' ' + x.name; }).join(' → ') : ''; }).filter(Boolean);
       wait.textContent = [reply].concat(lines, lost.length ? ['지도에서 못 찾아 뺀 곳: ' + lost.join(', ')] : []).filter(Boolean).join('\n') || '넣을 곳을 못 찾았어요.';
@@ -1176,7 +1177,7 @@
       down();
     }).catch(function () { wait.textContent = '지금은 일정을 짜지 못했어요. 잠시 뒤 다시 말해 주세요.'; }).then(function () { talking = false; known = {}; $('chat-go').disabled = false; });
   }
-  function modelName(m) { return str(m, 40).replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/ [a-z]/g, function (x) { return x.toUpperCase(); }); }
+  function modelName(m) { return window.Brain.modelName(m); }
 
   /* the first screen hands over "일정 넣어줘": find the trip it belongs to, or make one, then plan it */
   function takeOver() {
