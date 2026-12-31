@@ -6,11 +6,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>여행 · 여행/맛집</title>
   <meta name="description" content="하루 동선과 맛집, 예약을 정리하고 가족과 링크로 나누는 여행 페이지.">
-  <script src="sun.js?v=32"></script>
+  <script src="sun.js?v=33"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=32">
+  <link rel="stylesheet" href="places.css?v=33">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -32,6 +32,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>내 위치</button>
     </div>
     <div id="split" class="p-split" role="separator" tabindex="0" aria-label="지도와 목록 크기 조절"></div>
+    <div class="p-low">
     <div class="p-side">
       <div id="guest" class="t-guest" hidden>
         <p>공유받은 여행이에요. 저장하면 이 기기에서 고칠 수 있어요.</p>
@@ -66,13 +67,6 @@
           <button type="button" id="tidy" class="p-btn">동선 정리</button>
           <a id="dir" class="p-btn" target="_blank" rel="noopener">구글 맵 길찾기</a>
         </div>
-        <section id="chat" class="t-chat" aria-labelledby="chat-h">
-          <h2 id="chat-h">원하는 걸 말해 주세요</h2>
-          <p id="chat-ai" class="p-meta"></p>
-          <button type="button" id="chat-del" class="t-undo" hidden>대화 지우기</button>
-          <ul id="chat-log" aria-live="polite" tabindex="0" aria-label="대화"></ul>
-          <div id="chat-ex" class="p-kinds"></div>
-        </section>
         <section id="books" class="t-books" hidden>
           <h2>예약 챙기기</h2>
           <ul id="book-list" class="p-found"></ul>
@@ -82,6 +76,13 @@
         <summary id="past-sum">지난 여행</summary>
         <ul id="past-list" class="p-found"></ul>
       </details>
+    </div>
+    <div id="chat-split" class="p-split t-split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="일정과 대화창 크기 조절"></div>
+    <section id="chat" class="t-chat" aria-label="대화">
+      <div class="t-chathead"><p id="chat-ai" class="p-meta"></p><button type="button" id="chat-del" class="t-undo" hidden>대화 지우기</button></div>
+      <ul id="chat-log" aria-live="polite" tabindex="0" aria-label="대화"></ul>
+      <div id="chat-ex" class="p-kinds"></div>
+    </section>
     </div>
     <form id="chat-form" class="p-ask" autocomplete="off">
       <input id="chat-in" maxlength="300" placeholder="예: 점심은 라멘, 오후에 온천" aria-label="원하는 것" enterkeyhint="send">
@@ -271,13 +272,13 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=32"></script>
-  <script src="mapkit.js?v=32"></script>
-  <script src="brain.js?v=32"></script>
-  <script src="wish.js?v=32"></script>
-  <script src="booking.js?v=32"></script>
-  <script src="sync.js?v=32"></script>
-  <script src="tripmap.js?v=32"></script>
-  <script src="trip.js?v=32"></script>
+  <script src="mapstyle.js?v=33"></script>
+  <script src="mapkit.js?v=33"></script>
+  <script src="brain.js?v=33"></script>
+  <script src="wish.js?v=33"></script>
+  <script src="booking.js?v=33"></script>
+  <script src="sync.js?v=33"></script>
+  <script src="tripmap.js?v=33"></script>
+  <script src="trip.js?v=33"></script>
 </body>
 </html>

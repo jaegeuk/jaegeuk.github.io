@@ -87,7 +87,7 @@
     return s.link || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + (s.addr ? ' ' + s.addr : cur.place ? ' ' + cur.place : ''));
   }
   function render() {
-    $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat-form').style.display = cur && !guest ? '' : 'none';
+    $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat-form').style.display = $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none'; $('chat').parentNode.classList.toggle('solo', !cur || guest);
     layer.clearLayers(); window.TripMap.clear(); renderPast();
     if (!cur) { msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
     day = Math.min(day, cur.days.length - 1);
@@ -95,7 +95,7 @@
     (guest ? [cur] : trips.filter(function (t) { return !over(t) || t === cur; }).sort(byStart)).forEach(function (t) { var o = el('option', '', t.place + (t.start ? ' · ' + t.start.replace(/-/g, '.') : '') + (over(t) ? ' (지난 여행)' : '')); o.value = t.id; sel.appendChild(o); });
     sel.value = cur.id;
     $('t-info').textContent = cur.days.length + '일 · ' + cur.days.reduce(function (n, d) { return n + d.length; }, 0) + '곳';
-    ['t-edit', 'add', 'plan', 'suggest', 'nearby', 'tidy', 'chat'].forEach(function (id) { $(id).style.display = guest ? 'none' : ''; });
+    ['t-edit', 'add', 'plan', 'suggest', 'nearby', 'tidy'].forEach(function (id) { $(id).style.display = guest ? 'none' : ''; });
     showChat();
 
     var box = $('days'); box.textContent = '';
@@ -377,7 +377,7 @@
   }
   function showAi() {
     var p = $('chat-ai'); p.textContent = '';
-    if (ai) p.textContent = '✨ ' + window.Brain.who() + ' 연결됨. 편하게 말해 주세요. 일정과 대화가 ' + (window.Brain.who() === '클로드' ? '앤트로픽으로(클로드가 안 되면 구글로)' : '구글로') + ' 전송됩니다.';
+    if (ai) { p.textContent = '✨ ' + window.Brain.who() + ' 연결됨'; p.appendChild(el('span', 'ai-more', '. 편하게 말해 주세요. 일정과 대화가 ' + (window.Brain.who() === '클로드' ? '앤트로픽으로(클로드가 안 되면 구글로)' : '구글로') + ' 전송됩니다.')); }
     else { p.appendChild(document.createTextNode('간단한 말만 알아들어요. ')); p.appendChild(btn('t-undo t-inline', 'AI 연결하기', function () { calNew = false; $('cal-dlg').showModal(); loadCal(); })); }
     $('cal-ai').textContent = !calUrl ? '' : ai ? '✨ ' + window.Brain.who() + ' 채팅이 켜져 있어요.' : 'AI 채팅은 꺼져 있어요. 켜려면 스크립트를 최신 코드로 바꾸고 GEMINI_KEY나 CLAUDE_KEY를 넣은 뒤 새 버전으로 배포하세요.';
   }
@@ -844,10 +844,11 @@
     if (document.body.classList.contains('m-wide')) $('big').click();            // the answer is in the list, not on the big map
     requestAnimationFrame(settle);
   }
-  function settle() {                                      // the talk ends right above the box to type in
-    var l = $('chat-log'), side = document.querySelector('.p-side'); if (!l.children.length || !side.clientHeight) return;
-    l.scrollTop = l.scrollHeight; side.scrollTop += l.getBoundingClientRect().bottom + 8 - side.getBoundingClientRect().bottom;
-  }       // the log scrolls by itself; newest at the bottom
+  function settle() {
+    var l = $('chat-log'), side = document.querySelector('.p-side'); $('chat').classList.toggle('talked', !!l.children.length); l.scrollTop = l.scrollHeight;
+    if (!l.children.length || !side.clientHeight || !cur) return;
+    var up = $('days').getBoundingClientRect().top - side.getBoundingClientRect().top; if (up > 8) side.scrollTop += up - 4;      // the day's plan stays in sight above the talk
+  }
   function bubble(who, text) { var li = el('li', 't-say t-' + who, text); $('chat-log').appendChild(li); down(); return li; }
   function apart(list, time) { return list.reduce(function (n, s) { return s.time ? Math.min(n, Math.abs(mins(s.time) - mins(time))) : n; }, 999); }
   function openTime(i, kind) {                             // a natural hour with nothing in it yet
@@ -996,7 +997,7 @@
     if (guest || shown === chatKey(cur)) return;
     shown = chatKey(cur); var l = $('chat-log'); l.textContent = '';
     cur.chat.forEach(function (c) { if (c.me) l.appendChild(el('li', 't-say t-me', c.me)); if (c.it) l.appendChild(el('li', 't-say t-it', c.it)); });
-    l.scrollTop = l.scrollHeight;
+    $('chat').classList.toggle('talked', !!l.children.length); l.scrollTop = l.scrollHeight;
   }
   function doWish(o, i) {
     if (o.act === 'remove') return Promise.resolve(takeOut(o, i));
@@ -1287,6 +1288,29 @@
     return true;
   }
 
+  /* the bar between the days and the talk: drag to share the space; two taps go back to the usual sizes */
+  (function () {
+    var bar = $('chat-split'), low = bar.parentNode, KEY2 = 'places-chat-size', v = null, grab = null, tap = 0;
+    try { v = +localStorage.getItem(KEY2) || null; } catch (e) { /* storage off */ }
+    function now() { return $('chat').getBoundingClientRect().height / low.getBoundingClientRect().height * 100; }
+    function show() { low.classList.toggle('sized', !!v); if (v) low.style.setProperty('--chat', v.toFixed(1) + '%'); bar.setAttribute('aria-valuenow', Math.round(v || now())); }
+    function set(x) { v = Math.max(15, Math.min(80, x)); show(); }
+    function keep() { try { if (v) localStorage.setItem(KEY2, v.toFixed(1)); else localStorage.removeItem(KEY2); } catch (e) { /* this visit only */ } $('chat-log').scrollTop = $('chat-log').scrollHeight; }
+    bar.setAttribute('aria-valuemin', 15); bar.setAttribute('aria-valuemax', 80);
+    bar.addEventListener('pointerdown', function (e) { if (e.button) return; grab = { off: e.clientY - bar.getBoundingClientRect().bottom, y: e.clientY, moved: false }; bar.setPointerCapture(e.pointerId); bar.classList.add('on'); e.preventDefault(); });
+    bar.addEventListener('pointermove', function (e) {
+      if (!grab || (!grab.moved && Math.abs(e.clientY - grab.y) < 4)) return;
+      grab.moved = true; var b = low.getBoundingClientRect(); set((b.bottom - (e.clientY - grab.off)) / b.height * 100);
+    });
+    function end() {
+      if (!grab) return; bar.classList.remove('on'); var t = Date.now();
+      if (grab.moved) { v = Math.max(15, Math.min(80, now())); show(); keep(); t = 0; } else if (t - tap < 400) { v = null; show(); keep(); t = 0; }
+      tap = t; grab = null;
+    }
+    bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+    bar.addEventListener('keydown', function (e) { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') set(now() + (e.key === 'ArrowUp' ? 5 : -5)); else if (e.key === 'Enter') { v = null; show(); } else return; keep(); e.preventDefault(); });
+    show();
+  })();
   $('chat-in').addEventListener('focus', settle);
   $('chat-form').addEventListener('submit', function (e) { e.preventDefault(); if (talking) return; var t = $('chat-in').value.trim(); $('chat-in').value = ''; talk(t); });
   ['일정 넣어줘', '점심은 라멘', '오후에 카페', '야경 보고 싶어', '6시에 호텔로 복귀', '저녁 빼줘'].forEach(function (t) { $('chat-ex').appendChild(btn('', t, function () { talk(t); })); });
