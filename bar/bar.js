@@ -9,6 +9,7 @@
   if (lang !== 'ko' && lang !== 'en') lang = (navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
   var guest = /[?&]guest\b/.test(location.search);
   document.body.classList.toggle('guest', guest);
+  if (guest) document.querySelector('link[rel=manifest]').remove();   /* the app is for the bar, not for guests */
   var room = (/[?&]guest=([a-z0-9]{8})\b/.exec(location.search) || [])[1];
   var host = window.OHORDER.host, me = window.OHORDER.guest;
   var move = (/[?&]host=([a-z0-9]{8})\b/.exec(location.search) || [])[1];
@@ -17,7 +18,7 @@
   var glasses = {}, done = {};   /* per drink, for this visit only */
 
   var T = {
-    ko: { orders: '주문', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
+    ko: { orders: '주문', story: '손님에게 들려줄 이야기', install: '앱으로 설치', ios: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요. 설치한 뒤에는 앱에서 주문 받기를 시작하고, 손님 QR도 앱에서 새로 띄우세요.', other: '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르세요.', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
       add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
       gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '지금은 주문 화면이 꺼져 있어요. 직접 말씀해 주세요.',
@@ -28,7 +29,7 @@
       menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍고 주문하세요', print: '인쇄하기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
       soon: '준비 중이에요.', alcohol: '알코올', nonalcoholic: '무알콜', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
-    en: { orders: 'Orders', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
+    en: { orders: 'Orders', story: 'Stories to tell guests', install: 'Install as an app', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
       add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
       gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The order screen is off right now. Please tell your host.',
@@ -63,6 +64,12 @@
     i.src = 'img/' + d.img; i.alt = ''; i.width = 600; i.height = 800;
     return i;
   }
+  function points(d, key) {
+    if (!d[key || 'points']) return null;
+    var ul = el('ul', 'b-points');
+    d[key || 'points'][lang].forEach(function (p) { ul.appendChild(el('li', '', p)); });
+    return ul;
+  }
   function names(d, tag) {
     return el('div', 'b-names', null, el(tag, '', d[lang]), el('p', 'b-alt', d[lang === 'ko' ? 'en' : 'ko']));
   }
@@ -82,7 +89,7 @@
       if (!g.ds.length) s.appendChild(el('p', 'b-soon', t('soon')));
       var grid = el('div', 'b-grid');
       g.ds.forEach(function (d) {
-        var a = el('article', 'b-drink', null, picture(d), names(d, 'h3'), el('p', 'b-desc', d.desc[lang]));
+        var a = el('article', 'b-drink', null, picture(d), names(d, 'h3'), el('p', 'b-desc', d.desc[lang]), points(d));
         if (d.has && d.has.length) a.appendChild(el('p', 'b-has', d.has.map(t).join(' · ')));
         if (room) a.appendChild(counter(d));
         grid.appendChild(a);
@@ -140,6 +147,8 @@
     };
 
     a.appendChild(el('div', 'b-head', null, picture(d), names(d, 'h2')));
+    if (d.points) a.appendChild(points(d));
+    if (d.story) a.appendChild(el('details', 'b-story', null, el('summary', '', t('story')), points(d, 'story')));
     a.appendChild(el('div', 'b-row', null, el('h3', '', t('prep')), el('div', 'b-count', null, less, count, more)));
     a.appendChild(list);
     a.appendChild(el('div', 'b-row', null, el('h3', '', t('steps')), reset));
@@ -382,7 +391,7 @@
       view.textContent = '';
       ({ menu: menu, bartender: bartender, orders: orders, qr: qr })[mode]();
     }
-    badge();
+    badge(); installText();
     if (room) { guestStatus(); bar(); }
     if (scroll && isDrink) {
       var target = document.getElementById(id), box = target.closest('details');
@@ -399,6 +408,24 @@
     draw(false);
   };
   window.addEventListener('hashchange', function () { draw(true); });
+  /* ---- install as an app ---- */
+  var prompt = null, inst = document.getElementById('install');
+  var isApp = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function installText() {
+    inst.hidden = guest || isApp;
+    inst.firstChild.textContent = t('install');
+    inst.lastChild.textContent = t(ios ? 'ios' : 'other');
+  }
+  inst.firstChild.onclick = function () {
+    if (!prompt) { inst.lastChild.hidden = !inst.lastChild.hidden; return; }
+    var p = prompt; prompt = null;
+    p.prompt();
+  };
+  window.addEventListener('beforeinstallprompt', function (e) { if (guest) return; e.preventDefault(); prompt = e; inst.lastChild.hidden = true; });
+  window.addEventListener('appinstalled', function () { isApp = true; installText(); });
+  if (!guest && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
+
   draw(true);
   if (room) me.join(room); else if (!guest) window.OHORDER.resume();
 })();

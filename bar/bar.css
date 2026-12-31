@@ -29,14 +29,12 @@
 .b-desc { margin: 6px 0 0; font-size: 0.97rem; line-height: 1.5; }
 .b-has { margin: 6px 0 0; font-size: 0.85rem; color: var(--olive); }
 @media (max-width: 559px) {
-  .b-drink { display: grid; grid-template-columns: 38% 1fr; column-gap: 16px; align-content: center; grid-template-rows: 1fr auto auto 1fr; }
-  .b-drink .b-pic { grid-row: 1 / 5; }
-  .guest .b-drink { grid-template-rows: 1fr auto auto auto 1fr; }
-  .guest .b-drink .b-pic { grid-row: 1 / 6; }
-  .b-drink > .b-add { grid-column: 2; }
-  .b-drink .b-names { align-self: end; margin: 0; }
+  .b-drink { display: grid; grid-template-columns: 34% 1fr; column-gap: 16px; align-items: start; grid-template-rows: repeat(5, auto) 1fr; }
+  .b-drink .b-pic { grid-row: 1 / 7; }
+  .b-drink > .b-add, .b-drink > .b-points { grid-column: 2; }
+  .b-drink .b-names { margin: 0; }
   .b-drink > p { grid-column: 2; }
-  .b-grid { gap: 22px; }
+  .b-grid { gap: 30px; }
 }
 
 /* bartender */
@@ -132,3 +130,17 @@
   .bar:has(.b-qr) { background: #fff; }
   .b-qr { margin: 15vh auto 0; border: 0; }
 }
+
+.b-install { margin: 10px 0 0; font-size: 0.92rem; }
+.b-install[hidden] { display: none; }
+.b-install button { background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--olive); text-decoration: underline; text-underline-offset: 3px; }
+.b-install span:not([hidden]) { display: block; max-width: 32em; }
+
+.b-points { margin-top: 8px; font-size: 0.9rem; line-height: 1.45; }
+.b-points li { position: relative; padding: 2px 0 2px 14px; }
+.b-points li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 5px; height: 5px; border-radius: 50%; background: var(--olive); }
+.b-recipe > .b-points { margin-top: 14px; }
+.b-story { margin-top: 8px; }
+.b-story summary { cursor: pointer; color: var(--olive); padding: 10px 0; }
+.b-story .b-points { margin: 0; font-size: 0.97rem; line-height: 1.55; }
+.b-story li { padding-bottom: 8px; }

@@ -6,7 +6,11 @@
   <title>Oh Bar</title>
   <meta name="description" content="Oh Bar 홈바: 손님용 칵테일·차·보바 메뉴와 바텐더용 레시피.">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="bar.css?v=6">
+  <link rel="stylesheet" href="bar.css?v=8">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="Oh Bar">
 </head>
 <body class="bar">
   <main>
@@ -23,6 +27,7 @@
         <button type="button" data-mode="orders"></button>
         <button type="button" data-mode="qr"></button>
       </div>
+      <p class="b-install" id="install" hidden><button type="button"></button><span hidden></span></p>
     </header>
     <p class="b-live" id="live" role="status"></p>
     <div id="mine"></div>
@@ -32,8 +37,8 @@
   <div class="b-bar" id="cartbar" hidden></div>
   <dialog class="b-sheet" id="sheet"></dialog>
   <script src="../tv/qr.js"></script>
-  <script src="drinks.js?v=4"></script>
+  <script src="drinks.js?v=8"></script>
   <script src="order.js?v=6"></script>
-  <script src="bar.js?v=6"></script>
+  <script src="bar.js?v=8"></script>
 </body>
 </html>
