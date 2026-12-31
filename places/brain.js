@@ -12,7 +12,7 @@
     return fetch(store('places-calendar-url'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: c ? c.signal : undefined, body: JSON.stringify({ text: '', gen: { rules: rules.join('\n'), prompt: prompt, schema: schema } }) })
       .then(function (r) { return r.json(); }).then(function (a) {
         clearTimeout(timer);
-        if (a && a.out && typeof a.out === 'object') { a.out.model = a.model; return a.out; }
+        if (a && a.out && typeof a.out === 'object') { a.out.model = a.model; if (/^claude/.test(a.model || '')) try { localStorage.setItem('places-ai-who', 'claude'); } catch (e) { /* label only */ } return a.out; }
         if (!a || !(a.v >= 22)) { old = true; throw { ai: 'old' }; }
         throw { ai: a.error || 'busy' };
       }, function () { clearTimeout(timer); throw { ai: 'busy' }; });

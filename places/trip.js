@@ -390,7 +390,9 @@
     return evs.filter(function (x) { return x.b.start && (end(x.b) >= now || keep[x.b.id]); });
   }
   function readCal() {                                     // -> { cals, evs: [{ cal, b }] }
+    var asked = calUrl;
     return fetch(calUrl).then(function (r) { return r.json(); }).then(function (d) {
+      if (asked !== calUrl) throw new Error('unlinked');
       var cals = (Array.isArray(d.calendars) ? d.calendars : []).map(function (c) { return { id: str(c.id, 300), name: str(c.name, 80), n: 0 }; });
       var evs = d.events.map(function (e) { try { return { cal: str(e.cal, 300), b: fromCal(e, d.tz) }; } catch (x) { return null; } }).filter(function (x) { return x && x.b; });
       evs = current(evs);
@@ -1449,6 +1451,7 @@
   loadMine([]);
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { loadMine(d.places); }).catch(function () { /* offline */ });
   start();
+  if (calUrl && !guest) readCal().catch(function () { /* keep what was known */ });      // the key in the script may have changed since last time
   window.Sync.start({
     busy: function () { return !!document.querySelector('dialog[open]:not(#set-dlg)') || talking || working > 0; },
     reload: function () {
