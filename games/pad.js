@@ -159,7 +159,15 @@
   }
   function title(id) { return id.replace(/\s*\((standard gamepad|vendor:|.*vendor).*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim() || id; }
 
+  function rumble(ms, strong) {
+    list().forEach(function (p) {
+      var v = p.vibrationActuator;
+      if (v && v.playEffect) try { v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }).catch(function () {}); } catch (e) { /* no motor */ }
+    });
+  }
+
   window.Pads = {
+    rumble: rumble,
     supported: !!navigator.getGamepads,
     list: list, read: read, unknown: unknown, mapOf: mapOf, standard: standard,
     isDown: down, label: label, names: names, title: title,

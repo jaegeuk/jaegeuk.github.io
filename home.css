@@ -121,3 +121,7 @@ html[lang="ko"] .home .lead, html[lang="ko"] .home .card { word-break: keep-all;
 .home .bar-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin-top: 12px; }
 .home .bar-pics a { color: var(--fg); font-size: 0.92rem; line-height: 1.4; word-break: keep-all; }
 .home .bar-pics img { display: block; width: 100%; height: auto; border-radius: 8px; margin-bottom: 8px; }
+
+/* ---- Games panel ---- */
+.home .card-game { padding-top: 0; overflow: hidden; }
+.home .card-game img { display: block; width: calc(100% + 36px); max-width: none; height: auto; margin: 0 -18px 8px; }

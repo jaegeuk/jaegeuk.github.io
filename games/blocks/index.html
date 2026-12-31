@@ -6,17 +6,25 @@
   <title>블록 쌓기 · Jaegeuk Kim</title>
   <meta name="description" content="떨어지는 블록을 돌려 쌓고 가로줄을 채워 지우는 게임. 키보드, 터치, 게임패드.">
   <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="blocks.css?v=1">
+  <meta name="theme-color" content="#141a30">
+  <link rel="preload" href="display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="blocks.css?v=2">
 </head>
 <body class="blocks">
-  <div class="top">
-    <a href="../../#games">&larr; Jaegeuk Kim</a>
-    <h1 data-t="title">블록 쌓기</h1>
-    <button type="button" class="quiet" id="lang">EN</button>
-  </div>
-
+  <canvas id="scene" aria-hidden="true"></canvas>
   <main class="stage" id="stage">
-    <div class="board-wrap">
+    <aside class="side-l" id="side-l">
+      <a class="home" href="../../#games">&larr; Jaegeuk Kim</a>
+      <div class="box"><span data-t="score">점수</span><b class="big" id="score">0</b></div>
+      <div class="box best"><span data-t="best">최고</span><b id="best">0</b></div>
+      <div class="box how">
+        <p id="keys"></p>
+        <p id="padline" role="status"></p>
+        <button type="button" class="quiet" id="padset" data-t="padset" hidden>버튼 다시 지정</button>
+      </div>
+    </aside>
+
+    <div class="board-wrap" id="wrap">
       <canvas id="board" role="img" aria-label="블록 쌓기"></canvas>
       <div class="cover" id="cover">
         <strong id="cover-title"></strong>
@@ -25,19 +33,14 @@
       </div>
     </div>
 
-    <aside class="info">
-      <div class="next"><span data-t="next">다음</span><canvas id="next" aria-hidden="true"></canvas></div>
-      <dl>
-        <div><dt data-t="score">점수</dt><dd id="score">0</dd></div>
-        <div><dt data-t="best">최고</dt><dd id="best">0</dd></div>
-        <div><dt data-t="lines">지운 줄</dt><dd id="lines">0</dd></div>
-        <div><dt data-t="level">단계</dt><dd id="level">1</dd></div>
-      </dl>
-      <button type="button" class="quiet" id="pause" data-t="pause">일시정지</button>
-      <div class="how">
-        <p id="keys"></p>
-        <p id="padline" role="status"></p>
-        <button type="button" class="quiet" id="padset" data-t="padset" hidden>버튼 다시 지정</button>
+    <aside class="side-r" id="side-r">
+      <div class="box"><span data-t="next">다음</span><canvas id="next" aria-hidden="true"></canvas></div>
+      <div class="box"><span data-t="level">단계</span><b id="level">1</b><div class="meter"><i id="meter"></i></div></div>
+      <div class="box lines"><span data-t="lines">실어 보낸 줄</span><b id="lines">0</b></div>
+      <div class="tools">
+        <button type="button" class="quiet" id="pause" data-l="pause"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button type="button" class="quiet" id="sound" data-l="sound"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path id="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <button type="button" class="quiet" id="lang">EN</button>
       </div>
     </aside>
   </main>
@@ -66,7 +69,9 @@
   </dialog>
 
   <noscript>게임을 하려면 JavaScript를 켜 주세요. JavaScript is needed to play.</noscript>
-  <script src="../pad.js?v=1"></script>
-  <script src="blocks.js?v=1"></script>
+  <script src="../pad.js?v=2"></script>
+  <script src="scene.js?v=2"></script>
+  <script src="sound.js?v=2"></script>
+  <script src="blocks.js?v=2"></script>
 </body>
 </html>
