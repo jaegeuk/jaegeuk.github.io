@@ -25,7 +25,7 @@
     ko: { orders: '주문', story: '손님에게 들려줄 이야기', install: '앱으로 설치', iosG: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요.', ios: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요. 설치한 뒤에는 앱에서 주문 받기를 시작하고, 손님 QR도 앱에서 새로 띄우세요.', other: '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르세요.', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
       add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
-      gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '지금은 주문 화면이 꺼져 있어요. 직접 말씀해 주세요.',
+      hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '바텐더 기기와 연결이 안 돼요. 집 와이파이에 연결해 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '지금은 주문 화면이 꺼져 있어요. 직접 말씀해 주세요.',
       my: '내 주문', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
@@ -36,7 +36,7 @@
     en: { orders: 'Orders', story: 'Stories to tell guests', install: 'Install as an app', iosG: 'Tap Share in Safari, then "Add to Home Screen".', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
       add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
-      gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The order screen is off right now. Please tell your host.',
+      hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not reach the bartender\'s device. Try the home Wi-Fi, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The order screen is off right now. Please tell your host.',
       my: 'My orders', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
@@ -91,7 +91,10 @@
     return full.concat(empty);
   }
 
+  /* guests who scanned the QR, or the bar's own device while it takes orders */
+  function ordering() { return room || (!guest && host.on); }
   function menu() {
+    if (!ordering()) view.appendChild(el('p', 'b-hint', t(guest ? 'hintG' : 'hint')));
     cats().forEach(function (g) {
       var s = el('section', 'b-cat', null, el('h2', '', g.c[lang]));
       if (!g.ds.length) s.appendChild(el('p', 'b-soon', t('soon')));
@@ -99,7 +102,7 @@
       g.ds.forEach(function (d) {
         var a = el('article', 'b-drink', null, picture(d), names(d, 'h3'), el('p', 'b-desc', d.desc[lang]), points(d));
         if (d.has && d.has.length) a.appendChild(el('p', 'b-has', d.has.map(t).join(' · ')));
-        if (room) a.appendChild(counter(d));
+        if (ordering()) a.appendChild(counter(d));
         grid.appendChild(a);
       });
       if (g.ds.length) s.appendChild(grid);
@@ -271,17 +274,20 @@
       me.send(items, name.value.trim(), note.value.trim(), function (ok) {
         sending = false; form.inert = false; go.disabled = false; go.textContent = t('send');
         if (!ok) { msg.textContent = t('failed'); return; }
-        cart = {}; sheet.close(); bar(); view.dataset.now = ''; draw(false); window.scrollTo(0, 0);
+        cart = {}; sheet.close(); bar();
+        if (!room) { location.hash = 'orders'; return; }
+        view.dataset.now = ''; draw(false); window.scrollTo(0, 0);
       });
     };
     sheet.appendChild(form);
     if (!sheet.open) sheet.showModal();
   }
   sheet.addEventListener('cancel', function (e) { if (sending) e.preventDefault(); });
-  sheet.addEventListener('close', function () { if (room) { view.dataset.now = ''; draw(false); } });
+  sheet.addEventListener('close', function () { if (ordering()) { view.dataset.now = ''; draw(false); } });
+  function why(x) { return x.why && x.why !== 'peer-unavailable' && x.why !== 'unavailable-id' ? ' (' + x.why + ')' : ''; }
   function guestStatus() {
     var live = document.getElementById('live'), box = document.getElementById('mine');
-    live.textContent = t('g' + me.state); live.dataset.s = me.state;
+    live.textContent = t('g' + me.state) + why(me); live.dataset.s = me.state;
     box.textContent = '';
     if (!me.orders.length) return;
     var ul = el('ul', 'b-mine');
@@ -327,9 +333,13 @@
       button('b-plain', t('cancel'), function () { host.set(o.id, 'cancelled'); })));
     return a;
   }
+  function hostLine() {
+    var s = el('p', 'b-live', t(host.state) + (host.state === 'ready' ? '' : why(host)));
+    s.dataset.s = host.state === 'ready' ? 'ready' : host.state === 'off' ? 'closed' : 'wait';
+    return s;
+  }
   function orders() {
-    var s = el('p', 'b-live', t(host.state)); s.dataset.s = host.state === 'ready' ? 'ready' : host.state === 'off' ? 'closed' : 'wait';
-    view.appendChild(s);
+    view.appendChild(hostLine());
     if (!host.on) view.appendChild(button('b-solid', t('start'), function () { host.start(); wakeAudio(); }));
     var open = host.orders.filter(function (o) { return o.status === 'new' || o.status === 'making'; });
     var past = host.orders.filter(function (o) { return o.status === 'done' || o.status === 'cancelled'; }).reverse();
@@ -361,13 +371,16 @@
   host.change = function () {
     if (guest) return;
     badge();
-    if (!/^(orders|bartender)/.test(view.dataset.now)) return;
+    if (!/^(orders|bartender|qr)/.test(view.dataset.now)) return;
     var y = window.scrollY;
     view.dataset.now = ''; draw(false); window.scrollTo(0, y);
   };
   me.change = function () { if (room) guestStatus(); };
 
   function qr() {
+    /* showing the code means this device is the bar, so take orders right away */
+    if (!host.on) setTimeout(function () { if (!host.on) host.start(); }, 0);
+    view.appendChild(hostLine());
     var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?guest=' + host.code();
     var code = el('div', 'b-code');
     window.TVQR.renderSvg(code, url, { ecc: 'M', margin: 4 });
@@ -400,7 +413,8 @@
       ({ menu: menu, bartender: bartender, orders: orders, qr: qr })[mode]();
     }
     badge(); installText();
-    if (room) { guestStatus(); bar(); }
+    if (room) guestStatus();
+    if (room || mode === 'menu') bar(); else cartbar.hidden = true;
     if (scroll && isDrink) {
       var target = document.getElementById(id), box = target.closest('details');
       if (box) box.open = true;

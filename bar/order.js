@@ -27,7 +27,7 @@
 
   /* ---- bartender side ---- */
   var host = {
-    on: load('ohbar-host-on', false), state: 'off',   /* off | wait | ready | busy */
+    on: load('ohbar-host-on', false), active: false, why: '', state: 'off',   /* off | wait | ready | busy */
     orders: load('ohbar-orders', []), change: function () {}, fresh: function () {}
   };
   var hp = null, conns = [], timer = 0, lock = null;
@@ -44,10 +44,13 @@
   function tell(gid) {
     conns.forEach(function (c) { if (c.gid === gid && c.open) c.send(mine(gid)); });
   }
+  /* other tabs of this browser may have changed the list */
+  function fresh() { host.orders = load('ohbar-orders', host.orders); }
   function keep() { save('ohbar-orders', host.orders); host.change(); }
   function text(v, n) { return typeof v === 'string' ? v.trim().slice(0, n) : ''; }
   function receive(c, m) {
     if (!m || typeof m !== 'object') return;
+    fresh();
     var gid = text(m.gid, 20);
     if (!gid) return;
     c.gid = gid;
@@ -67,19 +70,21 @@
     }
     c.send(mine(gid));
   }
-  function again(ms) { clearTimeout(timer); timer = setTimeout(open, ms); }
-  function open() {
+  function again(ms) { clearTimeout(timer); timer = setTimeout(function () { open(); }, ms); }
+  function open(wake) {
     clearTimeout(timer);
-    if (!host.on) return;
+    if (!host.on || !host.active) return;
     if (hp && !hp.destroyed) {
-      if (hp.disconnected) hp.reconnect();
+      /* after the phone slept the socket can be dead without saying so: sign in again */
+      if (wake && !hp.disconnected) { var q = hp; hstate('wait'); q.disconnect(); }
+      else if (hp.disconnected) hp.reconnect();
       return;
     }
     hstate('wait');
     lib(function () {
       if (!host.on || (hp && !hp.destroyed)) return;
       var p = hp = new Peer(PREFIX + host.code());
-      p.on('open', function () { if (p === hp) hstate('ready'); });
+      p.on('open', function () { if (p === hp) { host.why = ''; hstate('ready'); } });
       p.on('connection', function (c) {
         if (conns.length > 60) { c.close(); return; }
         conns.push(c);
@@ -89,16 +94,17 @@
       p.on('disconnected', function () { if (p === hp && host.on) { hstate('wait'); again(2000); } });
       p.on('error', function (e) {
         if (p !== hp) return;
+        host.why = e.type;
         if (e.type === 'unavailable-id') { p.destroy(); hp = null; hstate('busy'); again(5000); }
         else if (p.destroyed || p.disconnected) { if (p.destroyed) hp = null; hstate('wait'); again(4000); }
       });
-    }, function () { again(5000); });
+    }, function () { host.why = 'library'; hstate('wait'); again(5000); });
   }
   function awake() {
-    if (!host.on || lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    if (!host.on || !host.active || lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
     navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
   }
-  host.start = function () { host.on = true; save('ohbar-host-on', true); awake(); open(); };
+  host.start = function () { host.on = host.active = true; save('ohbar-host-on', true); awake(); open(); };
   host.stop = function () {
     host.on = false; save('ohbar-host-on', false); clearTimeout(timer);
     if (hp) { var p = hp; hp = null; conns = []; p.destroy(); }
@@ -106,6 +112,7 @@
     hstate('off');
   };
   host.set = function (id, status) {
+    fresh();
     host.orders.forEach(function (o) { if (o.id === id) { o.status = status; tell(o.gid); } });
     keep();
   };
@@ -124,6 +131,7 @@
   };
   /* one drink is ready for these orders; an order is done when all its drinks are */
   host.made = function (drink, ids) {
+    fresh();
     host.orders.forEach(function (o) {
       if (ids.indexOf(o.id) < 0 || (o.status !== 'new' && o.status !== 'making')) return;
       (o.made = o.made || {})[drink] = 1;
@@ -133,13 +141,14 @@
     keep();
   };
   host.clear = function () {
+    fresh();
     host.orders = host.orders.filter(function (o) { return o.status === 'new' || o.status === 'making'; });
     keep();
   };
   host.waiting = function () { return host.orders.filter(function (o) { return o.status === 'new'; }).length; };
 
   /* ---- guest side ---- */
-  var me = { state: 'wait', change: function () {},    /* wait | ready | closed */
+  var me = { state: 'wait', why: '', change: function () {},    /* wait | ready | closed | blocked */
     orders: load('ohbar-my-orders', []).filter(function (o) { return Date.now() - o.at < 12 * 3600e3; }) };
   var gp = null, link = null, to = '', gt = 0, gid = load('ohbar-gid', null), pending = null;
   if (!gid) { gid = random(12); save('ohbar-gid', gid); }
@@ -153,12 +162,16 @@
       me.orders.forEach(function (o) { if (o.id === s.id) o.status = s.status; });
     });
     save('ohbar-my-orders', me.orders);
-    gstate('ready'); me.change();
+    me.why = ''; me.state = 'ready'; me.change();
   }
   var last = null;                            /* the order not confirmed yet */
   function post() { if (last && pending && link && link.open) link.send({ t: 'order', gid: gid, id: last.id, items: last.items, name: last.name, note: last.note }); }
+  /* the bar's own browser: hand the order over without any network */
+  function local() { return !to || (to === load('ohbar-code', null) && load('ohbar-host-on', false)); }
+  function sync() { if (local()) { fresh(); heard(mine(gid)); } }
   function dial() {
     clearTimeout(gt);
+    if (local()) { sync(); return; }
     if (link && link.open) return;
     lib(function () {
       if (!gp || gp.destroyed) {
@@ -167,17 +180,21 @@
         gp.on('disconnected', function () { if (gp && !gp.destroyed) setTimeout(function () { if (gp && gp.disconnected && !gp.destroyed) gp.reconnect(); }, 2000); });
         gp.on('error', function (e) {
           if (link && link.open) return;
-          gstate(e.type === 'peer-unavailable' ? 'closed' : 'wait');
+          me.why = e.type; me.state = e.type === 'peer-unavailable' ? 'closed' : 'wait'; me.change();
           retry(e.type === 'peer-unavailable' ? 8000 : 4000);
         });
       } else if (gp.disconnected) { gp.reconnect(); } else if (gp.open) call();
-    }, function () { gstate('closed'); retry(8000); });
+    }, function () { me.why = 'library'; gstate('blocked'); retry(8000); });
   }
   function call() {
     if (link && link.open) return;
     if (link) link.close();
     var c = link = gp.connect(PREFIX + to, { reliable: true });
-    retry(12000);                             /* in case neither open nor error arrives */
+    clearTimeout(gt);
+    gt = setTimeout(function () {             /* found the bar but could not get through */
+      if (c !== link || c.open) return;
+      link = null; c.close(); me.why = 'route'; gstate('blocked'); dial();
+    }, 15000);
     c.on('open', function () { if (c !== link) return; clearTimeout(gt); c.send({ t: 'hello', gid: gid }); post(); });
     c.on('data', heard);
     c.on('close', function () { if (c === link) { link = null; gstate('closed'); retry(3000); } });
@@ -185,14 +202,39 @@
   me.join = function (code) { to = code; dial(); };
   me.send = function (items, name, note, cb) {
     last = { id: last ? last.id : random(12), items: items, name: name, note: note };
-    pending = { cb: cb, timer: setTimeout(function () { finish(false); }, 15000) };
-    if (link && link.open) post(); else dial();
+    if (local()) {
+      pending = { cb: cb };
+      receive({ send: heard }, { t: 'order', gid: gid, id: last.id, items: items, name: name, note: note });
+      return;
+    }
+    pending = { cb: cb, timer: setTimeout(function () { finish(false); }, 30000) };
+    var sent = last;
+    if (link && link.open) {
+      post();
+      setTimeout(function () {                /* no answer: the link is dead, make a new one */
+        if (last !== sent || !pending || !link) return;
+        var c = link; link = null; c.close(); dial();
+      }, 5000);
+    } else { if (link) { link.close(); link = null; } dial(); }
   };
 
+  var hidden = 0;
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
-    if (host.on) { awake(); open(); }
+    if (document.visibilityState !== 'visible') { hidden = Date.now(); return; }
+    if (host.active) { fresh(); host.change(); }
+    if (host.on && host.active) { awake(); open(Date.now() - hidden > 5000); }
     if (to) dial();
   });
-  window.OHORDER = { host: host, guest: me, resume: function () { if (host.on) { awake(); open(); } } };
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'ohbar-orders') return;
+    var n = host.waiting();
+    fresh();
+    if (host.active) {
+      if (host.waiting() > n) host.fresh();
+      conns.forEach(function (c) { if (c.gid) tell(c.gid); });
+    }
+    host.change();
+    if (to) sync();
+  });
+  window.OHORDER = { host: host, guest: me, resume: function () { if (host.on) { host.active = true; awake(); open(); } } };
 })();

@@ -83,6 +83,7 @@
 .b-live:empty { display: none; }
 .b-live::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #c98a1b; }
 .b-live[data-s="ready"]::before { background: #1f9d6b; }
+.b-live[data-s="blocked"]::before { background: #b3261e; }
 .b-live[data-s="closed"]::before { background: var(--muted); }
 .b-mode .b-hot { color: #b3261e; font-weight: 700; }
 .b-mode .b-hot[aria-pressed="true"] { color: var(--bg); }
@@ -144,3 +145,4 @@
 .b-story summary { cursor: pointer; color: var(--olive); padding: 10px 0; }
 .b-story .b-points { margin: 0; font-size: 0.97rem; line-height: 1.55; }
 .b-story li { padding-bottom: 8px; }
+.b-hint { margin: 0 0 28px; padding: 12px 14px; border-radius: 8px; background: var(--paper); font-size: 0.95rem; }
