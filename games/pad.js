@@ -5,7 +5,6 @@
   'use strict';
   var KEY = 'game-pads', HAT = 9;                 /* axis 9 is the d-pad on pads the browser has no layout for */
   var ON = 0.35, OFF = 0.25;                      /* stick must pass ON to start and fall under OFF to stop */
-  var ACTIONS = ['left', 'right', 'drop', 'rotate', 'pause'];
   var saved = load(), skipped = {}, stick = {}, setup = null;
 
   function load() {
@@ -54,16 +53,8 @@
     return r;
   }
 
-  /* What is held right now, on any pad that is ready to play. */
-  function read() {
-    var out = {};
-    ACTIONS.forEach(function (a) { out[a] = false; });
-    list().forEach(function (p) {
-      var r = readOne(p);
-      ACTIONS.forEach(function (a) { out[a] = out[a] || r[a]; });
-    });
-    return out;
-  }
+  /* Calls f(pad, held) for every connected pad; held says which actions are down. */
+  function each(f) { list().forEach(function (p) { f(p, readOne(p)); }); }
 
   /* The first connected pad that nobody has chosen buttons for yet. */
   function unknown() {
@@ -159,8 +150,9 @@
   }
   function title(id) { return id.replace(/\s*\((standard gamepad|vendor:|.*vendor).*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim() || id; }
 
-  function rumble(ms, strong) {
+  function rumble(ms, strong, index) {      /* index: only that pad; left out or -1: every pad */
     list().forEach(function (p) {
+      if (index >= 0 && p.index !== index) return;
       var v = p.vibrationActuator;
       if (v && v.playEffect) try { v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }).catch(function () {}); } catch (e) { /* no motor */ }
     });
@@ -169,7 +161,7 @@
   window.Pads = {
     rumble: rumble,
     supported: !!navigator.getGamepads,
-    list: list, read: read, unknown: unknown, mapOf: mapOf, standard: standard,
+    list: list, each: each, unknown: unknown, mapOf: mapOf, standard: standard,
     isDown: down, label: label, names: names, title: title,
     begin: begin, step: step, skipStep: skipStep, end: end, pad: pad,
     setup: function () { return setup; }

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../../style.css">
   <meta name="theme-color" content="#141a30">
   <link rel="preload" href="display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="blocks.css?v=2">
+  <link rel="stylesheet" href="blocks.css?v=4">
 </head>
 <body class="blocks">
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -25,11 +25,12 @@
     </aside>
 
     <div class="board-wrap" id="wrap">
-      <canvas id="board" role="img" aria-label="블록 쌓기"></canvas>
+      <div class="boards" id="boards"></div>
       <div class="cover" id="cover">
         <strong id="cover-title"></strong>
         <p id="cover-text"></p>
         <button type="button" class="solid" id="go"></button>
+        <button type="button" class="quiet" id="alt"></button>
       </div>
     </div>
 
@@ -44,6 +45,19 @@
       </div>
     </aside>
   </main>
+
+  <section class="lobby" id="lobby" aria-labelledby="l-title" hidden>
+    <h2 id="l-title" data-t="together">함께 하기</h2>
+    <p data-t="lead"></p>
+    <ol id="l-seats" aria-live="polite"></ol>
+    <p class="l-dev" data-t="devices"></p>
+    <p data-t="rule"></p>
+    <div class="s-row">
+      <span data-t="begin"></span>
+      <button type="button" class="quiet" id="l-back" data-t="back">뒤로</button>
+      <button type="button" class="solid" id="l-go" data-t="play">시작</button>
+    </div>
+  </section>
 
   <div class="touch" id="touch">
     <button type="button" data-act="left" data-l="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -69,9 +83,10 @@
   </dialog>
 
   <noscript>게임을 하려면 JavaScript를 켜 주세요. JavaScript is needed to play.</noscript>
-  <script src="../pad.js?v=3"></script>
-  <script src="scene.js?v=2"></script>
-  <script src="sound.js?v=2"></script>
-  <script src="blocks.js?v=3"></script>
+  <script src="../pad.js?v=4"></script>
+  <script src="scene.js?v=4"></script>
+  <script src="sound.js?v=4"></script>
+  <script src="board.js?v=4"></script>
+  <script src="blocks.js?v=4"></script>
 </body>
 </html>

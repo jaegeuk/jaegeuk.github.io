@@ -1,16 +1,13 @@
-/* 블록 쌓기: turn and stack the falling pieces, fill a row to clear it. Keyboard, touch and gamepad (../pad.js). */
+/* 블록 쌓기: the screens around the playing fields (board.js) — title, joining, matches, pause, gamepad setup (../pad.js). */
 (function () {
   'use strict';
-  var W = 9, H = 18;
-  var FIRST = 115, REPEAT = 24;          /* ms before a held direction repeats, and between repeats */
-  var FAST = 16, LOCK = 400, LOCK_FAST = 60, CLEAR = 230, DROPIN = 90, PER_LEVEL = 8;
-  var POINTS = [0, 100, 250, 450, 700, 1000];
   var $ = function (id) { return document.getElementById(id); };
+  var TINTS = ['#eeb022', '#4aa8ea', '#45bf82', '#ee7058'], MAX = 4, COVER_AFTER = 1000;
 
   /* ---- words ---- */
   var T = {
     ko: {
-      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', level: '단계', pause: '일시정지', resume: '계속하기',
+      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', sent: '{n}줄 보냄!', together: '함께 하기', quit: '처음으로', back: '뒤로', seat: '회전 버튼으로 참가', kb1: '키보드 화살표', kb2: '키보드 A D W S', pad: '게임패드', win: '{p} 승리!', draw: '무승부', again2: '한 번 더', lead: '참가할 기기에서 회전 버튼을 누르세요. 최대 4명, 빠지려면 빠르게 내리기 버튼.', devices: '키보드 1: ← → ↑ ↓   ·   키보드 2: A D W S\n게임패드는 연결된 수만큼 함께 할 수 있습니다.', rule: '두 줄 이상 한꺼번에 채우면 상대에게 줄을 보냅니다. 마지막까지 남으면 승리.', begin: '일시정지 버튼(엔터)으로 시작', solohint: '혼자: {a}  ·  함께: {b}', overhint: '한 번 더: {a}  ·  처음으로: {b}', level: '단계', pause: '일시정지', resume: '계속하기',
       play: '시작', replay: '다시 하기', over: '끝', paused: '일시정지', newbest: '최고 기록!',
       intro: '한 줄을 빈틈없이 채우면\n배로 실어 보냅니다.', left: '왼쪽', right: '오른쪽', rotate: '회전', drop: '빠르게 내리기',
       keys: '← → 이동\n↑ 회전\n↓ 또는 스페이스 빠르게 내리기\nP 일시정지 · M 소리',
@@ -22,7 +19,7 @@
       moveraw: '왼쪽 스틱은 바로 쓸 수 있습니다. 방향 버튼이 없으면 왼쪽·오른쪽은 건너뛰세요.', press: '시작: {b}', button: '버튼', axis: '축', lang: 'EN'
     },
     en: {
-      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', level: 'Level', pause: 'Pause', resume: 'Resume',
+      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', sent: '{n} sent!', together: 'Play together', quit: 'Title', back: 'Back', seat: 'Press rotate to join', kb1: 'Keyboard arrows', kb2: 'Keyboard A D W S', pad: 'Gamepad', win: '{p} wins!', draw: 'Draw', again2: 'Rematch', lead: 'Press rotate on each device that is playing. Up to 4 players; press drop to leave.', devices: 'Keyboard 1: ← → ↑ ↓   ·   Keyboard 2: A D W S\nEvery connected gamepad can join.', rule: 'Clear two or more rows at once to send rows to a rival. The last one standing wins.', begin: 'Press pause (or Enter) to start', solohint: 'Alone: {a}  ·  Together: {b}', overhint: 'Rematch: {a}  ·  Title: {b}', level: 'Level', pause: 'Pause', resume: 'Resume',
       play: 'Start', replay: 'Play again', over: 'Game over', paused: 'Paused', newbest: 'New best!',
       intro: 'Fill a row with no gaps\nto ship it out.', left: 'Left', right: 'Right', rotate: 'Rotate', drop: 'Drop faster',
       keys: '← → move\n↑ rotate\n↓ or Space drop faster\nP pause · M sound',
@@ -39,259 +36,162 @@
   if (lang !== 'ko' && lang !== 'en') lang = (navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
   function t(k) { return T[lang][k]; }
 
-  /* ---- pieces: drawn in a square box so turning stays in place ---- */
-  var SHAPES = {
-    bar3: ['...', '###', '...'], corner: ['#.', '##'],
-    bar4: ['....', '####', '....', '....'], square: ['##', '##'], tee: ['.#.', '###', '...'],
-    ell: ['..#', '###', '...'], jay: ['#..', '###', '...'], ess: ['.##', '##.', '...'], zed: ['##.', '.##', '...'],
-    flag: ['##.', '###', '...'], gulf: ['.##', '###', '...'], cup: ['#.#', '###', '...']
-  };
-  var SMALL = ['bar3', 'corner', 'bar4', 'square', 'tee', 'ell', 'jay', 'ess', 'zed'], BIG = ['flag', 'gulf', 'cup'];
-  var COLOR = { bar3: 3, corner: 0, bar4: 1, square: 4, tee: 2, ell: 5, jay: 1, ess: 0, zed: 3, flag: 4, gulf: 2, cup: 5 };
-  var INK = ['#d94b32', '#eda520', '#2f9d6a', '#2f86c9', '#8f5cc0', '#d8cdb4', '#59647a'];        /* the last one is a stopped piece */
-  var KICKS = [[0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [-2, 0], [2, 0]];
 
-  function cells(name) {
-    var out = [];
-    SHAPES[name].forEach(function (r, y) { for (var x = 0; x < r.length; x++) if (r[x] === '#') out.push([x, y]); });
-    return out;
-  }
-
-  /* ---- game ---- */
-  var state = 'ready', grid, piece, queue, uid, score = 0, lines = 0, level = 1, best = 0, record = false;
-  var fall, lockT, lockMoves, clearing, overAt = 0, note = '', demo = false, plan = null, combo = 0;
+  /* ---- who is playing ---- */
+  var state = 'ready';                   /* ready (title), lobby, playing, paused, over */
+  var battle = false, seats = [], games = [], best = 0, record = false, note = '', overAt = 0, winner = null;
   try { best = +localStorage.getItem('blocks-best') || 0; } catch (e) { /* storage off */ }
 
-  function row() { var r = []; for (var i = 0; i < W; i++) r.push(null); return r; }
-  function reset() {
-    grid = []; for (var y = 0; y < H; y++) grid.push(row());
-    queue = []; uid = 0; score = 0; lines = 0; level = 1; clearing = null; piece = null; record = false; combo = 0; falling = null; dirty = true; parts = []; pops = [];
+  function makeBoard(i) {
+    var c = document.createElement('canvas'); c.id = i ? 'board' + (i + 1) : 'board'; c.setAttribute('role', 'img'); $('boards').appendChild(c);
+    return Board.create({
+      canvas: c, tint: TINTS[i], name: (i + 1) + 'P', words: function () { return T[lang]; },
+      on: {
+        sound: Sound.play,
+        rumble: function (ms, k) { var p = battle ? padOf(seats[i]) : -1; if (p !== null) Pads.rumble(ms, k, p); },
+        over: ended, send: send
+      }
+    });
   }
-  function refill() {
-    /* every small piece once per round; from level 4 one five-cell piece joins each round */
-    var bag = SMALL.slice();
-    if (level >= 4) bag.push(BIG[Math.floor(Math.random() * BIG.length)]);
-    for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), k = bag[i]; bag[i] = bag[j]; bag[j] = k; }
-    queue = queue.concat(bag);
+  function boards(n) {
+    while (games.length > n) $('boards').removeChild(games.pop().canvas);
+    while (games.length < n) games.push(makeBoard(games.length));
+    document.body.classList.toggle('battle', battle);
   }
-  function hits(c, px, py) {
-    return c.some(function (q) { var x = q[0] + px, y = q[1] + py; return x < 0 || x >= W || y >= H || (y >= 0 && grid[y][x]); });
+  function padOf(seat) { return seat && seat.src[0] === 'p' ? +seat.src.slice(1) : null; }
+  function alive() { return games.filter(function (b) { return !b.isOver(); }); }
+  /* Rows go to the rival who is doing best: the lowest pile, counting what is already on its way. */
+  function send(from, n) {
+    var to = alive().filter(function (b) { return b !== from; }).sort(function (a, b) { return (b.top() - b.owed()) - (a.top() - a.owed()); })[0];
+    if (to) to.receive(n);
   }
-  function spawn() {
-    if (queue.length < 2) refill();
-    var name = queue.shift(), n = SHAPES[name].length, c = cells(name);
-    var top = Math.min.apply(null, c.map(function (q) { return q[1]; }));
-    piece = { sx: Math.floor((W - n) / 2), sy: -top - 1, lit: 0, id: ++uid, color: COLOR[name], n: n, c: c, x: Math.floor((W - n) / 2), y: -top };
-    fall = 0; lockT = 0; lockMoves = 0;
-    plan = null;
-    held.drop = false;                   /* a button still held from the last piece must be pressed again */
-    if (hits(piece.c, piece.x, piece.y)) { early = []; gameOver(); return; }
-    early.splice(0).forEach(function (a) { if (a === 'rotate') rotate(); else if (a === 'drop') held.drop = wants.drop; else move(a === 'left' ? -1 : 1); });
+
+  function title() {
+    state = 'ready'; battle = false; seats = []; note = ''; $('lobby').hidden = true;
+    boards(1); games[0].attract(); time(true); fit(); paintInfo(); paintCover();
   }
-  function start() { demo = false; reset(); shown = 0; note = ''; state = 'playing'; Scene.time(1); spawn(); drawNext(); paintInfo(); paintCover(); Sound.play('start'); }
-  function attract() { 
-    reset(); demo = true; spawn();
-    for (var i = 0; i < 11 && piece; i++) {                /* begin with a few already stacked */
-      var p = choose();
-      while (p.turns--) piece.c = turned(piece.c, piece.n);
-      piece.x = p.x; while (!hits(piece.c, piece.x, piece.y + 1)) piece.y++;
-      settle(); if (clearing) tick(CLEAR);
+  function solo() {
+    battle = false; record = false; note = ''; state = 'playing'; boards(1); games[0].start(); time(true); fit(); paintInfo(); paintCover(); Sound.play('start');
+  }
+  function lobby() { state = 'lobby'; seats = []; $('cover').hidden = true; $('lobby').hidden = false; paintLobby(); }
+  function match() {
+    if (seats.length < 2) return;
+    var seed = 1 + Math.floor(Math.random() * 2147483000);
+    battle = true; note = ''; winner = null; state = 'playing'; $('lobby').hidden = true;
+    boards(seats.length); fit();
+    games.forEach(function (b, i) { b.wins = seats[i].wins; b.start(seed); });
+    time(true); paintInfo(); paintCover(); Sound.play('start');
+  }
+  function ended(b) {
+    if (!battle) {
+      if (b.score > best) { best = b.score; record = true; try { localStorage.setItem('blocks-best', best); } catch (e) { /* storage off */ } }
+    } else {
+      var left = alive();
+      if (left.length > 1) return;
+      winner = left[0] || b;
+      var i = games.indexOf(winner); seats[i].wins++; winner.wins = seats[i].wins; winner.halt();
+      setTimeout(function () { Sound.play('clear', 4, 3); }, 700);
     }
-    if (calm.matches) { demo = false; piece = null; }
-  }     /* the title screen plays by itself */
-  function gameOver() {
-    if (demo) { attract(); return; }
-    state = 'over'; overAt = performance.now(); piece = null; Sound.play('over'); Pads.rumble(400, 0.8);
-    if (score > best) { best = score; record = true; try { localStorage.setItem('blocks-best', best); } catch (e) { /* storage off */ } }
-    paintInfo(); paintCover();
+    state = 'over'; overAt = performance.now(); paintInfo(); paintCover();
   }
   function setPaused(p, why) {
     if (p && state === 'playing') state = 'paused';
     else if (!p && state === 'paused') state = 'playing';
     else return;
     note = why || '';
-    clearHeld(); paintCover();
+    games.forEach(function (b) { b.clear(); }); paintCover();
   }
-  function main() {                      /* the one button on the cover */
+  function ready4more() { return performance.now() - overAt > COVER_AFTER; }
+  function main() {                      /* the big button */
     if (state === 'paused') setPaused(false);
-    else if (state === 'ready' || (state === 'over' && performance.now() - overAt > COVER_AFTER)) start();
+    else if (state === 'ready') solo();
+    else if (state === 'over' && ready4more()) { if (battle) match(); else solo(); }
   }
+  function other() {                     /* the second button */
+    if (state === 'ready') lobby(); else if (state === 'paused' || (state === 'over' && ready4more())) title();
+  }
+  function time(now) { Scene.time(games.reduce(function (m, b) { return Math.max(m, b.isDemo() ? 1 : b.level); }, 1), now); }
 
-  var COVER_AFTER = 1000;
-  function touchLock() { if (lockT && lockMoves < 12) { lockT = 0; lockMoves++; } }
-  function move(dx) {
-    if (!piece || hits(piece.c, piece.x + dx, piece.y)) return false;
-    piece.x += dx; touchLock(); if (!demo) Sound.play('move'); return true;
-  }
-  function rotate() {
-    if (!piece) return;
-    var c = piece.c.map(function (q) { return [piece.n - 1 - q[1], q[0]]; });
-    for (var i = 0; i < KICKS.length; i++) {
-      var x = piece.x + KICKS[i][0], y = piece.y + KICKS[i][1];
-      if (!hits(c, x, y)) { piece.c = c; piece.x = x; piece.y = y; piece.lit = 1; touchLock(); if (!demo) Sound.play('rotate'); return; }
-    }
-  }
-  function settle() {
-    var out = false, hard = held.drop, p = piece, solid = function (x, y) { return y >= H || (grid[y] && grid[y][x]); };
-    if (!demo) {
-      p.c.forEach(function (q) { if (solid(q[0] + p.x, q[1] + p.y + 1)) dust(q[0] + p.x, q[1] + p.y + 1, hard ? 4 : 2); });
-      Sound.play('land', hard); jolt = Math.max(jolt, hard ? 5 : 2); if (hard) Pads.rumble(70, 0.35);
-    }
-    p.c.forEach(function (q) {
-      var y = q[1] + p.y;
-      if (y < 0) out = true; else grid[y][q[0] + p.x] = { color: p.color, id: p.id };
-    });
-    piece = null; dirty = true;
-    if (out) { gameOver(); return; }
-    var full = [];
-    grid.forEach(function (r, y) { if (r.every(Boolean)) full.push(y); });
-    if (full.length) {
-      var gain = POINTS[full.length] * level + 50 * combo * level, was = level;
-      combo++; score += gain; lines += full.length; level = 1 + Math.floor(lines / PER_LEVEL);
-      clearing = { rows: full, t: 0 };
-      if (!demo) {
-        var mid = Math.min(full[0] + full.length / 2, H - 2.6);
-        if (t('rows')[full.length]) pop(t('rows')[full.length], mid - 1.6, 1.5, '#ffc53a');
-        pop('+' + gain, mid, 1.05, '#fff');
-        if (combo > 1) pop(t('combo').replace('{n}', combo), mid + 1.35, 0.95, '#7fe0b0');
-        full.forEach(function (y) { for (var x = 0; x < W; x++) dust(x, y + 0.5, 2, INK[grid[y][x].color]); });
-        jolt = Math.max(jolt, 3 + full.length * 2); Sound.play('clear', full.length, combo); Pads.rumble(90 + full.length * 60, 0.3 + full.length * 0.15);
-        if (level > was) { pop(t('up').replace('{n}', level), 4.5, 1.9, '#ffc53a', 1700); setTimeout(function () { Sound.play('level'); }, 350); }
-      }
-      Scene.time(level);
-    } else { combo = 0; spawn(); }
-    if (state === 'playing') { drawNext(); paintInfo(); }
-  }
-  function tick(dt) {
-    if (clearing) {
-      clearing.t += dt;
-      if (clearing.t >= CLEAR) {
-        var gone = clearing.rows, drop = [];
-        for (var i = 0; i < H; i++) if (gone.indexOf(i) < 0) drop.push(gone.filter(function (y) { return y > i; }).length);
-        while (drop.length < H) drop.unshift(0);
-        grid = grid.filter(function (r, y) { return gone.indexOf(y) < 0; });
-        while (grid.length < H) grid.unshift(row());
-        falling = calm.matches ? null : { t: 0, by: drop }; dirty = true;
-        clearing = null; spawn(); drawNext();
-      }
-      return;
-    }
-    if (!piece) return;
-    if (demo) steer(dt);
-    if (hits(piece.c, piece.x, piece.y + 1)) {
-      fall = 0; lockT += dt;
-      if (lockT >= (held.drop ? LOCK_FAST : LOCK)) settle();
-      return;
-    }
-    lockT = 0;
-    var pace = Math.max(90, 800 * Math.pow(0.84, level - 1));
-    if (demo) pace = plan && plan.done ? 60 : 400;
-    if (held.drop) pace = Math.min(pace, FAST);
-    fall += dt;
-    while (fall >= pace && !hits(piece.c, piece.x, piece.y + 1)) {
-      fall -= pace; piece.y++;
-      if (held.drop) score++;
-    }
-  }
-
-  /* ---- title screen player: tries every spot, prefers low, flat and without holes ---- */
-  function turned(c, n) { return c.map(function (q) { return [n - 1 - q[1], q[0]]; }); }
-  function choose() {
-    var bestV = -1e9, pick = { turns: 0, x: piece.x }, c = piece.c;
-    for (var r = 0; r < 4; r++, c = turned(c, piece.n)) for (var x = -2; x < W; x++) {
-      if (hits(c, x, piece.y)) continue;
-      var y = piece.y; while (!hits(c, x, y + 1)) y++;
-      var add = {}; c.forEach(function (q) { add[(q[0] + x) + ',' + (q[1] + y)] = 1; });
-      var v = 0, prevTop = -1;
-      for (var j = 0; j < H; j++) { var f = true; for (var i = 0; i < W; i++) if (!grid[j][i] && !add[i + ',' + j]) { f = false; break; } if (f) v += 8; }
-      for (i = 0; i < W; i++) {
-        var top = H, holes = 0;
-        for (j = 0; j < H; j++) { var b = grid[j][i] || add[i + ',' + j]; if (b && top === H) top = j; else if (!b && top < H) holes++; }
-        v -= holes * 7 + (H - top) * 0.5; if (prevTop >= 0) v -= Math.abs(top - prevTop) * 0.4; prevTop = top;
-      }
-      if (v > bestV) { bestV = v; pick = { turns: r, x: x }; }
-    }
-    pick.t = 0; return pick;
-  }
-  function steer(dt) {
-    if (!plan) plan = choose();
-    plan.t += dt; if (plan.done || plan.t < 110) return;
-    plan.t = 0;
-    if (plan.turns > 0) { piece.c = turned(piece.c, piece.n); plan.turns--; piece.lit = 1; } else if (plan.x !== piece.x && move(plan.x > piece.x ? 1 : -1)) { /* on its way */ } else plan.done = true;
-  }
-
-  /* ---- input: every device reports actions going down and up ---- */
-  var held = { left: false, right: false, drop: false }, dir = 0, dirT = 0, repeating = false, early = [];
-  function clearHeld() { early = []; held.left = held.right = held.drop = false; dir = 0; }
-  var wants = {};                         /* really held down, whatever the game made of it */
-  function press(a) {
+  /* ---- input: src is k1, k2, touch, or p + the pad's number ---- */
+  function seatOf(src) { return seats.filter(function (s) { return s.src === src; })[0]; }
+  function press(src, a) {
     Sound.wake();
-    if (a === 'pause') { if (state === 'playing') setPaused(true); else main(); return; }
-    if (state !== 'playing') { if (a === 'rotate') main(); return; }
-    if (!piece && early.length < 4) early.push(a);          /* pressed while rows leave: kept for the next piece */
-    if (a === 'rotate') { rotate(); return; }
-    held[a] = wants[a] = true;
-    if (a !== 'drop') { dir = a === 'left' ? -1 : 1; dirT = 0; repeating = false; move(dir); }
+    if (state === 'playing') {
+      if (a === 'pause') { setPaused(true); return; }
+      var i = battle ? seats.indexOf(seatOf(src)) : 0; if (games[i]) games[i].press(a);
+    } else if (state === 'lobby') {
+      var s = seatOf(src);
+      if (a === 'pause') match();
+      else if (a === 'rotate' && !s && seats.length < MAX) { seats.push({ src: src, id: idOf(src), wins: 0 }); Sound.play('land', true); paintLobby(); }
+      else if (a === 'drop') { if (s) { seats.splice(seats.indexOf(s), 1); paintLobby(); } else if (!seats.length) title(); }
+    } else if (a === 'rotate' || a === 'pause') main();
+    else if (a === 'drop' && (state === 'ready' || (state === 'over' && performance.now() - overAt > 2 * COVER_AFTER))) other();
   }
-  function release(a) {
-    if (!(a in held)) return;
-    held[a] = wants[a] = false;
-    if (a === 'drop') return;
-    dir = held.left ? -1 : held.right ? 1 : 0; dirT = 0; repeating = false;
-  }
-  function slide(dt) {
-    if (!dir) return;
-    dirT += dt;
-    while (dirT >= (repeating ? REPEAT : FIRST)) { dirT -= repeating ? REPEAT : FIRST; repeating = true; move(dir); }
-  }
+  function release(src, a) { var i = battle ? seats.indexOf(seatOf(src)) : 0; if (games[i]) games[i].release(a); }
 
-  var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'drop', Space: 'drop', ArrowUp: 'rotate', KeyX: 'rotate', KeyP: 'pause', Escape: 'pause' };
+  var KEYS = {
+    ArrowLeft: ['k1', 'left'], ArrowRight: ['k1', 'right'], ArrowDown: ['k1', 'drop'], ArrowUp: ['k1', 'rotate'], Space: ['k1', 'drop'], KeyX: ['k1', 'rotate'],
+    KeyA: ['k2', 'left'], KeyD: ['k2', 'right'], KeyS: ['k2', 'drop'], KeyW: ['k2', 'rotate']
+  };
   document.addEventListener('keydown', function (e) {
     if ($('setup').open || e.ctrlKey || e.metaKey || e.altKey) return;
-    var onButton = e.target.closest && e.target.closest('button, a');
-    if (e.code === 'Enter' && !onButton && state !== 'playing') { Sound.wake(); main(); return; }
+    var onButton = e.target.closest && e.target.closest('button, a'), k = KEYS[e.code], enter = e.code === 'Enter' || e.code === 'Space';
+    if (enter && onButton) return;
+    if (enter && state !== 'playing') { e.preventDefault(); if (!e.repeat) { Sound.wake(); if (state === 'lobby') { if (e.code === 'Enter') match(); } else main(); } return; }
     if (e.code === 'KeyM') { if (!e.repeat) mute(); return; }
-    var a = KEYS[e.code];
-    if (!a || (e.code === 'Space' && onButton)) return;
+    if (e.code === 'Escape' && state === 'lobby') { title(); return; }
+    if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat && state !== 'lobby' && !(e.code === 'Escape' && state === 'ready')) press('k1', 'pause'); return; }
+    if (!k) return;
     e.preventDefault();
-    if (!e.repeat) press(a);
+    if (!e.repeat) press(k[0], k[1]);
   });
-  document.addEventListener('keyup', function (e) { if (KEYS[e.code]) release(KEYS[e.code]); });
+  document.addEventListener('keyup', function (e) { var k = KEYS[e.code]; if (k) release(k[0], k[1]); });
   window.addEventListener('blur', function () { setPaused(true); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) setPaused(true); });
 
   Array.prototype.forEach.call(document.querySelectorAll('#touch button'), function (b) {
     var a = b.getAttribute('data-act');
-    function up() { if (b.classList.contains('on')) { b.classList.remove('on'); release(a); } }
-    b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ } b.classList.add('on'); press(a); });
+    function down() { if (state !== 'lobby' && (a !== 'drop' || state === 'playing')) press('touch', a); }
+    function up() { if (b.classList.contains('on')) { b.classList.remove('on'); release('touch', a); } }
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ } b.classList.add('on'); down(); });
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    b.addEventListener('click', function (e) { if (e.detail === 0) { press(a); release(a); } });   /* screen readers and keys */
+    b.addEventListener('click', function (e) { if (e.detail === 0) { down(); release('touch', a); } });   /* screen readers and keys */
   });
-  $('go').addEventListener('click', function () { this.blur(); Sound.wake(); main(); });
+  function click(id, f) { $(id).addEventListener('click', function () { this.blur(); Sound.wake(); f(); }); }
+  click('go', main); click('alt', other); click('l-go', match); click('l-back', title); click('sound', mute);
+  click('pause', function () { setPaused(true); });
+  click('lang', function () { lang = lang === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('lang', lang); } catch (e) { /* storage off */ } words(); });
   function mute() { Sound.toggle(); paintSound(); }
   function paintSound() { $('wave').style.display = Sound.on() ? '' : 'none'; $('mute').style.display = Sound.on() ? 'none' : ''; $('sound').setAttribute('aria-pressed', Sound.on()); }
-  $('sound').addEventListener('click', function () { this.blur(); mute(); });
-  $('pause').addEventListener('click', function () { this.blur(); press('pause'); });
-  $('lang').addEventListener('click', function () {
-    lang = lang === 'ko' ? 'en' : 'ko';
-    try { localStorage.setItem('lang', lang); } catch (e) { /* storage off */ }
-    this.blur(); words();
-  });
 
-  /* ---- gamepad ---- */
+  /* ---- gamepads ---- */
   var prev = {}, padKey = null;
+  function idOf(src) { var p = Pads.list().filter(function (p) { return 'p' + p.index === src; })[0]; return p ? p.id : ''; }
   function padInput() {
-    var now = Pads.read(), k;
-    if (!$('setup').open) for (k in now) { if (now[k] && !prev[k]) press(k); else if (!now[k] && prev[k]) release(k); }
+    var now = {}, open = $('setup').open, src, k;
+    Pads.each(function (p, h) { now['p' + p.index] = h; });
+    for (src in prev) for (k in prev[src]) if (prev[src][k] && !(now[src] && now[src][k])) release(src, k);
+    if (!open) for (src in now) for (k in now[src]) if (now[src][k] && !(prev[src] && prev[src][k])) press(src, k);
     prev = now;                          /* kept current during setup too, so the last press there does nothing here */
-    var ids = Pads.list().map(function (p) { return p.id; }).join('|');
-    if (ids !== padKey) {
-      var lost = padKey && ids.length < padKey.length;
-      padKey = ids; paintPad();
-      if (lost) setPaused(true, t('padoff')); else if (state !== 'playing') paintCover();
+    var l = Pads.list(), key = l.map(function (p) { return p.index + p.id; }).join('|');
+    if (key !== padKey) {
+      var lost = padKey !== null && l.length < padCount;
+      padKey = key; padCount = l.length; reseat(l); paintPad();
+      if (lost) setPaused(true, t('padoff'));
+      if (state === 'lobby') paintLobby(); else if (state !== 'playing') paintCover();
     }
-    if (!$('setup').open) { var u = Pads.unknown(); if (u) openSetup(u); }
+    if (!open) { var u = Pads.unknown(); if (u) openSetup(u); }
+  }
+  var padCount = 0;
+  /* A pad that comes back may get another number: give it its old seat. */
+  function reseat(l) {
+    seats.forEach(function (s) {
+      if (s.src[0] !== 'p' || l.some(function (p) { return 'p' + p.index === s.src; })) return;
+      var p = l.filter(function (p) { return p.id === s.id && !seatOf('p' + p.index); })[0];
+      if (p) s.src = 'p' + p.index;
+    });
+    if (state === 'lobby') seats = seats.filter(function (s) { return s.src[0] !== 'p' || l.some(function (p) { return 'p' + p.index === s.src; }); });
   }
   function firstPad() { return Pads.list()[0]; }
   function words2() { return { button: t('button'), axis: t('axis') }; }
@@ -304,19 +204,20 @@
       : t('nopad');
   }
 
+
   function openSetup(p) {
-    setPaused(true); clearHeld();
+    setPaused(true);
     Pads.begin(p); $('s-pic').innerHTML = Pads.standard(p) ? picture(p) : '';
     $('setup').showModal(); paintSetup();
   }
   function closeSetup(play) {
     Pads.end();                          /* before the close event, or the next frame would open it again */
     if ($('setup').open) $('setup').close();
-    if (play) { if (state === 'paused') setPaused(false); else start(); }
+    if (play && !Pads.unknown() && (state === 'paused' || state === 'ready')) main();
   }
   $('setup').addEventListener('cancel', function () { Pads.end(); });
-  $('setup').addEventListener('close', function () { Pads.end(); paintPad(); paintCover(); });
-  $('padset').addEventListener('click', function () { this.blur(); var p = firstPad(); if (p) openSetup(p); });
+  $('setup').addEventListener('close', function () { Pads.end(); paintPad(); if (state === 'lobby') paintLobby(); else paintCover(); });
+  click('padset', function () { var p = firstPad(); if (p) openSetup(p); });
   $('s-close').addEventListener('click', function () { closeSetup(false); });
   $('s-done').addEventListener('click', function () { closeSetup(true); });
   $('s-again').addEventListener('click', function () { var p = Pads.pad(); if (p) { Pads.begin(p); paintSetup(); } });
@@ -369,197 +270,67 @@
     if (s.test) Array.prototype.forEach.call($('s-steps').children, function (li) { li.classList.toggle('hit', !!s.test[li.getAttribute('data-a')]); });
   }
 
-  /* ---- effects: dust, flying words, jolts ---- */
-  var parts, pops, falling = null, jolt = 0, shown = 0, dirty = true;
-  function dust(x, y, n, color) {
-    if (calm.matches) return;
-    for (var i = 0; i < n && parts.length < 260; i++) parts.push({ x: x + Math.random(), y: y, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * (color ? 9 : 4), t: 0, life: 300 + Math.random() * 350, s: 0.07 + Math.random() * 0.1, color: color || '#c9d2e4' });
-  }
-  function pop(text, y, s, color, life) { pops.push({ text: text, y: Math.max(1.2, Math.min(H - 1, y)), s: s, color: color, t: 0, life: life || 1000 }); }
-  function effects(dt) {
-    parts = parts.filter(function (p) { p.t += dt; p.vy += 22 * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; return p.t < p.life; });
-    pops = pops.filter(function (p) { p.t += dt; return p.t < p.life; });
-    if (falling) { falling.t += dt; if (falling.t >= DROPIN) { falling = null; dirty = true; } }
-    if (piece) {                         /* where it is drawn */
-      var k = calm.matches || !demo ? 1 : 1 - Math.exp(-dt / 28);     /* only the title screen glides: in play, what you press is what you see */
-      piece.sx += (piece.x - piece.sx) * k; piece.sy += (piece.y - piece.sy) * k; piece.lit = Math.max(0, piece.lit - dt / 130);
-    }
-    jolt *= Math.exp(-dt / 70); if (jolt < 0.2) jolt = 0;
-    $('wrap').style.transform = jolt && !calm.matches ? 'translateY(' + (jolt * Math.cos(performance.now() / 18)).toFixed(1) + 'px)' : '';
-    if (!demo && shown !== score) { shown += Math.ceil((score - shown) * 0.2) || 1; if (shown > score) shown = score; $('score').textContent = shown; }
-  }
-
-  /* ---- drawing ---- */
-  var cv = $('board'), g = cv.getContext('2d'), nx = $('next'), ng = nx.getContext('2d'), size = 0, dpr = 1, mx = 0, mt = 0, mb = 0;
-  var pile = document.createElement('canvas'), pg = pile.getContext('2d');
-  var calm = matchMedia('(prefers-reduced-motion: reduce)');
+  /* ---- laying out and painting the page ---- */
   function fit() {
-    var st = $('stage'), s = getComputedStyle(st), narrow = matchMedia('(max-width: 700px)').matches, L = $('side-l'), R = $('side-r');
-    dpr = window.devicePixelRatio || 1;
-    var q = narrow || innerHeight < 520 ? 10 : 24;
-    nx.width = q * 4 * dpr; nx.height = q * 2.4 * dpr; nx.style.width = q * 4 + 'px'; nx.style.height = q * 2.4 + 'px'; nx.q = q;
-    var h = st.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - (narrow ? Math.max(L.offsetHeight, R.offsetHeight) + 8 : 0);
-    var w = st.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (narrow ? 0 : 2 * (L.offsetWidth + 22));
-    size = Math.max(9, Math.floor(Math.min(h / (H + 1.8), w / (W + 0.9), 44)));
-    mx = Math.round(size * 0.45); mt = Math.round(size * 1.2); mb = Math.round(size * 0.55);
-    var bw = W * size + 2 * mx, bh = H * size + mt + mb;
-    cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + 'px'; cv.style.height = bh + 'px';
-    pile.width = W * size * dpr; pile.height = H * size * dpr; dirty = true;
-    var c = $('cover').style; c.left = mx + 'px'; c.top = mt + 'px'; c.width = W * size + 'px'; c.height = H * size + 'px';
-    Scene.resize(cv.getBoundingClientRect().bottom, bw);
-    if (grid) { draw(); drawNext(); }
+    var st = $('stage'), s = getComputedStyle(st), topbar = battle || matchMedia('(max-width: 700px)').matches, L = $('side-l'), R = $('side-r'), nx = $('next'), n = games.length;
+    var d = window.devicePixelRatio || 1, q = topbar || innerHeight < 520 ? 10 : 24, gap = innerWidth < 700 ? 6 : 20;
+    nx.width = q * 4 * d; nx.height = q * 2.4 * d; nx.style.width = q * 4 + 'px'; nx.style.height = q * 2.4 + 'px'; nx.q = q; nx.d = d; nx.name = null;
+    var h = st.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - (topbar ? Math.max(L.offsetHeight, R.offsetHeight) + 8 : 0);
+    var w = st.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (topbar ? 0 : 2 * (L.offsetWidth + 22)) - gap * (n - 1);
+    var size = Math.max(5, Math.floor(Math.min(h / (Board.H + (battle ? 3.9 : 1.8)), w / n / (Board.W + 0.95), 44))), well;
+    $('boards').style.gap = gap + 'px';
+    games.forEach(function (b) { well = b.fit(size, battle); });
+    var c = $('cover').style;
+    ['left', 'top', 'width', 'height'].forEach(function (k) { c[k] = battle ? { left: 0, top: 0, width: '100%', height: '100%' }[k] : well[k] + 'px'; });
+    Scene.resize(games[0].canvas.getBoundingClientRect().bottom, well.full * n + gap * (n - 1));
+    paintNext();
   }
-  /* One piece is one container: a single ribbed steel body, whatever its shape. */
-  function outline(c, list, s, i, r) {
-    var set = {};
-    list.forEach(function (q) { set[q[0] + ',' + q[1]] = 1; });
-    function has(x, y) { return set[x + ',' + y]; }
-    c.beginPath();
-    list.forEach(function (q) {
-      var x = q[0], y = q[1], l = has(x - 1, y), rt = has(x + 1, y), u = has(x, y - 1), d = has(x, y + 1);
-      var x0 = x * s + (l ? 0 : i), x1 = (x + 1) * s - (rt ? 0 : i), y0 = y * s + (u ? 0 : i), y1 = (y + 1) * s - (d ? 0 : i);
-      c.roundRect(x0, y0, x1 - x0, y1 - y0, [l || u ? 0 : r, rt || u ? 0 : r, rt || d ? 0 : r, l || d ? 0 : r]);
-    });
-    return has;
+  function paintNext() {
+    var nx = $('next'), g = nx.getContext('2d'), name = battle || state === 'ready' || state === 'lobby' ? '' : games[0].next();
+    if (nx.name === name) return;
+    nx.name = name; g.setTransform(nx.d, 0, 0, nx.d, 0, 0); g.clearRect(0, 0, nx.q * 4, nx.q * 2.4);
+    if (name) Board.preview(g, name, nx.q, 0, 0);
   }
-  function box(c, list, s, ink, lit) {
-    var has = outline(c, list, s, 0.5, s * 0.1), e = Math.max(1.5, s * 0.08);
-    c.fillStyle = ink; c.fill(); c.fillStyle = 'rgba(6,10,22,0.6)'; c.fill();           /* dark edge */
-    outline(c, list, s, e, s * 0.06); c.fillStyle = ink; c.fill();
-    c.save(); c.clip();
-    list.forEach(function (q) {
-      var X = q[0] * s, Y = q[1] * s, i;
-      for (i = 0; i < 4; i++) {          /* ribs */
-        c.fillStyle = 'rgba(0,0,0,0.17)'; c.fillRect(X + (i + 0.5) * s / 4, Y, s / 11, s);
-        c.fillStyle = 'rgba(255,255,255,0.13)'; c.fillRect(X + (i + 0.5) * s / 4 + s / 11, Y, s / 24, s);
-      }
-      if (!has(q[0], q[1] - 1)) { c.fillStyle = 'rgba(255,255,255,0.34)'; c.fillRect(X, Y + e, s, s * 0.1); }
-      if (!has(q[0], q[1] + 1)) { c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(X, Y + s - e - s * 0.13, s, s * 0.14); }
-    });
-    if (lit) { c.fillStyle = 'rgba(255,255,255,' + lit * 0.45 + ')'; list.forEach(function (q) { c.fillRect(q[0] * s, q[1] * s, s, s); }); }
-    c.restore();
-  }
-  function heap(c, off) {                /* off(y) gives how far a row is from where it belongs, in cells */
-    var groups = {}, dead = state === 'over' ? H - (performance.now() - overAt) / 45 : H;
-    grid.forEach(function (r, y) {
-      var o = off ? off(y) : null, dx = o ? o[0] : 0, dy = o ? o[1] : 0;
-      r.forEach(function (b, x) {
-        if (!b) return;
-        var color = y >= dead ? 6 : b.color, k = b.id + ':' + dx + ':' + dy + ':' + color;
-        (groups[k] = groups[k] || { color: color, dx: dx, dy: dy, c: [] }).c.push([x, y]);
-      });
-    });
-    Object.keys(groups).forEach(function (k) {
-      var o = groups[k]; c.save(); c.translate(o.dx * size, o.dy * size); box(c, o.c, size, INK[o.color]); c.restore();
-    });
-    return dead > 0;
-  }
-  function beam(x, y, w, h, color) { g.fillStyle = color; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x, y, w, Math.max(1, h * 0.12)); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + h * 0.85, w, h * 0.15); }
-  function draw() {
-    var s = size, bw = W * s, bh = H * s, full = bw + 2 * mx, i, now = performance.now(), top = H;
-    for (i = 0; i < H; i++) if (grid[i].some(Boolean)) { top = i; break; }
-    var danger = !demo && state === 'playing' && top < 5;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, full, bh + mt + mb);
-
-    /* hold */
-    g.fillStyle = 'rgba(13,19,36,0.9)'; g.fillRect(mx, mt, bw, bh);
-    g.fillStyle = 'rgba(255,255,255,0.05)'; for (i = 1; i < W; i++) g.fillRect(mx + i * s - 0.5, mt, 1, bh);
-    if (danger) { var red = g.createLinearGradient(0, mt, 0, mt + bh * 0.4); red.addColorStop(0, 'rgba(235,60,40,' + (0.26 + 0.12 * Math.sin(now / 170)) + ')'); red.addColorStop(1, 'rgba(235,60,40,0)'); g.fillStyle = red; g.fillRect(mx, mt, bw, bh * 0.4); }
-
-    g.save(); g.beginPath(); g.rect(mx, mt, bw, bh); g.clip(); g.translate(mx, mt);
-    var cx = null;
-    if (piece) {
-      var xs = piece.c.map(function (q) { return q[0]; }), lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs) + 1, sx = piece.sx * s;
-      cx = sx + (lo + hi) / 2 * s;
-      g.strokeStyle = 'rgba(210,222,245,0.55)'; g.lineWidth = Math.max(1, s * 0.05); g.beginPath();      /* cables down to the outer cells */
-      [lo, hi - 1].forEach(function (col) {
-        var y = Math.min.apply(null, piece.c.filter(function (q) { return q[0] === col; }).map(function (q) { return q[1]; }));
-        var X = sx + (col + (col === lo ? 0.25 : 0.75)) * s; g.moveTo(cx + (X < cx ? -1 : 1) * s * 0.3, 0); g.lineTo(X, (piece.sy + y) * s + 2);
-      });
-      g.stroke();
-    }
-    if (clearing) {
-      var ct = clearing.t, k = Math.max(0, (ct - 50) / (CLEAR - 50)), rows = clearing.rows;
-      if (calm.matches) k = 0;
-      heap(g, function (y) { var n = rows.indexOf(y); return n < 0 ? null : [(n % 2 ? -1 : 1) * k * k * (W + 1), 0]; });
-      g.fillStyle = 'rgba(255,255,255,' + Math.max(0, 0.85 - ct / 90) + ')'; rows.forEach(function (y) { g.fillRect(0, y * s, bw, s); });
-    } else if (falling) {
-      var f = 1 - Math.pow(falling.t / DROPIN, 2);
-      heap(g, function (y) { return [0, -falling.by[y] * f]; });
-    } else {
-      if (dirty) { pg.setTransform(dpr, 0, 0, dpr, 0, 0); pg.clearRect(0, 0, bw, bh); dirty = heap(pg) && state === 'over'; }
-      g.drawImage(pile, 0, 0, bw, bh);
-    }
-    if (piece) {
-      g.save(); g.translate(sx, piece.sy * s); box(g, piece.c, s, INK[piece.color], piece.lit); g.restore();
-    }
-    parts.forEach(function (p) { g.globalAlpha = 1 - p.t / p.life; g.fillStyle = p.color; g.fillRect(p.x * s, p.y * s, p.s * s, p.s * s); });
-    g.globalAlpha = 1;
-    g.restore();
-
-    /* crane: legs, girder with its trolley, and the deck edge */
-    [0, mx + bw].forEach(function (x) {
-      g.fillStyle = '#e8a91c'; g.fillRect(x, mt, mx, bh); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(x, mt, mx * 0.14, bh); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + mx * 0.86, mt, mx * 0.14, bh);
-    });
-    g.strokeStyle = 'rgba(70,40,0,0.35)'; g.lineWidth = Math.max(1, s * 0.07); g.beginPath();
-    for (i = 0; i < H; i++) [0, mx + bw].forEach(function (x) { var a = i % 2; g.moveTo(x + (a ? mx : 0), mt + i * s); g.lineTo(x + (a ? 0 : mx), mt + (i + 1) * s); });
-    g.stroke();
-    var gh = s * 0.5, gy = mt - gh; beam(0, gy, full, gh, '#f4b92b');
-    for (i = 0; i < 2; i++) {            /* warning lamps */
-      var lx = i ? full - mx * 0.5 : mx * 0.5, on = danger && Math.floor(now / 220) % 2 === i;
-      g.fillStyle = on ? '#ff4a30' : '#6b2a22'; g.beginPath(); g.arc(lx, gy - s * 0.14, s * 0.17, Math.PI, 0); g.fill();
-      if (on) { g.fillStyle = 'rgba(255,74,48,0.35)'; g.beginPath(); g.arc(lx, gy - s * 0.14, s * 0.42, 0, 7); g.fill(); }
-    }
-    var tx = mx + (cx === null ? trolley : cx); if (cx !== null) trolley = cx; tx = Math.max(s * 0.8, Math.min(full - s * 0.8, tx));
-    g.fillStyle = '#232c42'; g.fillRect(tx - s * 0.62, gy - s * 0.5, s * 1.24, s * 0.5); g.fillStyle = '#e4eaf5'; g.fillRect(tx - s * 0.42, gy - s * 0.38, s * 0.84, s * 0.2);
-    g.fillStyle = '#d94b32'; g.fillRect(tx - s * 0.5, gy + gh * 0.55, s, gh * 0.45);
-    var dy = mt + bh; g.fillStyle = '#20283b'; g.fillRect(0, dy, full, mb); g.save(); g.beginPath(); g.rect(0, dy, full, mb * 0.55); g.clip();
-    g.fillStyle = '#f4b92b'; g.fillRect(0, dy, full, mb); g.fillStyle = '#20283b';
-    for (i = -1; i < full / (s * 0.5); i += 1) { var hx = i * s * 0.6; g.beginPath(); g.moveTo(hx, dy + mb * 0.55); g.lineTo(hx + s * 0.3, dy + mb * 0.55); g.lineTo(hx + s * 0.55, dy); g.lineTo(hx + s * 0.25, dy); g.fill(); }
-    g.restore();
-
-    /* words that jump out */
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    pops.forEach(function (p) {
-      var a = p.t / p.life, z = calm.matches ? 1 : a < 0.12 ? 0.5 + a / 0.12 * 0.65 : Math.max(1, 1.15 - (a - 0.12) * 1.5), px = p.s * s * z;
-      g.globalAlpha = a > 0.7 ? (1 - a) / 0.3 : 1; g.font = '400 ' + px + 'px "Blocks Display", "Arial Black", sans-serif';
-      var Y = mt + (p.y - (calm.matches ? 0 : a * 1.1)) * s, most = bw * 0.96;
-      g.lineWidth = px * 0.24; g.strokeStyle = '#10182c'; g.strokeText(p.text, full / 2, Y, most); g.fillStyle = p.color; g.fillText(p.text, full / 2, Y, most);
-    });
-    g.globalAlpha = 1;
-  }
-  var trolley = 0;
-  function drawNext() {
-    var q = nx.q; ng.setTransform(dpr, 0, 0, dpr, 0, 0); ng.clearRect(0, 0, q * 4, q * 2.4);
-    if (state === 'ready') return;
-    if (!queue.length) refill();
-    var c = cells(queue[0]), xs = c.map(function (q) { return q[0]; }), ys = c.map(function (q) { return q[1]; });
-    var top = Math.min.apply(null, ys), left = Math.min.apply(null, xs), tall = Math.max.apply(null, ys) - top + 1;
-    ng.translate(-left * q, (2.4 - tall) / 2 * q - top * q); box(ng, c, q, INK[COLOR[queue[0]]]);
-  }
+  function put(id, v) { v = String(v); if ($(id).textContent !== v) $(id).textContent = v; }
   function paintInfo() {
-    if (state === 'ready') return;
-    $('meter').style.width = (lines % PER_LEVEL) / PER_LEVEL * 100 + '%'; $('best').textContent = best; $('lines').textContent = lines; $('level').textContent = level;
+    var b = games[0], off = state === 'ready' || state === 'lobby';
+    put('score', off ? 0 : b.shown); put('best', best); put('lines', off ? 0 : b.lines); put('level', off ? 1 : b.level);
+    var m = (off ? 0 : b.progress() * 100) + '%'; if ($('meter').style.width !== m) $('meter').style.width = m;
+    paintNext();
   }
   function paintCover() {
-    var p = firstPad();
-    $('cover').hidden = state === 'playing' || (state === 'over' && performance.now() - overAt < COVER_AFTER);
-    $('pause').disabled = state !== 'playing'; $('pause').style.opacity = state === 'playing' ? 1 : 0.45;
-    if (state === 'playing') return;
-    $('cover-title').textContent = state === 'ready' ? t('title') : t(state);
-    var text = state === 'ready' ? t('intro') : state === 'over' ? t('score') + ' ' + score + (record ? '\n' + t('newbest') : '') : note;
-    if (p) text += (text ? '\n' : '') + (state === 'paused' ? nameOf(p, 'rotate') + ' → ' + t('resume') : t('press').replace('{b}', nameOf(p, 'rotate')));
+    var p = battle ? null : firstPad(), quick = Pads.list()[0], b = games[0], text = '', on = state === 'playing';
+    $('cover').hidden = on || state === 'lobby' || (state === 'over' && !ready4more());
+    $('pause').disabled = !on; $('pause').style.opacity = on ? 1 : 0.45;
+    if (on || state === 'lobby') return;
+    $('cover-title').textContent = state === 'ready' ? t('title') : state === 'over' && battle ? t('win').replace('{p}', (games.indexOf(winner) + 1) + 'P') : t(state);
+    if (state === 'ready') text = t('intro');
+    else if (state === 'paused') text = note + (quick ? (note ? '\n' : '') + nameOf(quick, 'rotate') + ' → ' + t('resume') : '');
+    else if (!battle) text = t('score') + ' ' + b.score + (record ? '\n' + t('newbest') : '');
+    else text = games.map(function (b, i) { return (i + 1) + 'P ' + b.score + ' · ' + b.wins + (lang === 'ko' ? '승' : b.wins === 1 ? ' win' : ' wins'); }).join('\n');
+    if (quick && state !== 'paused') text += '\n' + t(state === 'ready' ? 'solohint' : 'overhint').replace('{a}', nameOf(quick, 'rotate')).replace('{b}', nameOf(quick, 'drop'));
     $('cover-text').textContent = text;
-    $('go').textContent = state === 'ready' ? t('play') : state === 'over' ? t('replay') : t('resume');
+    $('go').textContent = state === 'ready' ? t('play') : state === 'over' ? t(battle ? 'again2' : 'replay') : t('resume');
+    $('alt').textContent = state === 'ready' ? t('together') : t('quit');
+  }
+  function paintLobby() {
+    var ol = $('l-seats'); ol.textContent = '';
+    for (var i = 0; i < MAX; i++) {
+      var li = document.createElement('li'), n = document.createElement('b'), d = document.createElement('span'), s = seats[i];
+      n.textContent = (i + 1) + 'P';
+      d.textContent = !s ? t('seat') : s.src === 'k1' ? t('kb1') : s.src === 'k2' ? t('kb2') : t('pad') + ' ' + (+s.src.slice(1) + 1);
+      li.className = s ? 'in' : ''; li.style.setProperty('--tint', TINTS[i]); li.appendChild(n); li.appendChild(d); ol.appendChild(li);
+    }
+    $('l-go').disabled = seats.length < 2;
   }
   function words() {
     document.documentElement.lang = lang;
     document.title = t('title') + ' · Jaegeuk Kim';
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (e) { e.textContent = t(e.getAttribute('data-t')); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-l]'), function (e) { e.setAttribute('aria-label', t(e.getAttribute('data-l'))); });
-    cv.setAttribute('aria-label', t('title'));
+    $('board').setAttribute('aria-label', t('title'));
     $('keys').textContent = t('keys'); $('lang').textContent = t('lang');
-    paintPad(); paintCover(); paintSetup(); fit();
+    paintPad(); paintCover(); paintLobby(); paintSetup(); fit();
   }
 
   var last = 0;
@@ -567,17 +338,18 @@
     var dt = Math.min(50, now - last); last = now;
     padInput();
     if ($('setup').open) setupFrame();
-    if (state === 'playing') slide(dt);
-    if (state === 'playing' || demo) tick(dt);
-    if (state !== 'paused') { effects(dt); draw(); }
-    if (state === 'over' && $('cover').hidden && performance.now() - overAt >= COVER_AFTER) paintCover();
-    Scene.draw(now, calm.matches);
+    games.forEach(function (b) {
+      if (state === 'playing' || b.isDemo()) b.step(dt);
+      if (state !== 'paused') { b.effects(dt); b.draw(); }
+    });
+    if (state !== 'paused') { time(false); paintInfo(); }
+    if (state === 'over' && $('cover').hidden && ready4more()) paintCover();
+    Scene.draw(now, Board.calm.matches);
     requestAnimationFrame(frame);
   }
   window.addEventListener('resize', fit);
   document.addEventListener('pointerdown', Sound.wake);
-  $('best').textContent = best;
-  attract(); words(); paintSound();
-  if (document.fonts) document.fonts.load('20px "Blocks Display"').then(function () { dirty = true; fit(); }, function () {});
+  title(); words(); paintSound();
+  if (document.fonts) document.fonts.load('20px "Blocks Display"').then(function () { games.forEach(function (b) { b.redraw(); }); fit(); }, function () {});
   requestAnimationFrame(function (n) { last = n; frame(n); });
 })();

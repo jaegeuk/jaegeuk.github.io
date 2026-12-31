@@ -112,4 +112,33 @@ body.blocks {
 .s-steps li.hit { background: var(--link); color: #241a00; }
 .s-move { margin: 10px 10px 0; font-size: 0.85rem; color: var(--muted); }
 .s-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.cover .quiet { padding: 8px 22px; }
+.boards { display: flex; justify-content: center; }
+
+/* ---- match: a bar on top, the boards share the rest ---- */
+.battle main.stage { grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; gap: 8px; padding: 10px 16px 40px; }
+.battle .side-l { grid-column: 1; grid-row: 1; justify-self: start; } .battle .side-r { grid-column: 2; grid-row: 1; justify-self: end; }
+.battle .side-l, .battle .side-r { width: auto; flex-direction: row; }
+.battle .board-wrap { grid-column: 1 / -1; grid-row: 2; }
+.battle .box, .battle .touch { display: none; }
+.battle .tools .quiet { width: 46px; }
+.battle .cover { background: rgba(10, 15, 30, 0.62); border-radius: 10px; }
+.battle .cover strong { font-size: 3.6rem; }
+
+.lobby {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; margin: 0;
+  width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px;
+  background: var(--bg); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 6px 0 var(--edge);
+}
+.lobby h2 { font: 400 2rem/1.1 var(--display); color: var(--link); margin-bottom: 10px; }
+.lobby p { margin: 0 0 6px; font-size: 0.95rem; white-space: pre-line; }
+.lobby .l-dev { color: var(--muted); font-size: 0.88rem; margin-bottom: 10px; }
+#l-seats { list-style: none; margin: 14px 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+#l-seats li { padding: 14px 8px; min-height: 118px; border-radius: 10px; border: 2px dashed var(--rule); text-align: center; color: var(--muted); font-size: 0.85rem; line-height: 1.45; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; }
+#l-seats b { font: 400 1.7rem/1 var(--display); }
+#l-seats li.in { border: 2px solid var(--tint); background: var(--tint); color: #121a2c; font-weight: 600; }
+.lobby .s-row { align-items: center; } .lobby .s-row span { flex: 1; min-width: 180px; color: var(--muted); font-size: 0.85rem; }
+.blocks button:disabled { cursor: default; opacity: 0.45; }
+@media (max-width: 560px) { #l-seats { grid-template-columns: 1fr 1fr; } #l-seats li { min-height: 86px; } }
+
 @media (prefers-reduced-motion: reduce) { .cover { animation: none; } .meter i { transition: none; } }
