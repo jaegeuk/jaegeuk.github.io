@@ -1,12 +1,13 @@
 // Oh Bar menu. To add a drink, copy one block below; the guest menu and
 // the bartender recipes both read this file.
-//   cat   : 'cocktail' | 'tea' | 'boba'
+//   cat   : 'cocktail' | 'mocktail' | 'tea' | 'boba'
 //   img   : 3:4 picture in bar/img/ (optional)    card: photo of the recipe card (optional)
 //   steps : { en, ko, items: [[en, ko, amount for one glass, unit]] }
-//           units: ml, scoop, shot, cube, dash, tsp, piece, leaf, top (= fill the glass)
+//           units: ml, scoop, shot, cube, dash, tsp, piece, leaf, count, top (= fill the glass)
 window.OHBAR = {
   cats: [
     { id: 'cocktail', en: 'Cocktails', ko: '칵테일' },
+    { id: 'mocktail', en: 'Mocktails', ko: '무알콜 칵테일' },
     { id: 'tea', en: 'Tea & latte', ko: '차 · 라떼' },
     { id: 'boba', en: 'Boba & milk tea', ko: '보바 · 밀크티' }
   ],
@@ -34,6 +35,30 @@ window.OHBAR = {
         { en: 'Fill the glass with ice.', ko: '잔에 얼음을 가득 채운다.' },
         { en: 'Top with soda and stir lightly from the bottom.', ko: '탄산수로 잔을 채우고 바닥부터 가볍게 젓는다.', items: [['Soda water', '탄산수', 1, 'top']] },
         { en: 'Garnish with a mint sprig and a lime slice.', ko: '민트 줄기와 라임 슬라이스로 장식한다.', items: [['Mint sprig', '민트 줄기', 1, 'piece'], ['Lime slice', '라임 슬라이스', 1, 'piece']] }
+      ]
+    },
+    {
+      id: 'ocean-breeze', cat: 'cocktail', en: 'Ocean Breeze', ko: '오션 브리즈',
+      desc: { en: 'Blue curaçao and white rum with lemonade.', ko: '블루 큐라소와 화이트 럼에 레모네이드를 섞은 바다색 칵테일.' },
+      has: ['alcohol'],
+      img: 'ocean-breeze.svg',
+      steps: [
+        { en: 'Put ice in the shaker and add everything.', ko: '셰이커에 얼음을 넣고 재료를 모두 붓는다.', items: [['Blue curaçao', '블루 큐라소', 30, 'ml'], ['White rum', '화이트 럼', 30, 'ml'], ['Lemonade', '레모네이드', 120, 'ml']] },
+        { en: 'Shake until well chilled. If the lemonade is fizzy, stir in the glass instead.', ko: '충분히 차가워지도록 흔든다. 탄산 레모네이드라면 흔들지 말고 잔에서 젓는다.' },
+        { en: 'Strain into a tall glass filled with ice.', ko: '얼음을 채운 긴 잔에 걸러 따른다.' },
+        { en: 'Garnish with a lemon slice and blueberries.', ko: '레몬 슬라이스와 블루베리로 장식한다.', items: [['Lemon slice', '레몬 슬라이스', 1, 'piece'], ['Blueberries', '블루베리', 3, 'count']] }
+      ]
+    },
+    {
+      id: 'shirley-temple', cat: 'mocktail', en: 'Shirley Temple', ko: '셜리 템플',
+      desc: { en: 'Ginger ale with grenadine, lime and a cherry. No alcohol.', ko: '진저에일에 그레나딘과 라임, 체리를 더한 음료. 술이 들어가지 않아요.' },
+      has: ['nonalcoholic'],
+      img: 'shirley-temple.svg',
+      steps: [
+        { en: 'Fill a tall glass with ice.', ko: '긴 잔에 얼음을 가득 채운다.' },
+        { en: 'Pour in the grenadine and lime juice.', ko: '그레나딘 시럽과 라임즙을 붓는다.', items: [['Grenadine', '그레나딘 시럽', 30, 'ml'], ['Lime juice', '라임즙', 15, 'ml']] },
+        { en: 'Slowly add the ginger ale and stir lightly.', ko: '진저에일을 천천히 붓고 가볍게 젓는다.', items: [['Ginger ale', '진저에일', 200, 'ml']] },
+        { en: 'Garnish with a maraschino cherry.', ko: '마라스키노 체리를 올린다.', items: [['Maraschino cherry', '마라스키노 체리', 1, 'count']] }
       ]
     },
     {
