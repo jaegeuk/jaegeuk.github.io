@@ -17,26 +17,28 @@ window.OHBAR = {
   drinks: [
     {
       id: 'old-fashioned', cat: 'cocktail', en: 'Bourbon Old Fashioned', ko: '버번 올드 패션드',
-      desc: { en: 'Bourbon stirred with sugar and bitters over one large ice cube, with orange peel.', ko: '버번에 설탕과 비터스를 넣고 큰 얼음 위에서 저어 오렌지 향을 입힌 칵테일.' },
-      points: { en: ['Vanilla and caramel notes from the bourbon', 'Strong, one to sip slowly', 'Softens as the ice melts'],
-        ko: ['버번의 바닐라·캐러멜 향이 중심', '도수가 높아 천천히 마시는 한 잔', '얼음이 녹을수록 부드러워져요'] },
+      desc: { en: 'Bourbon stirred with maple syrup and bitters over one large ice cube, with orange peel.', ko: '버번에 메이플 시럽과 비터스를 넣고 큰 얼음 위에서 저어 오렌지 향을 입힌 칵테일.' },
+      points: { en: ['Bourbon vanilla and caramel with maple sweetness', 'Strong, one to sip slowly', 'Softens as the ice melts'],
+        ko: ['버번의 바닐라 향에 메이플의 달콤함', '도수가 높아 천천히 마시는 한 잔', '얼음이 녹을수록 부드러워져요'] },
       story: {
         en: [
           'In 1806 an American newspaper described a "cocktail" as spirits, sugar, water and bitters. That is exactly this drink.',
           'As cocktails got fancier in the late 1800s, people asked for one made the "old-fashioned" way, and the name stuck.',
-          'Bourbon is at least 51% corn and ages in new charred oak, which gives the vanilla and caramel.'
+          'Bourbon is at least 51% corn and ages in new charred oak, which gives the vanilla and caramel.',
+          'The classic uses sugar. Ours uses maple syrup, which blends in without muddling and suits the oak.'
         ],
         ko: [
           '1806년 미국 신문이 "칵테일"을 술, 설탕, 물, 비터스를 섞은 음료라고 풀이했는데, 올드 패션드가 바로 그 구성이에요.',
           '19세기 후반 칵테일이 화려해지자 손님들이 "옛날 방식(old-fashioned)으로" 달라고 하던 말이 이름이 됐다고 해요.',
-          '버번은 옥수수를 51% 이상 쓰고 속을 태운 새 오크통에서 숙성해요. 바닐라와 캐러멜 향이 여기서 나와요.'
+          '버번은 옥수수를 51% 이상 쓰고 속을 태운 새 오크통에서 숙성해요. 바닐라와 캐러멜 향이 여기서 나와요.',
+          '원래는 설탕을 쓰지만 우리 집은 메이플 시럽을 써요. 으깨지 않아도 잘 섞이고, 버번의 오크 향과 잘 어울려요.'
         ]
       },
       has: ['alcohol'],
       img: 'old-fashioned.svg',
       steps: [
-        { en: 'Muddle in a rocks glass until the sugar dissolves.', ko: '온더록스 잔에 넣고 설탕이 녹을 때까지 으깬다.', items: [['Sugar cube', '각설탕', 1, 'cube'], ['Angostura bitters', '앙고스투라 비터스', 2, 'dash'], ['Water', '물', 1, 'tsp']] },
-        { en: 'Add the bourbon and stir.', ko: '버번을 붓고 젓는다.', items: [['Bourbon', '버번 위스키', 60, 'ml']] },
+        { en: 'Put the maple syrup and bitters in a rocks glass.', ko: '온더록스 잔에 메이플 시럽과 비터스를 넣는다.', items: [['Maple syrup', '메이플 시럽', 1 / 4, 'oz'], ['Bitters', '비터스', 2, 'dash']] },
+        { en: 'Add the bourbon and stir until the syrup blends in.', ko: '버번을 붓고 시럽이 풀릴 때까지 젓는다.', items: [['Bourbon', '버번 위스키', 60, 'ml']] },
         { en: 'Add one large ice cube and stir for 20 to 30 seconds, until well chilled.', ko: '큰 얼음 하나를 넣고 충분히 차가워지도록 20~30초 젓는다.' },
         { en: 'Twist the orange peel over the glass, rub it around the rim and drop it in.', ko: '오렌지 껍질을 잔 위에서 비틀어 향을 내고, 잔 입구에 문지른 뒤 넣는다.', items: [['Orange peel', '오렌지 껍질', 1, 'piece']] }
       ]
