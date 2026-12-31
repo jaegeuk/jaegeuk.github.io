@@ -1,5 +1,6 @@
 // Oh Bar: guest menu (#menu), bartender recipes (#bartender, #<drink id>) and a
-// QR code for guests (#qr). The QR opens ?guest, which shows the menu only.
+// QR code for guests (#qr). The QR opens ?guest=<bar code>: the menu only, with
+// ordering. Orders arrive on the bartender's #orders screen (see order.js).
 (function () {
   'use strict';
   var D = window.OHBAR, view = document.getElementById('view');
@@ -8,13 +9,34 @@
   if (lang !== 'ko' && lang !== 'en') lang = (navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
   var guest = /[?&]guest\b/.test(location.search);
   document.body.classList.toggle('guest', guest);
+  var room = (/[?&]guest=([a-z0-9]{8})\b/.exec(location.search) || [])[1];
+  var host = window.OHORDER.host, me = window.OHORDER.guest;
+  var move = (/[?&]host=([a-z0-9]{8})\b/.exec(location.search) || [])[1];
+  if (move) { host.adopt(move); history.replaceState(null, '', location.pathname + '#orders'); }
+  var cart = {}, sending = false, allOpen = false;
   var glasses = {}, done = {};   /* per drink, for this visit only */
 
   var T = {
-    ko: { menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍으면 메뉴가 열려요', print: '인쇄하기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
+    ko: { orders: '주문', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
+      add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
+      sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
+      gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '지금은 주문 화면이 꺼져 있어요. 직접 말씀해 주세요.',
+      my: '내 주문', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
+      start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
+      none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
+      move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
+      menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍고 주문하세요', print: '인쇄하기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
       soon: '준비 중이에요.', alcohol: '알코올', nonalcoholic: '무알콜', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
-    en: { menu: 'Menu', bartender: 'Bartender', qr: 'Guest QR', tagQ: 'Show this screen to guests, or print it for the bar.', scan: 'Scan with your camera to see the menu', print: 'Print', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
+    en: { orders: 'Orders', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
+      add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
+      sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
+      gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The order screen is off right now. Please tell your host.',
+      my: 'My orders', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
+      start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
+      none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
+      move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
+      menu: 'Menu', bartender: 'Bartender', qr: 'Guest QR', tagQ: 'Show this screen to guests, or print it for the bar.', scan: 'Scan with your camera to order', print: 'Print', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
       soon: 'Coming soon.', alcohol: 'Alcohol', nonalcoholic: 'Alcohol-free', caffeine: 'Caffeine', dairy: 'Dairy', prep: 'Ingredients', glass: 'glass', less: 'One glass fewer', more: 'One glass more',
       steps: 'Steps (one glass at a time)', reset: 'Start over', card: 'Photo of the recipe card', lang: '한국어' }
   };
@@ -62,6 +84,7 @@
       g.ds.forEach(function (d) {
         var a = el('article', 'b-drink', null, picture(d), names(d, 'h3'), el('p', 'b-desc', d.desc[lang]));
         if (d.has && d.has.length) a.appendChild(el('p', 'b-has', d.has.map(t).join(' · ')));
+        if (room) a.appendChild(counter(d));
         grid.appendChild(a);
       });
       if (g.ds.length) s.appendChild(grid);
@@ -81,7 +104,7 @@
     function fill() {
       glasses[d.id] = n;
       count.textContent = lang === 'ko' ? n + t('glass') : n + ' ' + t('glass') + (n > 1 ? 'es' : '');
-      less.disabled = n <= 1; more.disabled = n >= 12;
+      less.disabled = n <= 1; more.disabled = n >= 99;
       list.textContent = '';
       d.steps.forEach(function (s) {
         (s.items || []).forEach(function (i) {
@@ -133,22 +156,207 @@
   function bartender() {
     var nav = el('nav', 'b-jump');
     nav.setAttribute('aria-label', t('bartender'));
-    view.appendChild(nav);
+    var q = host.queue(), queued = {}, all = view;
+    q.forEach(function (x) { queued[x.id] = 1; });
+    if (q.length) {                        /* ordered drinks first, already scaled */
+      view.appendChild(el('h2', 'b-now', t('todo') + ' · ' + glassesText(q.reduce(function (n, x) { return n + x.n; }, 0))));
+      q.forEach(function (x) {
+        var d = drink(x.id); if (!d) return;
+        glasses[d.id] = x.n;
+        var a = recipe(d), who = el('ul', 'b-who');
+        x.who.forEach(function (w) {
+          who.appendChild(el('li', '', null, el('b', '', (w.o.name || t('someone')) + ' · ' + glassesText(w.n)), w.o.note ? el('span', '', w.o.note) : null));
+        });
+        a.insertBefore(who, a.children[1]);
+        a.appendChild(button('b-solid', d[lang] + ' ' + glassesText(x.n) + ' ' + t('madeit'), function () {
+          delete glasses[d.id]; delete done[d.id];
+          host.made(d.id, x.who.map(function (w) { return w.o.id; }));
+        }));
+        view.appendChild(a);
+      });
+      all = el('details', 'b-all', null, el('summary', '', t('all')));
+      all.open = allOpen;
+      all.addEventListener('toggle', function () { allOpen = all.open; });
+      view.appendChild(all);
+    }
+    all.appendChild(nav);
     cats().forEach(function (g) {
       g.ds.forEach(function (d) {
+        if (queued[d.id]) return;
         var l = el('a', '', d[lang]); l.href = '#' + d.id; nav.appendChild(l);
-        view.appendChild(recipe(d));
+        all.appendChild(recipe(d));
       });
     });
   }
 
+  /* ---- ordering, guest side ---- */
+  function button(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
+  function drink(id) { return D.drinks.filter(function (d) { return d.id === id; })[0]; }
+  function total() { return Object.keys(cart).reduce(function (n, k) { return n + cart[k]; }, 0); }
+  function glassesText(n) { return lang === 'ko' ? n + t('glass') : n + ' ' + t('glass') + (n > 1 ? 'es' : ''); }
+  function list(items) {
+    return items.map(function (i) { var d = drink(i[0]); return (d ? d[lang] : i[0]) + ' × ' + i[1]; }).join(', ');
+  }
+  function counter(d, after) {
+    var box = el('div', 'b-add');
+    function put(n, focus) {
+      if (n > 0) cart[d.id] = Math.min(n, 20); else delete cart[d.id];
+      fill(); bar(); if (after) after();
+      if (focus && box.isConnected) box.lastChild.focus();
+    }
+    function fill() {
+      var n = cart[d.id] || 0;
+      box.textContent = '';
+      if (!n) { box.appendChild(button('b-first', t('add'), function () { put(1, true); })); box.lastChild.setAttribute('aria-label', d[lang] + ' ' + t('add')); return; }
+      var l = button('', '−', function () { put(n - 1, true); }), m = button('', '+', function () { put(n + 1, true); });
+      l.setAttribute('aria-label', d[lang] + ' ' + t('less')); m.setAttribute('aria-label', d[lang] + ' ' + t('more'));
+      box.appendChild(l); box.appendChild(el('output', '', n)); box.appendChild(m);
+    }
+    fill();
+    return box;
+  }
+  var cartbar = document.getElementById('cartbar'), sheet = document.getElementById('sheet');
+  function bar() {
+    var n = total();
+    cartbar.hidden = !n; cartbar.textContent = '';
+    document.body.classList.toggle('has-cart', !!n);
+    if (n) cartbar.appendChild(button('b-solid', t('view') + ' · ' + glassesText(n), openSheet));
+  }
+  function openSheet() {
+    sheet.textContent = '';
+    var form = el('form'), rows = el('ul', 'b-ing');
+    function fill() {
+      if (!total()) { sheet.close(); return; }
+      rows.textContent = '';
+      D.drinks.forEach(function (d) { if (cart[d.id]) rows.appendChild(el('li', '', null, el('span', '', d[lang]), counter(d, fill))); });
+    }
+    fill();
+    function field(key, max) {
+      var i = el('input'); i.type = 'text'; i.maxLength = max; i.id = 'f-' + key; i.autocomplete = key === 'name' ? 'given-name' : 'off';
+      var l = el('label', '', t(key)); l.htmlFor = i.id;
+      form.appendChild(l); form.appendChild(i);
+      return i;
+    }
+    form.appendChild(el('h2', '', t('yours'))); form.appendChild(rows);
+    var name = field('name', 30), note = field('note', 120), msg = el('p', 'b-msg'), go = el('button', 'b-solid', t('send'));
+    name.required = true; note.placeholder = t('notePh'); msg.setAttribute('role', 'alert');
+    try { name.value = localStorage.getItem('ohbar-name') || ''; } catch (e) { /* storage off */ }
+    go.type = 'submit';
+    form.appendChild(msg); form.appendChild(go);
+    form.appendChild(button('b-plain', t('back'), function () { sheet.close(); }));
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (sending || !name.value.trim()) return;
+      sending = true; go.disabled = true; go.textContent = t('sending'); msg.textContent = '';
+      try { localStorage.setItem('ohbar-name', name.value.trim()); } catch (x) { /* storage off */ }
+      var items = Object.keys(cart).map(function (k) { return [k, cart[k]]; });
+      form.inert = true;
+      me.send(items, name.value.trim(), note.value.trim(), function (ok) {
+        sending = false; form.inert = false; go.disabled = false; go.textContent = t('send');
+        if (!ok) { msg.textContent = t('failed'); return; }
+        cart = {}; sheet.close(); bar(); view.dataset.now = ''; draw(false); window.scrollTo(0, 0);
+      });
+    };
+    sheet.appendChild(form);
+    if (!sheet.open) sheet.showModal();
+  }
+  sheet.addEventListener('cancel', function (e) { if (sending) e.preventDefault(); });
+  sheet.addEventListener('close', function () { if (room) { view.dataset.now = ''; draw(false); } });
+  function guestStatus() {
+    var live = document.getElementById('live'), box = document.getElementById('mine');
+    live.textContent = t('g' + me.state); live.dataset.s = me.state;
+    box.textContent = '';
+    if (!me.orders.length) return;
+    var ul = el('ul', 'b-mine');
+    me.orders.slice().reverse().forEach(function (o) {
+      var li = el('li', '', null, el('b', '', t('s_' + o.status)), el('span', '', list(o.items)));
+      li.dataset.s = o.status; ul.appendChild(li);
+    });
+    box.appendChild(el('section', '', null, el('h2', '', t('my')), ul));
+  }
+
+  /* ---- ordering, bartender side ---- */
+  var audio = null;
+  function wakeAudio() {
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!A || !host.on) return;
+    if (!audio) audio = new A();
+    if (audio.state === 'suspended') audio.resume();
+  }
+  document.addEventListener('click', wakeAudio);
+  host.fresh = function () {
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (!audio) return;
+    [[880, 0], [1175, 0.18]].forEach(function (n) {
+      var o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + n[1];
+      o.frequency.value = n[0]; g.gain.setValueAtTime(0.3, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.5);
+      o.connect(g); g.connect(audio.destination); o.start(at); o.stop(at + 0.5);
+    });
+  };
+  function ticket(o) {
+    var time = new Date(o.at).toLocaleTimeString(lang === 'ko' ? 'ko-KR' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+    var a = el('article', 'b-ticket', null, el('div', 'b-row', null, el('h2', '', o.name || t('someone')), el('span', 'b-alt', time)));
+    a.dataset.s = o.status;
+    var ul = el('ul', 'b-ing');
+    o.items.forEach(function (i) {
+      var d = drink(i[0]); if (!d) return;
+      var l = el('a', '', d[lang]); l.href = '#' + d.id;
+      ul.appendChild(el('li', o.made && o.made[d.id] ? 'b-made' : '', null, l, el('b', '', glassesText(i[1]))));
+    });
+    a.appendChild(ul);
+    if (o.note) a.appendChild(el('p', 'b-note', o.note));
+    var next = o.status === 'new' ? ['make', 'making'] : ['finish', 'done'];
+    a.appendChild(el('div', 'b-acts', null, button('b-solid', t(next[0]), function () { host.set(o.id, next[1]); }),
+      button('b-plain', t('cancel'), function () { host.set(o.id, 'cancelled'); })));
+    return a;
+  }
+  function orders() {
+    var s = el('p', 'b-live', t(host.state)); s.dataset.s = host.state === 'ready' ? 'ready' : host.state === 'off' ? 'closed' : 'wait';
+    view.appendChild(s);
+    if (!host.on) view.appendChild(button('b-solid', t('start'), function () { host.start(); wakeAudio(); }));
+    var open = host.orders.filter(function (o) { return o.status === 'new' || o.status === 'making'; });
+    var past = host.orders.filter(function (o) { return o.status === 'done' || o.status === 'cancelled'; }).reverse();
+    if (host.on && !open.length) view.appendChild(el('p', 'b-soon', t('none')));
+    var grid = el('div', 'b-tickets');
+    open.forEach(function (o) { grid.appendChild(ticket(o)); });
+    view.appendChild(grid);
+    if (past.length) {
+      var ul = el('ul', 'b-past');
+      past.forEach(function (o) { ul.appendChild(el('li', '', (o.name || t('someone')) + ' · ' + list(o.items) + ' · ' + t('p_' + o.status))); });
+      view.appendChild(el('section', '', null, el('h2', '', t('past')), ul, button('b-plain', t('clear'), function () { host.clear(); })));
+    }
+    var foot = el('div', 'b-acts');
+    if (host.on) foot.appendChild(button('b-plain', t('stop'), function () { host.stop(); }));
+    foot.appendChild(button('b-plain', t('move'), function (e) {
+      var url = location.origin + location.pathname + '?host=' + host.code() + '#orders', b = e.currentTarget;
+      if (navigator.share) navigator.share({ title: 'Oh Bar', url: url }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { b.textContent = t('moved'); }, function () { window.prompt('', url); });
+      else window.prompt('', url);
+    }));
+    view.appendChild(foot);
+  }
+  function badge() {
+    var n = guest ? 0 : host.waiting(), b = document.querySelector('[data-mode="orders"]');
+    b.textContent = t('orders') + (n ? ' ' + n : '');
+    b.classList.toggle('b-hot', n > 0);
+    document.title = (n ? '(' + n + ') ' : '') + 'Oh Bar';
+  }
+  host.change = function () {
+    if (guest) return;
+    badge();
+    if (!/^(orders|bartender)/.test(view.dataset.now)) return;
+    var y = window.scrollY;
+    view.dataset.now = ''; draw(false); window.scrollTo(0, y);
+  };
+  me.change = function () { if (room) guestStatus(); };
+
   function qr() {
-    var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?guest';
+    var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?guest=' + host.code();
     var code = el('div', 'b-code');
     window.TVQR.renderSvg(code, url, { ecc: 'M', margin: 4 });
     var svg = code.querySelector('svg');
     if (svg) svg.setAttribute('aria-label', t('scan'));
-    var link = el('a', '', url.replace(/^https?:\/\//, '')); link.href = url;
+    var link = el('a', '', url.replace(/^https?:\/\//, '').replace(/\?.*/, '')); link.href = url;
     var print = el('button', 'b-print', t('print'));
     print.type = 'button';
     print.onclick = function () { window.print(); };
@@ -161,9 +369,9 @@
     var id = location.hash.slice(1);
     if (guest) id = 'menu';
     var isDrink = D.drinks.some(function (d) { return d.id === id; });
-    var mode = isDrink || id === 'bartender' ? 'bartender' : id === 'qr' ? 'qr' : 'menu';
+    var mode = isDrink || id === 'bartender' ? 'bartender' : id === 'qr' || id === 'orders' ? id : 'menu';
     document.documentElement.lang = lang;
-    document.getElementById('tagline').textContent = t({ menu: 'tagM', bartender: 'tagB', qr: 'tagQ' }[mode]);
+    document.getElementById('tagline').textContent = t(room ? 'tagG' : { menu: 'tagM', bartender: 'tagB', orders: 'tagO', qr: 'tagQ' }[mode]);
     var lb = document.getElementById('lang'); lb.textContent = t('lang'); lb.lang = lang === 'ko' ? 'en' : 'ko';
     document.querySelectorAll('#mode button').forEach(function (b) {
       b.textContent = t(b.dataset.mode);
@@ -172,9 +380,15 @@
     if (view.dataset.now !== mode + lang) {
       view.dataset.now = mode + lang;
       view.textContent = '';
-      ({ menu: menu, bartender: bartender, qr: qr })[mode]();
+      ({ menu: menu, bartender: bartender, orders: orders, qr: qr })[mode]();
     }
-    if (scroll && isDrink) document.getElementById(id).scrollIntoView();
+    badge();
+    if (room) { guestStatus(); bar(); }
+    if (scroll && isDrink) {
+      var target = document.getElementById(id), box = target.closest('details');
+      if (box) box.open = true;
+      target.scrollIntoView();
+    }
   }
   document.querySelectorAll('#mode button').forEach(function (b) {
     b.onclick = function () { location.hash = b.dataset.mode; };
@@ -186,4 +400,5 @@
   };
   window.addEventListener('hashchange', function () { draw(true); });
   draw(true);
+  if (room) me.join(room); else if (!guest) window.OHORDER.resume();
 })();
