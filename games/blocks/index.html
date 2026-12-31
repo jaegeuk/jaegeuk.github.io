@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>블록 쌓기 · Jaegeuk Kim</title>
+  <meta name="description" content="떨어지는 블록을 돌려 쌓고 가로줄을 채워 지우는 게임. 키보드, 터치, 게임패드.">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="blocks.css?v=1">
+</head>
+<body class="blocks">
+  <div class="top">
+    <a href="../../#games">&larr; Jaegeuk Kim</a>
+    <h1 data-t="title">블록 쌓기</h1>
+    <button type="button" class="quiet" id="lang">EN</button>
+  </div>
+
+  <main class="stage" id="stage">
+    <div class="board-wrap">
+      <canvas id="board" role="img" aria-label="블록 쌓기"></canvas>
+      <div class="cover" id="cover">
+        <strong id="cover-title"></strong>
+        <p id="cover-text"></p>
+        <button type="button" class="solid" id="go"></button>
+      </div>
+    </div>
+
+    <aside class="info">
+      <div class="next"><span data-t="next">다음</span><canvas id="next" aria-hidden="true"></canvas></div>
+      <dl>
+        <div><dt data-t="score">점수</dt><dd id="score">0</dd></div>
+        <div><dt data-t="best">최고</dt><dd id="best">0</dd></div>
+        <div><dt data-t="lines">지운 줄</dt><dd id="lines">0</dd></div>
+        <div><dt data-t="level">단계</dt><dd id="level">1</dd></div>
+      </dl>
+      <button type="button" class="quiet" id="pause" data-t="pause">일시정지</button>
+      <div class="how">
+        <p id="keys"></p>
+        <p id="padline" role="status"></p>
+        <button type="button" class="quiet" id="padset" data-t="padset" hidden>버튼 다시 지정</button>
+      </div>
+    </aside>
+  </main>
+
+  <div class="touch" id="touch">
+    <button type="button" data-act="left" data-l="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-act="right" data-l="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" data-act="drop" data-l="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 7 7-7M5 12l7 7 7-7"/></svg></button>
+    <button type="button" data-act="rotate" data-l="rotate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5"/></svg></button>
+  </div>
+
+  <dialog id="setup" aria-labelledby="s-title">
+    <h2 id="s-title" data-t="stitle">게임패드 버튼 지정</h2>
+    <p class="s-name" id="s-name"></p>
+    <div id="s-pic"></div>
+    <p class="s-ask" id="s-ask" aria-live="assertive"></p>
+    <p class="s-err" id="s-err" role="status"></p>
+    <ol class="s-steps" id="s-steps"></ol>
+    <p class="s-move" id="s-move"></p>
+    <div class="s-row">
+      <button type="button" class="quiet" id="s-close"></button>
+      <button type="button" class="quiet" id="s-again" data-t="again">처음부터</button>
+      <button type="button" class="quiet" id="s-skip" data-t="skip">건너뛰기</button>
+      <button type="button" class="solid" id="s-done" data-t="play">시작</button>
+    </div>
+  </dialog>
+
+  <noscript>게임을 하려면 JavaScript를 켜 주세요. JavaScript is needed to play.</noscript>
+  <script src="../pad.js?v=1"></script>
+  <script src="blocks.js?v=1"></script>
+</body>
+</html>
