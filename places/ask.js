@@ -91,7 +91,7 @@
     text = text.trim(); if (!text) return;
     if (!window.Brain.on() && window.Wish.isTrip(text)) return hand(text);     // with Gemini on, it decides
     var my = ++job, box = $('answer'), smart = store('places-ai') === '1' && url(), order = window.Wish.read(text, 1)[0] || {}, want = order.want && order.want.q.length ? order.want : null, p = null;
-    box.textContent = ''; box.scrollTop = 0; layer.clearLayers(); $('ask-go').disabled = true;
+    box.textContent = ''; box.scrollTop = 0; document.querySelector('.p-side').scrollTop = 0; layer.clearLayers(); $('ask-go').disabled = true;
     var you = el('p', 't-say t-me', text), it = el('p', 't-say t-it', '찾는 중…'), ul = el('ul', 'p-list'), wrap = el('div', 'a-talk');
     wrap.appendChild(you); wrap.appendChild(it); box.appendChild(wrap); box.appendChild(ul);
     function live() { return my === job; }

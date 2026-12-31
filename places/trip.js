@@ -86,7 +86,7 @@
     return s.link || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + (s.addr ? ' ' + s.addr : cur.place ? ' ' + cur.place : ''));
   }
   function render() {
-    $('trip').hidden = !cur; $('guest').hidden = !guest;
+    $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat-form').style.display = cur && !guest ? '' : 'none';
     layer.clearLayers(); window.TripMap.clear(); renderPast();
     if (!cur) { msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
     day = Math.min(day, cur.days.length - 1);
@@ -837,7 +837,11 @@
   });
 
   /* ---- chat: say what you want and it goes into the route (wish.js reads the words) ---- */
-  function down() { var l = $('chat-log'); l.scrollTop = l.scrollHeight; }       // the log scrolls by itself; newest at the bottom
+  function down() {
+    var l = $('chat-log'), side = document.querySelector('.p-side'); l.scrollTop = l.scrollHeight;
+    if (document.body.classList.contains('m-wide')) $('big').click();            // the answer is in the list, not on the big map
+    requestAnimationFrame(function () { l.scrollTop = l.scrollHeight; side.scrollTop += l.getBoundingClientRect().bottom + 8 - side.getBoundingClientRect().bottom; });   // right above the box to type in
+  }       // the log scrolls by itself; newest at the bottom
   function bubble(who, text) { var li = el('li', 't-say t-' + who, text); $('chat-log').appendChild(li); down(); return li; }
   function apart(list, time) { return list.reduce(function (n, s) { return s.time ? Math.min(n, Math.abs(mins(s.time) - mins(time))) : n; }, 999); }
   function openTime(i, kind) {                             // a natural hour with nothing in it yet
@@ -1177,7 +1181,7 @@
         if (cur === trip) { day = idx[0]; render(); msg('일정을 넣었어요. 영업시간과 휴무일은 구글 맵에서 확인하세요.'); }
       }
       down();
-    }).catch(function () { wait.textContent = '지금은 일정을 짜지 못했어요. 잠시 뒤 다시 말해 주세요.'; }).then(function () { talking = false; known = {}; $('chat-go').disabled = false; });
+    }).catch(function () { wait.textContent = '지금은 일정을 짜지 못했어요. 잠시 뒤 다시 말해 주세요.'; }).then(function () { talking = false; known = {}; $('chat-go').disabled = false; down(); });
   }
   function modelName(m) { return window.Brain.modelName(m); }
 

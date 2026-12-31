@@ -14,7 +14,10 @@ html[data-sun="night"] .papp { --accent: #e58068; --on-accent: #1d1d1b; --danger
 /* the page fills the screen: map, a bar to drag, and a list that scrolls by itself */
 body.papp { display: flex; flex-direction: column; height: 100vh; height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
 .p-top { flex: none; }
-.p-main { max-width: none; width: 100%; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template: var(--map, 42%) 26px minmax(0, 1fr) / minmax(0, 1fr); }
+.p-main { max-width: none; width: 100%; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template: minmax(0, var(--map, 42%)) 26px minmax(0, 1fr) auto / minmax(0, 1fr); }
+/* the box to type in stays at the very bottom, under the list or the big map */
+.p-ask { display: grid; grid-template-columns: 1fr auto; gap: 8px; min-width: 0; border-top: 1px solid var(--rule); background: var(--bg);
+  padding: 8px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .p-split { position: relative; z-index: 2; cursor: row-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
 .p-split::before { content: ""; position: absolute; inset: 0; margin: auto; width: 48px; height: 5px; border-radius: 3px; background: var(--muted); opacity: 0.55; }
 .p-split:hover::before, .p-split.on::before { background: var(--accent); opacity: 1; }
@@ -25,10 +28,12 @@ body.papp { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 .p-locate[aria-pressed="true"] { color: #1a73e8; border-color: #1a73e8; }
 .p-dot { width: 18px; height: 18px; background: #1a73e8; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); }
 .p-map { height: 100%; z-index: 0; background: var(--rule); }
-.p-side { padding: 6px 16px 40px; min-width: 0; min-height: 0; overflow-y: auto; }
+.p-side { padding: 6px 16px 16px; min-width: 0; min-height: 0; overflow-y: auto; }
 @media (min-width: 900px) {
-  .p-main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 18px var(--side, 420px); }
-  .p-side { padding: 14px 16px 40px 4px; }
+  .p-main { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 18px var(--side, 420px); }
+  .p-mapbox, .p-split { grid-row: 1 / 3; }
+  .p-ask { grid-column: 3; padding-left: 4px; }
+  .p-side { padding: 14px 16px 16px 4px; }
 }
 
 .papp button, .papp input, .papp select, .papp textarea { font: inherit; }
@@ -177,7 +182,6 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 .t-me { align-self: flex-end; color: var(--on-accent); background: var(--accent); border-bottom-right-radius: 5px; }
 .t-it { align-self: flex-start; background: color-mix(in srgb, var(--fg) 7%, var(--bg)); border-bottom-left-radius: 5px; }
 .papp .t-undo { display: block; min-height: 36px; padding: 4px 0; font-size: 0.9rem; color: var(--link); background: none; border: 0; cursor: pointer; }
-#chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .t-must { color: var(--accent); margin-right: 6px; }
 .papp .t-inline { display: inline; min-height: 0; padding: 0; }
 #chat-ai { margin: 2px 0 6px; }
@@ -253,7 +257,9 @@ html[data-sun="night"] .m-label i.ok { color: #4fc797; }
 .papp .m-big { position: absolute; top: 10px; right: 12px; z-index: 1; border: 0; border-radius: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 .p-open > .m-big { visibility: hidden; }
 .m-wide .p-side, .m-wide .p-split { display: none; }
-.m-wide .p-main { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.m-wide .p-main { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.m-wide .p-mapbox { grid-row: 1; }
+.m-wide .p-ask { grid-column: 1; padding-left: 16px; }
 
 /* the conversations stay small and scroll inside */
 #chat-log { max-height: min(220px, 32dvh); overflow-y: auto; padding: 2px 4px 2px 0; }

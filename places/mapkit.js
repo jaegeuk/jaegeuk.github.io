@@ -311,6 +311,8 @@
   /* ---- updates: each release changes the version in sw.js, and an open page then reloads itself ---- */
   function app() {
     var v = (document.querySelector('script[src^="mapkit.js?v="]') || { src: '' }).src.split('v=')[1];
+    // iOS leaves the page shifted up after the keyboard closes
+    document.addEventListener('focusout', function (e) { if (e.target.closest && e.target.closest('.p-ask')) setTimeout(function () { if (!document.querySelector('.p-ask input:focus')) window.scrollTo(0, 0); }, 60); });
     if (v) document.querySelector('.p-side').appendChild(el('p', 'p-meta', '버전 ' + v));
     if (!('serviceWorker' in navigator)) return;
     var had = !!navigator.serviceWorker.controller, due = false;

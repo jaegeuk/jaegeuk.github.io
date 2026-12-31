@@ -6,11 +6,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>여행 · 여행/맛집</title>
   <meta name="description" content="하루 동선과 맛집, 예약을 정리하고 가족과 링크로 나누는 여행 페이지.">
-  <script src="sun.js?v=29"></script>
+  <script src="sun.js?v=30"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=29">
+  <link rel="stylesheet" href="places.css?v=30">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -71,10 +71,6 @@
           <p id="chat-ai" class="p-meta"></p>
           <ul id="chat-log" aria-live="polite" tabindex="0" aria-label="대화"></ul>
           <div id="chat-ex" class="p-kinds"></div>
-          <form id="chat-form" autocomplete="off">
-            <input id="chat-in" maxlength="300" placeholder="예: 점심은 라멘, 오후에 온천" aria-label="원하는 것" enterkeyhint="send">
-            <button type="submit" id="chat-go" class="p-btn p-primary">보내기</button>
-          </form>
         </section>
         <section id="books" class="t-books" hidden>
           <h2>예약 챙기기</h2>
@@ -86,6 +82,10 @@
         <ul id="past-list" class="p-found"></ul>
       </details>
     </div>
+    <form id="chat-form" class="p-ask" autocomplete="off">
+      <input id="chat-in" maxlength="300" placeholder="예: 점심은 라멘, 오후에 온천" aria-label="원하는 것" enterkeyhint="send">
+      <button type="submit" id="chat-go" class="p-btn p-primary">보내기</button>
+    </form>
   </main>
 
   <dialog id="trip-dlg" class="p-dialog" aria-labelledby="trip-title">
@@ -270,13 +270,13 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=29"></script>
-  <script src="mapkit.js?v=29"></script>
-  <script src="brain.js?v=29"></script>
-  <script src="wish.js?v=29"></script>
-  <script src="booking.js?v=29"></script>
-  <script src="sync.js?v=29"></script>
-  <script src="tripmap.js?v=29"></script>
-  <script src="trip.js?v=29"></script>
+  <script src="mapstyle.js?v=30"></script>
+  <script src="mapkit.js?v=30"></script>
+  <script src="brain.js?v=30"></script>
+  <script src="wish.js?v=30"></script>
+  <script src="booking.js?v=30"></script>
+  <script src="sync.js?v=30"></script>
+  <script src="tripmap.js?v=30"></script>
+  <script src="trip.js?v=30"></script>
 </body>
 </html>
