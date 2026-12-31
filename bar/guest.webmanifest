@@ -1,0 +1,16 @@
+{
+  "id": "/bar/guest",
+  "name": "Oh Bar 메뉴",
+  "short_name": "Oh Bar 메뉴",
+  "description": "Oh Bar 메뉴 보고 주문하기",
+  "lang": "ko",
+  "start_url": "./?guest",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdfdfb",
+  "theme_color": "#66691f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
