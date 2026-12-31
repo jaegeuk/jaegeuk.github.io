@@ -1,17 +1,20 @@
-// Oh Bar: guest menu (#menu) and bartender recipes (#bartender, #<drink id>).
+// Oh Bar: guest menu (#menu), bartender recipes (#bartender, #<drink id>) and a
+// QR code for guests (#qr). The QR opens ?guest, which shows the menu only.
 (function () {
   'use strict';
   var D = window.OHBAR, view = document.getElementById('view');
   var lang;
   try { lang = localStorage.getItem('lang'); } catch (e) { /* storage off */ }
   if (lang !== 'ko' && lang !== 'en') lang = (navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
+  var guest = /[?&]guest\b/.test(location.search);
+  document.body.classList.toggle('guest', guest);
   var glasses = {}, done = {};   /* per drink, for this visit only */
 
   var T = {
-    ko: { menu: '손님 메뉴', bartender: '바텐더', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
+    ko: { menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍으면 메뉴가 열려요', print: '인쇄하기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
       soon: '준비 중이에요.', alcohol: '알코올', nonalcoholic: '무알콜', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
-    en: { menu: 'Menu', bartender: 'Bartender', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
+    en: { menu: 'Menu', bartender: 'Bartender', qr: 'Guest QR', tagQ: 'Show this screen to guests, or print it for the bar.', scan: 'Scan with your camera to see the menu', print: 'Print', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
       soon: 'Coming soon.', alcohol: 'Alcohol', nonalcoholic: 'Alcohol-free', caffeine: 'Caffeine', dairy: 'Dairy', prep: 'Ingredients', glass: 'glass', less: 'One glass fewer', more: 'One glass more',
       steps: 'Steps (one glass at a time)', reset: 'Start over', card: 'Photo of the recipe card', lang: '한국어' }
   };
@@ -139,12 +142,28 @@
     });
   }
 
+  function qr() {
+    var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?guest';
+    var code = el('div', 'b-code');
+    window.TVQR.renderSvg(code, url, { ecc: 'M', margin: 4 });
+    var svg = code.querySelector('svg');
+    if (svg) svg.setAttribute('aria-label', t('scan'));
+    var link = el('a', '', url.replace(/^https?:\/\//, '')); link.href = url;
+    var print = el('button', 'b-print', t('print'));
+    print.type = 'button';
+    print.onclick = function () { window.print(); };
+    view.appendChild(el('div', 'b-qr', null, el('p', 'b-qrname', 'Oh Bar'), code,
+      el('p', 'b-scan', T.ko.scan), el('p', 'b-scan2', T.en.scan), link));
+    view.appendChild(print);
+  }
+
   function draw(scroll) {
     var id = location.hash.slice(1);
+    if (guest) id = 'menu';
     var isDrink = D.drinks.some(function (d) { return d.id === id; });
-    var mode = isDrink || id === 'bartender' ? 'bartender' : 'menu';
+    var mode = isDrink || id === 'bartender' ? 'bartender' : id === 'qr' ? 'qr' : 'menu';
     document.documentElement.lang = lang;
-    document.getElementById('tagline').textContent = t(mode === 'menu' ? 'tagM' : 'tagB');
+    document.getElementById('tagline').textContent = t({ menu: 'tagM', bartender: 'tagB', qr: 'tagQ' }[mode]);
     var lb = document.getElementById('lang'); lb.textContent = t('lang'); lb.lang = lang === 'ko' ? 'en' : 'ko';
     document.querySelectorAll('#mode button').forEach(function (b) {
       b.textContent = t(b.dataset.mode);
@@ -153,7 +172,7 @@
     if (view.dataset.now !== mode + lang) {
       view.dataset.now = mode + lang;
       view.textContent = '';
-      (mode === 'menu' ? menu : bartender)();
+      ({ menu: menu, bartender: bartender, qr: qr })[mode]();
     }
     if (scroll && isDrink) document.getElementById(id).scrollIntoView();
   }
