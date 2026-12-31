@@ -26,7 +26,7 @@
   }
   function amount(n, unit) {
     if (unit === 'top') return lang === 'ko' ? '적당량' : 'to top';
-    if (unit === 'ml') return n + ' ml';
+    if (unit === 'ml' || unit === 'g') return n + ' ' + unit;
     if (lang === 'ko') return n + ({ scoop: '스쿱', shot: '샷', cube: '개', dash: '대시', tsp: '작은술', piece: '조각', leaf: '장', count: '개' }[unit] || ' ' + unit);
     if (unit === 'count') return String(n);
     if (unit === 'leaf') return n + (n > 1 ? ' leaves' : ' leaf');

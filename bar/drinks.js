@@ -1,14 +1,15 @@
 // Oh Bar menu. To add a drink, copy one block below; the guest menu and
 // the bartender recipes both read this file.
-//   cat   : 'cocktail' | 'mocktail' | 'tea' | 'boba'
+//   cat   : 'cocktail' | 'mocktail' | 'leaf' | 'tea' | 'boba'
 //   img   : 3:4 picture in bar/img/ (optional)    card: photo of the recipe card (optional)
 //   steps : { en, ko, items: [[en, ko, amount for one glass, unit]] }
-//           units: ml, scoop, shot, cube, dash, tsp, piece, leaf, count, top (= fill the glass)
+//           units: ml, g, scoop, shot, cube, dash, tsp, piece, leaf, count, top (= fill the glass)
 window.OHBAR = {
   cats: [
     { id: 'cocktail', en: 'Cocktails', ko: '칵테일' },
     { id: 'mocktail', en: 'Mocktails', ko: '무알콜 칵테일' },
-    { id: 'tea', en: 'Tea & latte', ko: '차 · 라떼' },
+    { id: 'leaf', en: 'Hot tea', ko: '따뜻한 차' },
+    { id: 'tea', en: 'Iced tea & latte', ko: '아이스티 · 라떼' },
     { id: 'boba', en: 'Boba & milk tea', ko: '보바 · 밀크티' }
   ],
   drinks: [
@@ -59,6 +60,72 @@ window.OHBAR = {
         { en: 'Pour in the grenadine and lime juice.', ko: '그레나딘 시럽과 라임즙을 붓는다.', items: [['Grenadine', '그레나딘 시럽', 30, 'ml'], ['Lime juice', '라임즙', 15, 'ml']] },
         { en: 'Slowly add the ginger ale and stir lightly.', ko: '진저에일을 천천히 붓고 가볍게 젓는다.', items: [['Ginger ale', '진저에일', 200, 'ml']] },
         { en: 'Garnish with a maraschino cherry.', ko: '마라스키노 체리를 올린다.', items: [['Maraschino cherry', '마라스키노 체리', 1, 'count']] }
+      ]
+    },
+    {
+      id: 'green-tea', cat: 'leaf', en: 'Green Tea', ko: '녹차',
+      desc: { en: 'Fresh and grassy, brewed cooler so it stays sweet.', ko: '풋풋하고 산뜻한 차. 낮은 온도로 우려 떫지 않게.' },
+      has: ['caffeine'],
+      img: 'green-tea.svg',
+      steps: [
+        { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
+        { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Green Tea leaves', '녹차 잎', 2, 'g']] },
+        { en: 'Bring the water to about 80°C (176°F).', ko: '물을 80°C 정도로 맞춘다.', items: [['Water', '물', 200, 'ml']] },
+        { en: 'Pour and steep for 2 minutes.', ko: '물을 붓고 2분 우린다.' },
+        { en: 'Strain into the cup. The same leaves can be steeped again.', ko: '걸러서 잔에 따른다. 같은 잎으로 더 우려도 된다.' }
+      ]
+    },
+    {
+      id: 'white-tea', cat: 'leaf', en: 'White Tea', ko: '백차',
+      desc: { en: 'Light and softly sweet, the least processed tea.', ko: '가공을 가장 적게 한, 은은하고 달큰한 차.' },
+      has: ['caffeine'],
+      img: 'white-tea.svg',
+      steps: [
+        { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
+        { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['White Tea leaves', '백차 잎', 3, 'g']] },
+        { en: 'Bring the water to about 85°C (185°F).', ko: '물을 85°C 정도로 맞춘다.', items: [['Water', '물', 200, 'ml']] },
+        { en: 'Pour and steep for 4 minutes.', ko: '물을 붓고 4분 우린다.' },
+        { en: 'Strain into the cup. The same leaves can be steeped again.', ko: '걸러서 잔에 따른다. 같은 잎으로 더 우려도 된다.' }
+      ]
+    },
+    {
+      id: 'oolong-tea', cat: 'leaf', en: 'Oolong Tea', ko: '우롱차',
+      desc: { en: 'Partly oxidized, floral with a roasted finish.', ko: '녹차와 홍차 사이. 꽃향기에 구수한 끝맛.' },
+      has: ['caffeine'],
+      img: 'oolong-tea.svg',
+      steps: [
+        { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
+        { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Oolong Tea leaves', '우롱차 잎', 3, 'g']] },
+        { en: 'Bring the water to about 95°C (203°F).', ko: '물을 95°C 정도로 맞춘다.', items: [['Water', '물', 200, 'ml']] },
+        { en: 'Pour and steep for 3 minutes.', ko: '물을 붓고 3분 우린다.' },
+        { en: 'Strain into the cup. The same leaves can be steeped again.', ko: '걸러서 잔에 따른다. 같은 잎으로 더 우려도 된다.' }
+      ]
+    },
+    {
+      id: 'black-tea', cat: 'leaf', en: 'Black Tea', ko: '홍차',
+      desc: { en: 'Fully oxidized, full-bodied and malty.', ko: '완전히 산화시킨 진하고 향이 깊은 차.' },
+      has: ['caffeine'],
+      img: 'black-tea.svg',
+      steps: [
+        { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
+        { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Black Tea leaves', '홍차 잎', 3, 'g']] },
+        { en: 'Bring the water to about 95°C (203°F).', ko: '물을 95°C 정도로 맞춘다.', items: [['Water', '물', 200, 'ml']] },
+        { en: 'Pour and steep for 3 minutes.', ko: '물을 붓고 3분 우린다.' },
+        { en: 'Strain into the cup. The same leaves can be steeped again.', ko: '걸러서 잔에 따른다. 같은 잎으로 더 우려도 된다.' }
+      ]
+    },
+    {
+      id: 'dark-tea', cat: 'leaf', en: 'Dark Tea (Pu-erh)', ko: '흑차 (보이차)',
+      desc: { en: 'Fermented and aged, earthy and smooth.', ko: '발효시켜 묵힌 차. 흙내음이 나고 부드러운 맛.' },
+      has: ['caffeine'],
+      img: 'dark-tea.svg',
+      steps: [
+        { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
+        { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Dark Tea (Pu-erh) leaves', '흑차 (보이차) 잎', 3, 'g']] },
+        { en: 'Rinse the leaves with a splash of boiling water and pour it off.', ko: '끓는 물을 조금 부어 찻잎을 한 번 헹구고 물은 버린다.' },
+        { en: 'Use water at a full boil (100°C / 212°F).', ko: '팔팔 끓인 물(100°C)을 쓴다.', items: [['Water', '물', 200, 'ml']] },
+        { en: 'Pour and steep for 3 minutes.', ko: '물을 붓고 3분 우린다.' },
+        { en: 'Strain into the cup. The same leaves can be steeped again.', ko: '걸러서 잔에 따른다. 같은 잎으로 더 우려도 된다.' }
       ]
     },
     {
