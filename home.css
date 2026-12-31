@@ -116,3 +116,8 @@ html[lang="ko"] .home .lead, html[lang="ko"] .home .card { word-break: keep-all;
 }
 .explorer .x-notelink:hover { border-color: var(--link); color: var(--link); text-decoration: none; }
 .home .brand-tag { white-space: nowrap; font-size: 0.78rem; }
+
+/* ---- Oh Bar panel ---- */
+.home .bar-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin-top: 12px; }
+.home .bar-pics a { color: var(--fg); font-size: 0.92rem; line-height: 1.4; word-break: keep-all; }
+.home .bar-pics img { display: block; width: 100%; height: auto; border-radius: 8px; margin-bottom: 8px; }

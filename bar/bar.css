@@ -1,0 +1,62 @@
+/* Oh Bar: olive ink from the recipe cards, pictures on their own drawing paper. */
+.bar { --olive: #66691f; --paper: #f1f0ea; --bg: #fdfdfb; word-break: keep-all; overflow-wrap: anywhere; }
+@media (prefers-color-scheme: dark) { .bar { --olive: #c3c777; --paper: #24241f; --bg: #161615; } }
+.bar main { max-width: 860px; padding: 20px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }
+.bar button { font: inherit; color: inherit; cursor: pointer; }
+.bar :focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
+.bar section { border: 0; padding: 0; margin: 0 0 44px; }
+.bar h3 { text-transform: none; letter-spacing: 0; color: var(--fg); margin: 0; font-size: 1rem; }
+
+.b-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+.b-top a { color: var(--muted); padding: 10px 0; }
+.b-top button { background: none; border: 0; color: var(--muted); padding: 10px 0 10px 16px; }
+.bar header { margin: 28px 0 36px; }
+.bar h1 { color: var(--olive); font-size: clamp(3.2rem, 15vw, 5.5rem); font-weight: 700; font-style: italic; letter-spacing: -0.04em; line-height: 1; }
+.bar .tagline { margin: 12px 0 22px; }
+.b-mode { display: inline-flex; border: 1px solid var(--olive); border-radius: 10px; overflow: hidden; }
+.b-mode button { background: none; border: 0; padding: 10px 20px; min-height: 44px; }
+.b-mode button[aria-pressed="true"] { background: var(--olive); color: var(--bg); font-weight: 600; }
+
+/* guest menu */
+.b-cat h2 { color: var(--olive); margin-bottom: 14px; }
+.b-soon { margin: 0; color: var(--muted); }
+.b-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 32px 22px; }
+.b-pic { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: var(--paper); }
+.b-nopic { display: grid; place-items: center; font-size: 3rem; font-weight: 700; font-style: italic; color: var(--olive); }
+.b-drink .b-names { margin-top: 12px; }
+.b-drink h3 { font-size: 1.2rem; line-height: 1.3; }
+.b-alt { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
+.b-desc { margin: 6px 0 0; font-size: 0.97rem; line-height: 1.5; }
+.b-has { margin: 6px 0 0; font-size: 0.85rem; color: var(--olive); }
+@media (max-width: 559px) {
+  .b-drink { display: grid; grid-template-columns: 38% 1fr; column-gap: 16px; align-content: center; grid-template-rows: 1fr auto auto 1fr; }
+  .b-drink .b-pic { grid-row: 1 / 5; }
+  .b-drink .b-names { align-self: end; margin: 0; }
+  .b-drink > p { grid-column: 2; }
+  .b-grid { gap: 22px; }
+}
+
+/* bartender */
+.b-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+.b-jump a { color: var(--fg); background: var(--paper); border-radius: 8px; padding: 9px 13px; font-size: 0.92rem; }
+.b-recipe { max-width: 620px; padding-top: 24px; margin-bottom: 40px; border-top: 1px solid var(--rule); scroll-margin-top: 8px; }
+.b-head { display: flex; gap: 16px; align-items: center; }
+.b-head .b-pic { width: 84px; flex: none; }
+.b-head h2 { color: var(--olive); margin: 0; line-height: 1.25; }
+.b-row { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; min-height: 44px; }
+.b-count { display: flex; align-items: center; gap: 4px; }
+.b-count output { min-width: 5em; text-align: center; font-variant-numeric: tabular-nums; }
+.b-count button { width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 8px; background: none; font-size: 1.2rem; line-height: 1; }
+.b-count button:disabled { opacity: 0.35; cursor: default; }
+.b-ing li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.b-ing b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.b-reset { background: none; border: 0; padding: 10px 0 10px 12px; color: var(--muted) !important; font-size: 0.88rem !important; }
+.b-steps { list-style: none; margin: 0; padding: 0; }
+.b-steps button { display: flex; gap: 14px; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 10px 0; line-height: 1.5; }
+.b-num { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--olive); color: var(--olive); display: grid; place-items: center; font-size: 0.85rem; font-weight: 600; }
+.b-amt { display: block; font-weight: 600; }
+.b-steps [aria-pressed="true"] .b-num { background: var(--olive); color: var(--bg); }
+.b-steps [aria-pressed="true"] .b-do { color: var(--muted); text-decoration: line-through; }
+.b-card { margin-top: 16px; }
+.b-card summary { cursor: pointer; color: var(--olive); padding: 8px 0; }
+.b-card img { display: block; width: 100%; height: auto; border-radius: 6px; margin-top: 6px; }
