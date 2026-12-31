@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   var W = 9, H = 18;
-  var FIRST = 170, REPEAT = 45;          /* ms before a held direction repeats, and between repeats */
-  var FAST = 32, LOCK = 450, LOCK_FAST = 140, CLEAR = 420, DROPIN = 130, PER_LEVEL = 8;
+  var FIRST = 115, REPEAT = 24;          /* ms before a held direction repeats, and between repeats */
+  var FAST = 16, LOCK = 400, LOCK_FAST = 60, CLEAR = 230, DROPIN = 90, PER_LEVEL = 8;
   var POINTS = [0, 100, 250, 450, 700, 1000];
   var $ = function (id) { return document.getElementById(id); };
 
@@ -85,7 +85,8 @@
     fall = 0; lockT = 0; lockMoves = 0;
     plan = null;
     held.drop = false;                   /* a button still held from the last piece must be pressed again */
-    if (hits(piece.c, piece.x, piece.y)) gameOver();
+    if (hits(piece.c, piece.x, piece.y)) { early = []; gameOver(); return; }
+    early.splice(0).forEach(function (a) { if (a === 'rotate') rotate(); else if (a === 'drop') held.drop = wants.drop; else move(a === 'left' ? -1 : 1); });
   }
   function start() { demo = false; reset(); shown = 0; note = ''; state = 'playing'; Scene.time(1); spawn(); drawNext(); paintInfo(); paintCover(); Sound.play('start'); }
   function attract() { 
@@ -136,9 +137,9 @@
       p.c.forEach(function (q) { if (solid(q[0] + p.x, q[1] + p.y + 1)) dust(q[0] + p.x, q[1] + p.y + 1, hard ? 4 : 2); });
       Sound.play('land', hard); jolt = Math.max(jolt, hard ? 5 : 2); if (hard) Pads.rumble(70, 0.35);
     }
-    p.c.forEach(function (q, i) {
+    p.c.forEach(function (q) {
       var y = q[1] + p.y;
-      if (y < 0) out = true; else grid[y][q[0] + p.x] = { color: p.color, id: p.id, mark: i === 0 };
+      if (y < 0) out = true; else grid[y][q[0] + p.x] = { color: p.color, id: p.id };
     });
     piece = null; dirty = true;
     if (out) { gameOver(); return; }
@@ -220,19 +221,21 @@
   }
 
   /* ---- input: every device reports actions going down and up ---- */
-  var held = { left: false, right: false, drop: false }, dir = 0, dirT = 0, repeating = false;
-  function clearHeld() { held.left = held.right = held.drop = false; dir = 0; }
+  var held = { left: false, right: false, drop: false }, dir = 0, dirT = 0, repeating = false, early = [];
+  function clearHeld() { early = []; held.left = held.right = held.drop = false; dir = 0; }
+  var wants = {};                         /* really held down, whatever the game made of it */
   function press(a) {
     Sound.wake();
     if (a === 'pause') { if (state === 'playing') setPaused(true); else main(); return; }
     if (state !== 'playing') { if (a === 'rotate') main(); return; }
+    if (!piece && early.length < 4) early.push(a);          /* pressed while rows leave: kept for the next piece */
     if (a === 'rotate') { rotate(); return; }
-    held[a] = true;
+    held[a] = wants[a] = true;
     if (a !== 'drop') { dir = a === 'left' ? -1 : 1; dirT = 0; repeating = false; move(dir); }
   }
   function release(a) {
     if (!(a in held)) return;
-    held[a] = false;
+    held[a] = wants[a] = false;
     if (a === 'drop') return;
     dir = held.left ? -1 : held.right ? 1 : 0; dirT = 0; repeating = false;
   }
@@ -377,8 +380,8 @@
     parts = parts.filter(function (p) { p.t += dt; p.vy += 22 * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; return p.t < p.life; });
     pops = pops.filter(function (p) { p.t += dt; return p.t < p.life; });
     if (falling) { falling.t += dt; if (falling.t >= DROPIN) { falling = null; dirty = true; } }
-    if (piece) {                         /* the drawing glides after the real position */
-      var k = calm.matches ? 1 : 1 - Math.exp(-dt / 28);
+    if (piece) {                         /* where it is drawn */
+      var k = calm.matches || !demo ? 1 : 1 - Math.exp(-dt / 28);     /* only the title screen glides: in play, what you press is what you see */
       piece.sx += (piece.x - piece.sx) * k; piece.sy += (piece.y - piece.sy) * k; piece.lit = Math.max(0, piece.lit - dt / 130);
     }
     jolt *= Math.exp(-dt / 70); if (jolt < 0.2) jolt = 0;
@@ -432,10 +435,6 @@
       }
       if (!has(q[0], q[1] - 1)) { c.fillStyle = 'rgba(255,255,255,0.34)'; c.fillRect(X, Y + e, s, s * 0.1); }
       if (!has(q[0], q[1] + 1)) { c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(X, Y + s - e - s * 0.13, s, s * 0.14); }
-      if (q[2]) {                        /* stencilled plate */
-        c.fillStyle = 'rgba(255,255,255,0.88)'; c.fillRect(X + s * 0.22, Y + s * 0.34, s * 0.56, s * 0.34);
-        c.fillStyle = '#1b2438'; c.font = '400 ' + s * 0.3 + 'px "Blocks Display", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('JK', X + s / 2, Y + s * 0.525);
-      }
     });
     if (lit) { c.fillStyle = 'rgba(255,255,255,' + lit * 0.45 + ')'; list.forEach(function (q) { c.fillRect(q[0] * s, q[1] * s, s, s); }); }
     c.restore();
@@ -447,7 +446,7 @@
       r.forEach(function (b, x) {
         if (!b) return;
         var color = y >= dead ? 6 : b.color, k = b.id + ':' + dx + ':' + dy + ':' + color;
-        (groups[k] = groups[k] || { color: color, dx: dx, dy: dy, c: [] }).c.push([x, y, b.mark]);
+        (groups[k] = groups[k] || { color: color, dx: dx, dy: dy, c: [] }).c.push([x, y]);
       });
     });
     Object.keys(groups).forEach(function (k) {
@@ -480,10 +479,10 @@
       g.stroke();
     }
     if (clearing) {
-      var ct = clearing.t, k = Math.max(0, (ct - 110) / (CLEAR - 110)), rows = clearing.rows;
+      var ct = clearing.t, k = Math.max(0, (ct - 50) / (CLEAR - 50)), rows = clearing.rows;
       if (calm.matches) k = 0;
       heap(g, function (y) { var n = rows.indexOf(y); return n < 0 ? null : [(n % 2 ? -1 : 1) * k * k * (W + 1), 0]; });
-      g.fillStyle = 'rgba(255,255,255,' + Math.max(0, 0.85 - ct / 150) + ')'; rows.forEach(function (y) { g.fillRect(0, y * s, bw, s); });
+      g.fillStyle = 'rgba(255,255,255,' + Math.max(0, 0.85 - ct / 90) + ')'; rows.forEach(function (y) { g.fillRect(0, y * s, bw, s); });
     } else if (falling) {
       var f = 1 - Math.pow(falling.t / DROPIN, 2);
       heap(g, function (y) { return [0, -falling.by[y] * f]; });
@@ -492,12 +491,7 @@
       g.drawImage(pile, 0, 0, bw, bh);
     }
     if (piece) {
-      var d = 0; while (d < H && !hits(piece.c, piece.x, piece.y + d + 1)) d++;
-      if (d > 0 && !demo) {              /* where it will land */
-        g.save(); g.translate(piece.x * s, (piece.y + d) * s); outline(g, piece.c, s, s * 0.07, s * 0.06);
-        g.globalAlpha = 0.3; g.fillStyle = INK[piece.color]; g.fill(); g.restore();
-      }
-      g.save(); g.translate(sx, piece.sy * s); box(g, piece.c.map(function (q, i) { return [q[0], q[1], i === 0]; }), s, INK[piece.color], piece.lit); g.restore();
+      g.save(); g.translate(sx, piece.sy * s); box(g, piece.c, s, INK[piece.color], piece.lit); g.restore();
     }
     parts.forEach(function (p) { g.globalAlpha = 1 - p.t / p.life; g.fillStyle = p.color; g.fillRect(p.x * s, p.y * s, p.s * s, p.s * s); });
     g.globalAlpha = 1;

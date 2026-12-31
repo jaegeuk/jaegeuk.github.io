@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var KEY = 'game-pads', HAT = 9;                 /* axis 9 is the d-pad on pads the browser has no layout for */
-  var ON = 0.5, OFF = 0.35;                       /* stick must pass ON to start and fall under OFF to stop */
+  var ON = 0.35, OFF = 0.25;                      /* stick must pass ON to start and fall under OFF to stop */
   var ACTIONS = ['left', 'right', 'drop', 'rotate', 'pause'];
   var saved = load(), skipped = {}, stick = {}, setup = null;
 
@@ -44,7 +44,7 @@
     var r = {
       left: lean(k + 'l', -x), right: lean(k + 'r', x),
       /* pushing down only counts when it is clearly down, so a sloppy sideways push does not drop the piece */
-      drop: lean(k + 'd', Math.abs(y) > Math.abs(x) * 1.5 ? y - 0.1 : 0)
+      drop: lean(k + 'd', Math.abs(y) > Math.abs(x) * 1.5 ? y - 0.2 : 0)
     };
     r.left = r.left || held(p, m.left) || (std ? down(p, 14) : hat(p, 0.714));
     r.right = r.right || held(p, m.right) || (std ? down(p, 15) : hat(p, -0.428));
