@@ -272,3 +272,4 @@ html[data-sun="night"] .m-label i.ok { color: #4fc797; }
 .b-home { margin-top: 8px; white-space: normal; }
 .b-home .p-row { margin: 8px 0 0; }
 .t-go { display: block; margin-top: 6px; }
+.papp .t-undo[hidden] { display: none; }
