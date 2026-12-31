@@ -932,8 +932,24 @@
       .then(function (a) { clearTimeout(timer); return a; }, function (e) { clearTimeout(timer); throw e && e.ai ? e : { ai: 'busy' }; });
   }
   function find(id) { var r = null; cur.days.forEach(function (d, i) { d.forEach(function (s) { if (s.id === id) r = { s: s, i: i }; }); }); return r; }
+  // the stop an edit is about: by its id, else by its name (same day and time first)
+  function target(e) {
+    var f = e.id ? find(String(e.id)) : null, n = flat(e.name), l = []; if (f || n.length < 2) return f;
+    cur.days.forEach(function (d, i) { d.forEach(function (s) { var x = flat(s.name); if (x === n || (x.length > 1 && (x.indexOf(n) >= 0 || n.indexOf(x) >= 0))) l.push({ s: s, i: i, p: (x === n ? 4 : 0) + (i === Math.round(+e.day) - 1 ? 2 : 0) + (e.time && s.time === e.time ? 1 : 0) }); }); });
+    return l.sort(function (a, b) { return b.p - a.p; })[0] || null;
+  }
+  function booking(e) { var n = flat(e.name); return cur.info.filter(function (b) { return b.id === e.id; })[0] || (n.length > 1 && cur.info.filter(function (b) { var x = flat(b.name); return x.indexOf(n) >= 0 || n.indexOf(x) >= 0; })[0]) || null; }
+  // what keeps an answer from doing what was asked; '' when it is fine
+  var CHANGE = /(빼|뺀|뺄|지워|지우|삭제|없애|비워|취소|바꿔|바꾸|옮겨|옮기|넣어|추가|미뤄|당겨|변경)/;
+  function amiss(a, text) {
+    var l = Array.isArray(a.edits) ? a.edits : [];
+    if (a.action === 'answer' || a.action === 'edit' && !l.length) return CHANGE.test(text) && !/[?？]\s*$/.test(text) ? 'edits was empty, so nothing changed.' : '';
+    if (a.action !== 'edit') return '';
+    return l.map(function (e) { return !e ? '' : /^(remove|move|change|booked)$/.test(e.act) && !target(e) ? 'No stop in TRIP has id "' + str(e.id, 24) + '" or name "' + str(e.name, 60) + '".' : e.act === 'removebooking' && !booking(e) ? 'No booking has id "' + str(e.id, 24) + '".' : ''; }).filter(Boolean).slice(0, 5).join(' ');
+  }
+  var batch = { text: '', n: 0 };                          // the message being carried out, and how many stops it removes
   function doEdit(e) {
-    var i = Math.round(+e.day) - 1, time = /^\d\d:\d\d$/.test(e.time) && e.time < '24:00' ? e.time : '', f = e.id ? find(String(e.id)) : null;
+    var i = Math.round(+e.day) - 1, time = /^\d\d:\d\d$/.test(e.time) && e.time < '24:00' ? e.time : '', f = target(e), lost = function () { return Promise.resolve('⚠️ ' + (str(e.name, 60) || '말씀하신 곳') + ': 일정에서 못 찾아서 그대로예요.'); };
     var val = str(e.value, 20).trim(), done = function (t) { return Promise.resolve(t); }, kept = function (l) { return l.some(function (s) { return s.book === 'done'; }); };
     if (e.act === 'start') {
       var ds = /^(\d{4})-(\d\d)-(\d\d)$/.exec(val), dt = ds && new Date(+ds[1], ds[2] - 1, +ds[3]); if (!dt || dt.getMonth() !== ds[2] - 1 || val === cur.start) return done('');
@@ -945,16 +961,24 @@
       while (cur.days.length < len) cur.days.push([]); cur.days.length = len; return done('→ ' + len + '일로 바꿨어요.');
     }
     if (e.act === 'addday') { if (cur.days.length > 13 || !(i >= 0 && i <= cur.days.length)) return done(''); cur.days.splice(i, 0, []); return done('+ ' + dayName(i) + '을 새로 넣었어요.'); }
-    if (!(i >= 0 && i < cur.days.length)) return Promise.resolve('');
+    if (e.act === 'removebooking') { var bk = booking(e); if (!bk) return lost(); cur.info.splice(cur.info.indexOf(bk), 1); return done('− ' + bk.name + ' (실제 예약은 그대로예요. 캘린더에서 다시 가져오면 또 들어와요)'); }
+    if (e.act === 'remove') {
+      if (!f) return lost();
+      // several at once must not sweep a booking away by accident
+      if (f.s.book === 'done' && batch.n > 1 && flat(batch.text).indexOf(flat(f.s.name)) < 0) return done(f.s.name + '은(는) 예약한 곳이라 그대로 뒀어요. 빼려면 이름을 써서 말해 주세요.');
+      cur.days[f.i].splice(cur.days[f.i].indexOf(f.s), 1); return done('− ' + f.s.name + (f.s.book === 'done' ? ' (실제 예약은 그대로이니 따로 취소하세요)' : ''));
+    }
+    if (!(i >= 0 && i < cur.days.length)) return e.act === 'home' || e.act === 'tidy' ? done('') : done('⚠️ 그 날짜는 이 여행에 없어서 그대로예요.');
+    if (e.act === 'clearday') { var left = cur.days[i].filter(function (s) { return s.book === 'done'; }), cut = cur.days[i].length - left.length; cur.days[i] = left; return done((cut ? '− ' + dayName(i) + ' ' + cut + '곳을 뺐어요.' : dayName(i) + '에는 뺄 곳이 없어요.') + (left.length ? ' 예약한 곳은 그대로예요: ' + left.map(function (s) { return s.name; }).join(', ') : '')); }
     if (e.act === 'removeday') {
       if (cur.days.length < 2) return done('하루뿐인 여행이라 그날은 못 빼요.');
       if (kept(cur.days[i])) return done(dayName(i) + '에는 예약한 곳이 있어서 그대로 뒀어요.');
       var gone = dayName(i); cur.days.splice(i, 1); return done('− ' + gone + '을 뺐어요.');
     }
     if (e.act === 'swapdays') { var k2 = Math.round(+val) - 1; if (!(k2 >= 0 && k2 < cur.days.length) || k2 === i) return done(''); if (kept(cur.days[i].concat(cur.days[k2]))) return done('예약한 곳이 있는 날이라 바꾸지 않았어요.'); var tmp = cur.days[i]; cur.days[i] = cur.days[k2]; cur.days[k2] = tmp; return done('⇄ ' + (i + 1) + '일차와 ' + (k2 + 1) + '일차를 바꿨어요.'); }
-    if (e.act === 'booked') { if (!f || !/^(done|need|none)$/.test(val)) return done(''); f.s.book = val === 'none' ? '' : val; return done('✓ ' + f.s.name + ': ' + { done: '예약함', need: '예약 필요', none: '예약 표시를 지웠어요' }[val]); }
+    if (e.act === 'booked') { if (!f) return lost(); if (!/^(done|need|none)$/.test(val)) return done(''); f.s.book = val === 'none' ? '' : val; return done('✓ ' + f.s.name + ': ' + { done: '예약함', need: '예약 필요', none: '예약 표시를 지웠어요' }[val]); }
     if (e.act === 'change') {
-      if (!f) return done('');
+      if (!f) return lost();
       var ch = [], nm = str(e.name, 100).trim(), me = str(e.memo, 1000).trim(), old = f.s.name;
       if (time && time !== f.s.time) { ch.push((f.s.time ? f.s.time + ' → ' : '') + time); f.s.time = time; }
       if (nm && nm !== f.s.name) { ch.push('이름 "' + nm + '"'); f.s.name = nm; }
@@ -964,13 +988,10 @@
       f.s.auto = 0;                                        // chosen on purpose now, so clearing suggestions leaves it
       return done('✎ ' + old + ': ' + ch.join(', ') + (f.s.book === 'done' && ch[0].indexOf(time) >= 0 && time ? ' (실제 예약은 안 바뀌니 가게에 확인하세요)' : ''));
     }
-    if (e.act === 'remove' || e.act === 'move') {
-      if (!f) return Promise.resolve('');
-      if (f.s.book === 'done') return Promise.resolve(f.s.name + '은(는) 예약한 곳이라 그대로 뒀어요.');
-      cur.days[f.i].splice(cur.days[f.i].indexOf(f.s), 1);
-      if (e.act === 'remove') return Promise.resolve('− ' + f.s.name);
-      f.s.time = time || f.s.time; cur.days[i].push(f.s);
-      return Promise.resolve('→ ' + dayName(i) + ' ' + f.s.time + ' ' + f.s.name);
+    if (e.act === 'move') {
+      if (!f) return lost();
+      cur.days[f.i].splice(cur.days[f.i].indexOf(f.s), 1); f.s.time = time || f.s.time; cur.days[i].push(f.s);
+      return done('→ ' + dayName(i) + ' ' + f.s.time + ' ' + f.s.name + (f.s.book === 'done' ? ' (실제 예약은 안 바뀌니 가게에 확인하세요)' : ''));
     }
     if (e.act === 'home') return Promise.resolve(goHome(i, time || '18:00'));
     if (e.act === 'fill' || e.act === 'tidy') { day = i; return doWish({ act: e.act, text: '' }, i); }
@@ -1063,6 +1084,7 @@
       if (cur !== trip) return;
       used1 = a.model ? modelName(a.model) : '';
       if (a.reply) { said.push(str(a.reply, 600)); wait.textContent = said[0]; }
+      batch = { text: text, n: a.edits.filter(function (e) { return e && e.act === 'remove'; }).length };
       return a.edits.slice(0, 60).reduce(function (p, e) {
         return p.then(function () { return cur === trip && e ? doEdit(e) : ''; }).then(function (r) { if (r) { said.push(r); wait.textContent = said.join('\n'); down(); } if (cur === trip) render(); });
       }, Promise.resolve());
@@ -1070,6 +1092,8 @@
       said.push(window.Brain.why(e.ai));
       if (list.every(function (o) { return o.act !== 'none' && !(o.act === 'add' && o.name); })) { said.push('대신 간단히 처리했어요.'); return plain(); }
     })).then(function () {
+      // never leave "뺄게요" standing when nothing was done
+      if (pre && snap(trip) === was && (pre.edits.length || pre.miss)) { if (!said.some(function (x, k) { return k && x; })) said = [said[0], '⚠️ 하지만 일정은 바뀌지 않았어요. 장소 이름을 그대로 써서 다시 말해 주세요.'].filter(Boolean); }
       wait.textContent = said.join('\n') || '무엇을 넣을까요?';
       var full = wait.textContent;
       if (used1) wait.appendChild(el('span', 't-by', used1));
@@ -1083,9 +1107,13 @@
     var trip = cur, a1 = bubble('me', text), a2 = bubble('it', '생각하는 중…'), at0 = day;
     talking = true; $('chat-go').disabled = true;
     var ctx = { place: trip.place, start: trip.start, currentDay: day + 1, hotelKnown: !!(hotel(day) || hotel(day - 1)), days: trip.days.map(function (d, i) { return { day: i + 1, date: trip.start ? dayName(i) : '', freeHours: free(i).map(function (x) { return x[0]; }), stops: d.slice().sort(byTime).map(function (x) { return { id: x.id, time: x.time, name: x.name, kind: x.kind, booked: x.book === 'done', suggested: !!x.auto, address: x.want === '출발' ? undefined : x.addr || x.near || undefined }; }) }; }),
-      bookings: trip.info.map(function (b) { return { type: b.type, name: b.name, from: b.from, to: b.to, start: b.start, end: b.end }; }) };
+      bookings: trip.info.map(function (b) { return { id: b.id, type: b.type, name: b.name, from: b.from, to: b.to, start: b.start, end: b.end }; }) };
     function free1() { talking = false; $('chat-go').disabled = false; a1.remove(); a2.remove(); }
+    var miss = '';
     return window.Brain.chat(text, ctx, trip.chat, window.Wish.labels).then(function (a) {
+      miss = cur === trip ? amiss(a, text) : ''; if (!miss) return a;
+      return window.Brain.chat(text, ctx, trip.chat, window.Wish.labels, miss).then(function (b) { miss = amiss(b, text); return b; }, function () { return a; });      // one more try, told what was wrong
+    }).then(function (a) {
       if (cur !== trip || day !== at0) { free1(); return; }
       free1();
       var days = (Array.isArray(a.days) ? a.days : []).map(function (n) { return Math.round(n) - 1; }).filter(function (i) { return i >= 0 && i < trip.days.length; }), way = a.action === 'route' && window.Brain.route(a.route);
@@ -1093,17 +1121,19 @@
       if (a.action === 'plan') return planTalk(text, { days: days.length ? days : null });
       if (a.action === 'clear') return clearAuto(text, days);
       if (a.action === 'booking') { var f = find(String(a.id || '')); if (f) { bubble('me', text); bubble('it', f.s.name + ' 예약 방법을 열었어요.'); remember(trip, text, f.s.name + ' 예약 방법을 열었어요.'); howTo(f.s); return; } }
-      return talk(text, false, { reply: a.reply || (a.action === 'route' ? '어디까지 가는지 주소나 이름을 알려주세요.' : ''), edits: a.action === 'edit' && Array.isArray(a.edits) ? a.edits : [], model: a.model });
+      return talk(text, false, { reply: a.reply || (a.action === 'route' ? '어디까지 가는지 주소나 이름을 알려주세요.' : ''), edits: a.action === 'edit' && Array.isArray(a.edits) ? a.edits : [], model: a.model, miss: miss });
     }, function (e) {
       free1(); talk(text, false, null, true);
       if (e && e.ai === 'old') bubble('it', '스크립트를 최신 코드로 바꾸면 AI가 말을 직접 해석해요. 이번에는 예전 방식으로 처리했어요.');
       else if (e && e.ai !== 'busy') bubble('it', window.Brain.why(e.ai) + ' 단어 규칙으로 처리했어요.');
     });
   }
-  function snap(t) { return JSON.stringify({ days: t.days, start: t.start }); }
+  function snap(t) { return JSON.stringify({ days: t.days, start: t.start, info: t.info }); }
   function undoable(li, trip, was) {
     li.appendChild(btn('t-undo', '되돌리기', function () {
       var o = JSON.parse(was); if (Array.isArray(o)) o = { days: o, start: trip.start };
+      trip = trips.filter(function (t) { return t.id === trip.id; })[0] || trip;      // another device's changes may have come in since
+      if (o.info) trip.info = o.info.map(cleanInfo).filter(Boolean);
       trip.days = o.days.map(function (d) { return d.map(cleanStop).filter(Boolean); }); trip.start = o.start; this.remove();
       remember(trip, '되돌리기', '바로 앞에서 바꾼 것을 되돌렸어요.'); if (cur === trip) render();
     }));
@@ -1111,8 +1141,9 @@
   // "추천 일정 다 빼줘": what was put in by itself goes; typed, wanted and booked places stay
   function clearAuto(text, days) {
     var trip = cur, was = JSON.stringify(trip.days), d = days ? null : window.Wish.day(text, trip.days.length), n = 0;
-    trip.days = trip.days.map(function (l, i) { return (d != null && d !== i) || (days && days.length && days.indexOf(i) < 0) ? l : l.filter(function (s) { var go = s.auto && !s.book; if (go) n++; return !go; }); });
-    bubble('me', text); var li = bubble('it', n ? '추천으로 넣은 ' + n + '곳을 뺐어요. 직접 넣거나 예약한 곳은 그대로예요.' : '추천으로 넣은 곳이 없어요.');
+    var all = !/(추천|자동|알아서)/.test(text), left = 0;     // "일정 다 빼줘" means everything, "추천 일정 다 빼줘" only the suggestions
+    trip.days = trip.days.map(function (l, i) { return (d != null && d !== i) || (days && days.length && days.indexOf(i) < 0) ? l : l.filter(function (s) { var go = all ? s.book !== 'done' : s.auto && !s.book; if (go) n++; else left++; return !go; }); });
+    bubble('me', text); var li = bubble('it', (n ? (all ? '' : '추천으로 넣은 ') + n + '곳을 뺐어요.' : all ? '뺄 곳이 없어요.' : '추천으로 넣은 곳이 없어요.') + (left ? all ? ' 예약한 ' + left + '곳은 그대로예요.' : ' 직접 넣거나 예약한 ' + left + '곳은 그대로예요. 다 빼려면 "일정 다 빼줘"라고 써 주세요.' : ''));
     remember(trip, text, li.textContent); if (n) { render(); undoable(li, trip, was); down(); }
   }
 
