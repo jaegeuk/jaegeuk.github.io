@@ -7,7 +7,18 @@
   <meta name="description" content="Oh Bar 홈바: 손님용 칵테일·차·보바 메뉴와 바텐더용 레시피.">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="bar.css?v=8">
-  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    /* Guests get their own app that opens the menu. An iPhone gets no guest manifest: it then
+       bookmarks this very address, which keeps the bar code (its app cannot read Safari's storage). */
+    (function () {
+      var guest = /[?&]guest\b/.test(location.search);
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (guest && ios) return;
+      var l = document.createElement('link');
+      l.rel = 'manifest'; l.href = guest ? 'guest.webmanifest' : 'manifest.webmanifest';
+      document.head.appendChild(l);
+    })();
+  </script>
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-title" content="Oh Bar">
@@ -39,6 +50,6 @@
   <script src="../tv/qr.js"></script>
   <script src="drinks.js?v=8"></script>
   <script src="order.js?v=6"></script>
-  <script src="bar.js?v=9"></script>
+  <script src="bar.js?v=10"></script>
 </body>
 </html>

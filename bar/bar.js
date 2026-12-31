@@ -10,12 +10,6 @@
   var guest = /[?&]guest\b/.test(location.search);
   document.body.classList.toggle('guest', guest);
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (guest) {
-    /* guests get their own app that opens the menu; without a manifest an iPhone
-       bookmarks this very address, which keeps the bar code (its app cannot read Safari's storage) */
-    var mf = document.querySelector('link[rel=manifest]');
-    if (ios) mf.remove(); else mf.setAttribute('href', 'guest.webmanifest');
-  }
   var room = (/[?&]guest=([a-z0-9]{8})\b/.exec(location.search) || [])[1];
   try {
     if (room) localStorage.setItem('ohbar-room', room);
