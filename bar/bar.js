@@ -9,10 +9,10 @@
 
   var T = {
     ko: { menu: '손님 메뉴', bartender: '바텐더', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
-      soon: '준비 중이에요.', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
+      soon: '준비 중이에요.', alcohol: '알코올', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
     en: { menu: 'Menu', bartender: 'Bartender', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
-      soon: 'Coming soon.', caffeine: 'Caffeine', dairy: 'Dairy', prep: 'Ingredients', glass: 'glass', less: 'One glass fewer', more: 'One glass more',
+      soon: 'Coming soon.', alcohol: 'Alcohol', caffeine: 'Caffeine', dairy: 'Dairy', prep: 'Ingredients', glass: 'glass', less: 'One glass fewer', more: 'One glass more',
       steps: 'Steps (one glass at a time)', reset: 'Start over', card: 'Photo of the recipe card', lang: '한국어' }
   };
   function t(k) { return T[lang][k]; }
@@ -25,9 +25,11 @@
     return e;
   }
   function amount(n, unit) {
+    if (unit === 'top') return lang === 'ko' ? '적당량' : 'to top';
     if (unit === 'ml') return n + ' ml';
-    if (lang === 'ko') return n + ({ scoop: '스쿱', shot: '샷' }[unit] || ' ' + unit);
-    return n + ' ' + unit + (n > 1 ? 's' : '');
+    if (lang === 'ko') return n + ({ scoop: '스쿱', shot: '샷', cube: '개', dash: '대시', tsp: '작은술', piece: '조각', leaf: '장' }[unit] || ' ' + unit);
+    if (unit === 'leaf') return n + (n > 1 ? ' leaves' : ' leaf');
+    return n + ' ' + unit + (n > 1 && unit !== 'tsp' ? (unit === 'dash' ? 'es' : 's') : '');
   }
   function picture(d) {
     if (!d.img) return el('div', 'b-pic b-nopic', d[lang].charAt(0));

@@ -3,6 +3,7 @@
 //   cat   : 'cocktail' | 'tea' | 'boba'
 //   img   : 3:4 picture in bar/img/ (optional)    card: photo of the recipe card (optional)
 //   steps : { en, ko, items: [[en, ko, amount for one glass, unit]] }
+//           units: ml, scoop, shot, cube, dash, tsp, piece, leaf, top (= fill the glass)
 window.OHBAR = {
   cats: [
     { id: 'cocktail', en: 'Cocktails', ko: '칵테일' },
@@ -10,6 +11,31 @@ window.OHBAR = {
     { id: 'boba', en: 'Boba & milk tea', ko: '보바 · 밀크티' }
   ],
   drinks: [
+    {
+      id: 'old-fashioned', cat: 'cocktail', en: 'Bourbon Old Fashioned', ko: '버번 올드 패션드',
+      desc: { en: 'Bourbon stirred with sugar and bitters over one large ice cube, with orange peel.', ko: '버번에 설탕과 비터스를 넣고 큰 얼음 위에서 저어 오렌지 향을 입힌 칵테일.' },
+      has: ['alcohol'],
+      img: 'old-fashioned.svg',
+      steps: [
+        { en: 'Muddle in a rocks glass until the sugar dissolves.', ko: '온더록스 잔에 넣고 설탕이 녹을 때까지 으깬다.', items: [['Sugar cube', '각설탕', 1, 'cube'], ['Angostura bitters', '앙고스투라 비터스', 2, 'dash'], ['Water', '물', 1, 'tsp']] },
+        { en: 'Add the bourbon and stir.', ko: '버번을 붓고 젓는다.', items: [['Bourbon', '버번 위스키', 60, 'ml']] },
+        { en: 'Add one large ice cube and stir for 20 to 30 seconds, until well chilled.', ko: '큰 얼음 하나를 넣고 충분히 차가워지도록 20~30초 젓는다.' },
+        { en: 'Twist the orange peel over the glass, rub it around the rim and drop it in.', ko: '오렌지 껍질을 잔 위에서 비틀어 향을 내고, 잔 입구에 문지른 뒤 넣는다.', items: [['Orange peel', '오렌지 껍질', 1, 'piece']] }
+      ]
+    },
+    {
+      id: 'mojito', cat: 'cocktail', en: 'Mojito', ko: '모히또',
+      desc: { en: 'White rum with fresh mint, lime and soda.', ko: '화이트 럼에 민트와 라임, 탄산수를 더한 시원한 칵테일.' },
+      has: ['alcohol'],
+      img: 'mojito.svg',
+      steps: [
+        { en: 'Press gently in a tall glass, just until the mint smells. Do not shred the leaves.', ko: '긴 잔에 넣고 민트 향이 올라올 만큼만 살살 누른다. 잎이 찢어지지 않게 한다.', items: [['Mint leaves', '민트 잎', 10, 'leaf'], ['Sugar', '설탕', 2, 'tsp'], ['Lime juice', '라임즙', 20, 'ml']] },
+        { en: 'Add the rum and stir until the sugar dissolves.', ko: '럼을 붓고 설탕이 녹을 때까지 젓는다.', items: [['White rum', '화이트 럼', 45, 'ml']] },
+        { en: 'Fill the glass with ice.', ko: '잔에 얼음을 가득 채운다.' },
+        { en: 'Top with soda and stir lightly from the bottom.', ko: '탄산수로 잔을 채우고 바닥부터 가볍게 젓는다.', items: [['Soda water', '탄산수', 1, 'top']] },
+        { en: 'Garnish with a mint sprig and a lime slice.', ko: '민트 줄기와 라임 슬라이스로 장식한다.', items: [['Mint sprig', '민트 줄기', 1, 'piece'], ['Lime slice', '라임 슬라이스', 1, 'piece']] }
+      ]
+    },
     {
       id: 'golden-spring', cat: 'tea', en: 'Golden Spring', ko: '골든 스프링',
       desc: { en: 'Osmanthus oolong shaken with pineapple puree.', ko: '계화 우롱차에 파인애플 퓌레를 넣고 흔든 아이스티.' },
