@@ -161,8 +161,9 @@
   }
 
   // OpenStreetMap objects through Overpass; q is a list of statements
-  function osm(q, max) {
-    return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent('[out:json][timeout:25];(' + q + ');out center ' + (max || 1500) + ';') })
+  function osm(q, max) { return osmRaw('[out:json][timeout:25];(' + q + ');out center ' + (max || 1500) + ';'); }
+  function osmRaw(q) {
+    return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) })
       .then(function (r) { if (!r.ok) throw r; return r.json(); })
       .then(function (d) { if (!d.elements.length && d.remark) throw d; return d.elements; });
   }
@@ -347,5 +348,5 @@
     }).catch(function () { /* the page works without it */ });
     document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
   }
-  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup, usAddress: usAddress };
+  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, osmRaw: osmRaw, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup, usAddress: usAddress };
 })();

@@ -112,5 +112,7 @@
     if ((m = u.match(/(\d+)\s*박\s*(\d+)\s*일/))) n = +m[2]; else if ((m = u.match(/(\d+)\s*박/))) n = +m[1] + 1; else if ((m = u.match(/(\d+)\s*일(?!\s*[차째])/))) n = +m[1]; else if (/당일|하루/.test(u)) n = 1;
     return { rest: rest(t), date: d, days: Math.min(14, n) };
   }
-  window.Wish = { plan: plan, route: route, isTrip: function (t) { return !!route(t) || PLANWORD.test(t) && PLANDO.test(t); }, trip: trip, day: function (t, n) { var w = when(t, n); return w ? w.day : null; }, read: read, simple: simple, hard: function (t) { return HARD.test(t); }, labels: WANTS.map(function (w) { return w[1]; }), want: function (l) { var w = WANTS.filter(function (x) { return x[1] === l; })[0]; return w ? { label: w[1], kind: w[2], q: w[3] } : null; } };
+  // "가는 길에 식당 넣어줘", "가는 길에 점심"
+  function onway(t) { return /(가는 ?(길|중|도중)|도중에|중간에)/.test(t) && /(식당|밥|식사|점심|저녁|아침|브런치|맛집|먹|휴게)/.test(t); }
+  window.Wish = { onway: onway, plan: plan, route: route, isTrip: function (t) { return !!route(t) || PLANWORD.test(t) && PLANDO.test(t); }, trip: trip, day: function (t, n) { var w = when(t, n); return w ? w.day : null; }, read: read, simple: simple, hard: function (t) { return HARD.test(t); }, labels: WANTS.map(function (w) { return w[1]; }), want: function (l) { var w = WANTS.filter(function (x) { return x[1] === l; })[0]; return w ? { label: w[1], kind: w[2], q: w[3] } : null; } };
 })();
