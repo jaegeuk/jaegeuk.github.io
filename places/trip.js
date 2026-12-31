@@ -840,9 +840,13 @@
 
   /* ---- chat: say what you want and it goes into the route (wish.js reads the words) ---- */
   function down() {
-    var l = $('chat-log'), side = document.querySelector('.p-side'); l.scrollTop = l.scrollHeight;
+    var l = $('chat-log'); l.scrollTop = l.scrollHeight;
     if (document.body.classList.contains('m-wide')) $('big').click();            // the answer is in the list, not on the big map
-    requestAnimationFrame(function () { l.scrollTop = l.scrollHeight; side.scrollTop += l.getBoundingClientRect().bottom + 8 - side.getBoundingClientRect().bottom; });   // right above the box to type in
+    requestAnimationFrame(settle);
+  }
+  function settle() {                                      // the talk ends right above the box to type in
+    var l = $('chat-log'), side = document.querySelector('.p-side'); if (!l.children.length || !side.clientHeight) return;
+    l.scrollTop = l.scrollHeight; side.scrollTop += l.getBoundingClientRect().bottom + 8 - side.getBoundingClientRect().bottom;
   }       // the log scrolls by itself; newest at the bottom
   function bubble(who, text) { var li = el('li', 't-say t-' + who, text); $('chat-log').appendChild(li); down(); return li; }
   function apart(list, time) { return list.reduce(function (n, s) { return s.time ? Math.min(n, Math.abs(mins(s.time) - mins(time))) : n; }, 999); }
@@ -1117,13 +1121,18 @@
   function setHome(h) { try { if (h) localStorage.setItem(HOME, JSON.stringify(h)); else localStorage.removeItem(HOME); } catch (e) { /* this visit only */ } showHome(); }
   function showHome() { var h = home(); $('home-now').textContent = h ? h.addr : '아직 없어요.'; $('home-del').style.display = h ? '' : 'none'; }
   // a pasted address often starts with the name of the place, which the search does not understand
-  function locate(q, near) {
-    var tries = [q], m = q.match(/^[^\d]*?(\d+\s.+)$/); if (m && m[1] !== q) tries.push(m[1]);
-    var plainer = tries[tries.length - 1].replace(/,?\s*(USA|United States|미국)\.?$/i, ''); if (tries.indexOf(plainer) < 0) tries.push(plainer);
+  function locate(q, near, venue) {
+    var tries = [q], add = function (t) { t = t && t.trim(); if (t && tries.indexOf(t) < 0) tries.push(t); }, m = q.match(/^[^\d]*?(\d+\s.+)$/); if (m) add(m[1]);
+    add(tries[tries.length - 1].replace(/,?\s*(USA|United States|미국)\.?$/i, ''));
+    var z = /(\d{1,6}\s+[^,]+),.*\b(\d{5})\b/.exec(q); if (z) add(z[1] + ', ' + z[2]);      // the city's name is what differs most often
+    if (venue && z) add(venue + ', ' + z[2]);
+    var us = K.usAddress(q), street = us ? us.replace(/^\S+\s+(?:[NSEW]\.?\s+)?/, '').split(/[\s,]/)[0].toLowerCase() : '';
+    var asked = 0, failed = 0; locate.down = false;
     return tries.reduce(function (p, t, i) {
-      return p.then(function (f) { return f || (i ? wait(1100) : Promise.resolve()).then(function () { return K.lookup(t); }).then(function (l) { var x = l[0]; return x ? { p: K.okPos(x.lat, x.lon), text: x.display_name } : null; }).catch(function () { return null; }); });
+      return p.then(function (f) { return f || (i ? wait(1100) : Promise.resolve()).then(function () { asked++; return K.lookup(t); }).then(function (l) { var x = l[0]; return x ? { p: K.okPos(x.lat, x.lon), text: x.display_name } : null; }).catch(function () { failed++; return null; }); });
     }, Promise.resolve(null)).then(function (f) {
-      return f || tries.reduce(function (p, t) { return p.then(function (g) { return g || K.search(t, near, false).then(function (l) { return l[0] ? { p: [l[0].lat, l[0].lng], text: l[0].addr } : null; }).catch(function () { return null; }); }); }, Promise.resolve(null));
+      locate.down = !f && failed === asked;                // no answer at all is not the same as "no such place"
+      return f || tries.reduce(function (p, t) { return p.then(function (g) { return g || K.search(t, near, false).then(function (l) { l = l.filter(function (x) { return !street || (x.name + ' ' + x.addr).toLowerCase().indexOf(street) >= 0; }); return l[0] ? { p: [l[0].lat, l[0].lng], text: l[0].addr } : null; }).catch(function () { return null; }); }); }, Promise.resolve(null));
     });
   }
   function askHome(li, then) {
@@ -1151,8 +1160,11 @@
     var origin = from ? Promise.resolve({ name: '집', p: [from.lat, from.lng] }) : w.from === 'hotel' && h ? Promise.resolve({ name: h.name, p: at(h) }) : w.from === 'me' || w.from === 'hotel' ? whereAmI().then(function (p) { return { name: '지금 위치', p: p }; }, function () { return null; }) : locate(w.from, trip.lat != null ? [trip.lat, trip.lng] : null).then(function (f) { return f ? { name: w.from, p: f.p } : null; });
     return origin.then(function (a) {
       if (!a) { li.textContent = w.from === 'me' || w.from === 'hotel' ? '출발하는 곳을 몰라요. 위치를 켜거나 "집에서 출발"처럼 써 주세요.' : '출발하는 곳을 못 찾았어요: ' + w.from; return; }
-      return locate(w.to, a.p).then(function (b) {
-        if (!b || !b.p) { li.textContent = '도착하는 곳을 못 찾았어요: ' + w.to + '\n주소를 번지부터 써 주세요.'; return; }
+      return locate(w.to, a.p, w.venue).then(function (b) {
+        if (!b || !b.p) {
+          li.textContent = locate.down ? '지도 검색이 지금 응답하지 않아요. 잠시 뒤 다시 말해 주세요.' : '말은 알아들었는데, 지도에서 이 주소를 못 찾았어요: ' + w.to + '\n건물 이름이나 가까운 큰길로 다시 써 보세요.';
+          var g0 = link('구글 맵에서 길 보기', 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(w.to) + '&travelmode=driving'); g0.className = 't-go'; li.appendChild(g0); return;
+        }
         return window.TripMap.ride(a.p, b.p).then(function (c) {
           if (cur !== trip) return;
           var venue = w.venue || (w.to.match(/^([^\d,]{3,}?)\s+\d/) || [])[1] || '', name = [w.label, venue].filter(Boolean).join(' · ') || w.to.split(',')[0], street = venue && w.to.indexOf(venue) === 0 ? w.to.slice(venue.length).replace(/^[,\s]+/, '') : /\d/.test(w.to) ? w.to : str(b.text, 200);
@@ -1241,7 +1253,7 @@
     if (g) { var gd = /^(\d{4})-(\d\d)-(\d\d)$/.exec(g.date || ''); w = { rest: str(g.place, 60).trim(), date: gd ? new Date(+gd[1], gd[2] - 1, +gd[3]) : null, days: Math.max(0, Math.min(14, Math.round(+g.days || 0))) }; }                // "일정에 금각사 넣어줘"
     msg('일정을 준비하는 중…');
     if (way) way.day = null;
-    var where = way ? locate(way.to, here).then(function (f) { return f ? K.nameAt(f.p).catch(function () { return ''; }).then(function (n) { return { name: n || '가는 길', p: f.p }; }) : null; }) : w.rest && w.rest.length < 25 && !window.Wish.hard(w.rest) && !single ? K.lookup(w.rest).then(function (r) { r = r.filter(function (y) { return /^(place|boundary)$/.test(y.category || ''); }); var p = r.length && K.okPos(r[0].lat, r[0].lon); return p ? { name: w.rest, p: p } : null; }).catch(function () { return null; }) : Promise.resolve(null);
+    var where = way ? locate(way.to, here, way.venue).then(function (f) { return f ? K.nameAt(f.p).catch(function () { return ''; }).then(function (n) { return { name: n || '가는 길', p: f.p }; }) : null; }) : w.rest && w.rest.length < 25 && !window.Wish.hard(w.rest) && !single ? K.lookup(w.rest).then(function (r) { r = r.filter(function (y) { return /^(place|boundary)$/.test(y.category || ''); }); var p = r.length && K.okPos(r[0].lat, r[0].lon); return p ? { name: w.rest, p: p } : null; }).catch(function () { return null; }) : Promise.resolve(null);
     var guess1 = '';
     where.then(function (x) {
       if (x || way) return x;
@@ -1275,6 +1287,7 @@
     return true;
   }
 
+  $('chat-in').addEventListener('focus', settle);
   $('chat-form').addEventListener('submit', function (e) { e.preventDefault(); if (talking) return; var t = $('chat-in').value.trim(); $('chat-in').value = ''; talk(t); });
   ['일정 넣어줘', '점심은 라멘', '오후에 카페', '야경 보고 싶어', '6시에 호텔로 복귀', '저녁 빼줘'].forEach(function (t) { $('chat-ex').appendChild(btn('', t, function () { talk(t); })); });
   $('chat-del').addEventListener('click', function () { if (talking || !confirm('이 여행의 대화를 모두 지울까요? 일정은 그대로 남아요. AI도 이 대화를 잊어요.')) return; cur.chat = []; shown = ''; save(); showChat(); });

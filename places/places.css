@@ -28,7 +28,7 @@ body.papp { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 .p-locate[aria-pressed="true"] { color: #1a73e8; border-color: #1a73e8; }
 .p-dot { width: 18px; height: 18px; background: #1a73e8; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); }
 .p-map { height: 100%; z-index: 0; background: var(--rule); }
-.p-side { padding: 6px 16px 16px; min-width: 0; min-height: 0; overflow-y: auto; }
+.p-side { padding: 6px 16px 16px; min-width: 0; min-height: 0; overflow-y: auto; container-type: size; }
 @media (min-width: 900px) {
   .p-main { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 18px var(--side, 420px); }
   .p-mapbox, .p-split { grid-row: 1 / 3; }
@@ -262,9 +262,10 @@ html[data-sun="night"] .m-label i.ok { color: #4fc797; }
 .m-wide .p-ask { grid-column: 1; padding-left: 16px; }
 
 /* the conversations stay small and scroll inside */
-#chat-log { max-height: min(220px, 32dvh); overflow-y: auto; padding: 2px 4px 2px 0; }
+/* as tall as the list area, down to the box to type in; it grows when the bar is dragged */
+#chat-log { max-height: min(220px, 32dvh); max-height: calc(100cqh + 6px); overscroll-behavior: auto; overflow-y: auto; padding: 2px 4px 2px 0; }
 #chat-log > li { flex: none; }
-#answer { max-height: min(340px, 42dvh); overflow-y: auto; padding-right: 4px; }
+#answer { max-height: min(340px, 42dvh); max-height: calc(100cqh - 68px); overflow-y: auto; padding-right: 4px; }
 #chat-ex, #ask-ex { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px 0; }
 #chat-ex::-webkit-scrollbar, #ask-ex::-webkit-scrollbar { display: none; }
 #chat-ex button, #ask-ex button { flex: none; min-height: 36px; padding: 3px 12px; font-size: 0.85rem; }

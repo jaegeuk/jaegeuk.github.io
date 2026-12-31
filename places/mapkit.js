@@ -73,7 +73,30 @@
   function pin(k) { return L.divIcon({ className: '', html: '<div class="p-pin"><span>' + kind(k)[2] + '</span></div>', iconSize: [34, 34], iconAnchor: [17, 41] }); }
 
   // OpenStreetMap search; only runs on a tap or a share, never while typing
+  // OpenStreetMap misses US addresses whose city is written another way ("McClellan Park" for McClellan), so those go to the Census Bureau first
   function lookup(q, box) {                                // box: prefer this area
+    var us = usAddress(q);
+    return us ? census(us).catch(function () { return []; }).then(function (l) { return l.length ? l : nomi(q, box); }) : nomi(q, box);
+  }
+  var ST = '(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]|California)', US1 = new RegExp('\\b\\d{1,6}[A-Za-z]?\\s+[^\\d\\s].*?\\b' + ST + '\\.?,?\\s+\\d{5}\\b'), US2 = new RegExp('\\b\\d{1,6}[A-Za-z]?\\s+[^,]+,\\s*[^,]+,\\s*' + ST + '\\b');
+  function usAddress(q) { var m = US1.exec(q) || US2.exec(q); return m && m[0].length < 150 ? m[0] : ''; }
+  // The Census service answers only as a script. It runs in a sealed frame that cannot see this page, and only plain numbers come back.
+  function census(a) {
+    return new Promise(function (ok, no) {
+      var f = document.createElement('iframe'), src = 'https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&callback=cb&address=' + encodeURIComponent(a).replace(/'/g, '%27');
+      function end(go, v) { clearTimeout(timer); window.removeEventListener('message', hear); f.remove(); go(v); }
+      function hear(e) {
+        if (e.source !== f.contentWindow) return;
+        var l = e.data && Array.isArray(e.data.hits) ? e.data.hits : null; if (!l) return end(no, new Error('census'));
+        end(ok, l.map(function (x) { return okPos(x[1], x[0]); }).filter(Boolean).slice(0, 1).map(function (p) { return { lat: p[0], lon: p[1], display_name: a, name: '', type: 'house', category: 'place_house' }; }));
+      }
+      var timer = setTimeout(function () { end(no, new Error('census')); }, 9000);
+      f.setAttribute('sandbox', 'allow-scripts'); f.style.display = 'none'; f.setAttribute('aria-hidden', 'true'); f.title = '주소 찾기'; f.referrerPolicy = 'no-referrer';
+      f.srcdoc = '<script>function cb(d){var h=[];try{h=d.result.addressMatches.map(function(m){return[+m.coordinates.x,+m.coordinates.y]})}catch(e){h=null}parent.postMessage({hits:h},"*")}<\/script><script src="' + src.replace(/&/g, '&amp;') + '" onerror="parent.postMessage({hits:null},\'*\')"><\/script>';
+      window.addEventListener('message', hear); document.body.appendChild(f);
+    });
+  }
+  function nomi(q, box) {
     return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ko&q=' + encodeURIComponent(q) + (box ? '&viewbox=' + box : ''))
       .then(function (r) { if (!r.ok) throw r; return r.json(); });
   }
@@ -324,5 +347,5 @@
     }).catch(function () { /* the page works without it */ });
     document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
   }
-  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup };
+  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup, usAddress: usAddress };
 })();
