@@ -72,7 +72,7 @@ var MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-
 var DAILY = 200;                                           // most messages a day, in case the URL leaks
 function key_() { return PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'); }
 
-var VERSION = 24;
+var VERSION = 25;
 
 // Run this once from the editor (pick "setup", then Run) if Google has not asked for permission yet.
 function setup() {
@@ -192,8 +192,13 @@ function eat_(e) {
     var r = maps_(String(words || '').slice(0, 200), e); if (r.error) { last = r.error; return r; }
     return { places: r.places.map(function (x) {
       if (!seen[x.id]) { n++; seen[x.id] = 'p' + n; x.n = 'p' + n; list.push(x); }
-      return { id: seen[x.id], name: x.name, type: x.type, rating: x.rating, reviews: x.reviews, price: x.price, address: x.addr, kmFromSpot: x.km, open: x.open };
+      return { id: seen[x.id], name: x.name, type: x.type, rating: x.rating, reviews: x.reviews, price: x.price, address: x.addr, kmFromSpot: x.km, open: x.open, said: x.said || undefined };
     }) };
+  }
+  // dishes are shown only when a guest or Google really wrote them
+  function dishes(p, x) {
+    var t = (x.said || '').toLowerCase();
+    return (Array.isArray(p.menu) ? p.menu : []).filter(function (m) { var w = m && String(m.as_written || '').trim().toLowerCase(); return w && w.length > 2 && t.indexOf(w) >= 0; }).slice(0, 4).map(function (m) { return { ko: String(m.ko || '').slice(0, 40), as: String(m.as_written).slice(0, 40) }; });
   }
   var rules = String(e.rules || '').slice(0, 12000), prompt = String(e.prompt || '').slice(0, 60000), a = null;
   if (claudeKey_()) {
@@ -220,29 +225,33 @@ function eat_(e) {
   }
   function good(x) { return (x.rating || 0) * Math.min(1, Math.log((x.reviews || 0) + 1) / 6) - (x.km || 0) * 0.02; }
   var model = a.model; delete a.model;
-  var picks = (Array.isArray(a.picks) ? a.picks : []).map(function (p) { var x = list.filter(function (y) { return y.n === p.id; })[0]; return x ? Object.assign({ why: String(p.why || '').slice(0, 200) }, x) : null; }).filter(Boolean).slice(0, 3);
+  var picks = (Array.isArray(a.picks) ? a.picks : []).map(function (p) { var x = list.filter(function (y) { return y.n === p.id; })[0]; if (!x) return null; var o = Object.assign({ why: String(p.why || '').slice(0, 200), menu: dishes(p, x) }, x); delete o.said; return o; }).filter(Boolean).slice(0, 3);
   if (!picks.length && last && !list.length) return { error: last };
   return { out: { reply: String(a.reply || ''), places: picks }, model: model };
 }
-function maps_(words, e) {
+function maps_(words, e, plain) {
   var p = PropertiesService.getScriptProperties(), month = new Date(Date.now() - 8 * 36e5).toISOString().slice(0, 7), n = p.getProperty('mapsMonth') === month ? +p.getProperty('mapsCount') : 0;
   if (n >= MAPS_MONTHLY) return { error: 'maplimit' };
   p.setProperties({ mapsMonth: month, mapsCount: String(n + 1) });
   var body = { textQuery: words || 'restaurant', pageSize: 20, languageCode: 'en' }, code, t, at = e.at || [0, 0];
   if (e.line) body.searchAlongRouteParameters = { polyline: { encodedPolyline: String(e.line) } };
   else body.locationBias = { circle: { center: { latitude: +at[0], longitude: +at[1] }, radius: 4000 } };
+  var fields = ['id', 'displayName', 'formattedAddress', 'location', 'googleMapsUri', 'primaryTypeDisplayName', 'businessStatus', 'rating', 'userRatingCount', 'priceLevel', 'regularOpeningHours', 'currentOpeningHours'];
+  if (!plain) fields.push('reviews', 'editorialSummary');     // for the dishes; still within the 1,000 free searches a month
   try {
     var r = UrlFetchApp.fetch('https://places.googleapis.com/v1/places:searchText', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(body),
-      headers: { 'X-Goog-Api-Key': mapsKey_(), 'X-Goog-FieldMask': ['id', 'displayName', 'formattedAddress', 'location', 'googleMapsUri', 'primaryTypeDisplayName', 'businessStatus', 'rating', 'userRatingCount', 'priceLevel', 'regularOpeningHours', 'currentOpeningHours'].map(function (f) { return 'places.' + f; }).join(',') } });
+      headers: { 'X-Goog-Api-Key': mapsKey_(), 'X-Goog-FieldMask': fields.map(function (f) { return 'places.' + f; }).join(',') } });
     code = r.getResponseCode(); t = r.getContentText();
   } catch (err) { return { error: 'busy' }; }
+  if (code === 400 && !plain && !/API key/i.test(t)) return maps_(words, e, true);
   if (code !== 200) { Logger.log('Maps ' + code + ' ' + String(t).slice(0, 500)); return { error: code === 429 ? 'maplimit' : code === 400 && !/API key/i.test(t) ? 'busy' : code === 400 || code === 401 || code === 403 ? 'mapkey' : 'busy' }; }
   var skip = {}; (e.avoid || []).forEach(function (x) { skip[x] = 1; });
   var PRICE = { PRICE_LEVEL_INEXPENSIVE: '$', PRICE_LEVEL_MODERATE: '$$', PRICE_LEVEL_EXPENSIVE: '$$$', PRICE_LEVEL_VERY_EXPENSIVE: '$$$$' };
-  return { places: (JSON.parse(t).places || []).map(function (x) {
+  return { places: (JSON.parse(t).places || []).map(function (x, nth) {
     if (!x.location || skip[x.id] || (x.businessStatus && x.businessStatus !== 'OPERATIONAL')) return null;
     var la = x.location.latitude, lo = x.location.longitude, name = x.displayName ? x.displayName.text : '', km = Math.sqrt(Math.pow((la - at[0]) * 111, 2) + Math.pow((lo - at[1]) * 111 * Math.cos(la * Math.PI / 180), 2));
-    return { id: x.id, name: name, addr: x.formattedAddress || '', lat: la, lng: lo, link: x.googleMapsUri || '', type: x.primaryTypeDisplayName ? x.primaryTypeDisplayName.text : '', rating: x.rating || null, reviews: x.userRatingCount || 0, price: PRICE[x.priceLevel] || '', km: Math.round(km * 10) / 10, open: openAt_(x, e.day, e.from, e.to) };
+    return { id: x.id, name: name, addr: x.formattedAddress || '', lat: la, lng: lo, link: x.googleMapsUri || '', type: x.primaryTypeDisplayName ? x.primaryTypeDisplayName.text : '', rating: x.rating || null, reviews: x.userRatingCount || 0, price: PRICE[x.priceLevel] || '', km: Math.round(km * 10) / 10, open: openAt_(x, e.day, e.from, e.to),
+      said: nth > 13 ? '' : [x.editorialSummary && x.editorialSummary.text].concat((x.reviews || []).map(function (v) { var o = v.originalText || v.text; return o && o.text; })).filter(Boolean).map(function (s) { return String(s).replace(/\s+/g, ' ').slice(0, 300); }).join(' | ') };
   }).filter(function (x) { return x && x.name && x.open !== false && !skip[x.name]; }) };
 }
 // open from..to (minutes) on that day? null when Google does not know. The coming week has its real dates, holidays included.

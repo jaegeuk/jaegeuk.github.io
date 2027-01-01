@@ -288,3 +288,4 @@ html[data-sun="night"] .m-label i.ok { color: #4fc797; }
 .e-card { margin-top: 10px; padding: 10px 12px; white-space: normal; background: var(--bg); border: 1px solid var(--rule); border-radius: 12px; }
 .e-card strong { display: block; } .e-card p { margin: 4px 0 0; } .e-meta { display: block; font-size: 0.85rem; color: var(--muted); }
 .e-time { font-size: 0.9rem; font-weight: 600; } .e-card .p-row { margin: 8px 0 0; } .e-card .p-btn { min-height: 38px; padding: 4px 12px; }
+.e-card .e-time { white-space: pre-line; } .e-menu { font-size: 0.95rem; }
