@@ -7,7 +7,7 @@
 .bar section { border: 0; padding: 0; margin: 0 0 44px; }
 .bar h3 { text-transform: none; letter-spacing: 0; color: var(--fg); margin: 0; font-size: 1rem; }
 
-.b-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+.b-top { display: flex; justify-content: flex-end; align-items: center; font-size: 0.9rem; }
 .b-top a { color: var(--muted); padding: 10px 0; }
 .b-top button { background: none; border: 0; color: var(--muted); padding: 10px 0 10px 16px; }
 .bar header { margin: 28px 0 36px; }
@@ -63,8 +63,7 @@
 .b-card img { display: block; width: 100%; height: auto; border-radius: 6px; margin-top: 6px; }
 
 /* guest link (?guest): the menu only */
-.guest #back, .guest .b-mode { display: none; }
-.guest .b-top { justify-content: flex-end; }
+.guest .b-mode { display: none; }
 
 /* QR card: always dark on white so cameras can read it */
 .b-qrs { display: flex; gap: 12px; max-width: 820px; }
@@ -187,3 +186,32 @@
 .b-led { margin-top: 14px; }
 .b-led a { display: inline-block; padding: 8px 0; color: var(--olive); text-decoration: underline; text-underline-offset: 3px; }
 .b-led + .b-install { margin-top: 0; }
+
+/* ---- wide screens: use the whole width, and grow with it ---- */
+@media (min-width: 900px) {
+  html:has(.bar) { font-size: clamp(100%, 0.5rem + 0.75vw, 250%); }
+  .bar main { max-width: none; padding-left: max(3vw, env(safe-area-inset-left)); padding-right: max(3vw, env(safe-area-inset-right)); }
+  .b-logo { padding: 4vh 4vw; }
+  .b-logo svg { max-width: none; width: min(78%, 92vh); }
+  .bar header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2rem; margin-bottom: 2rem; }
+  .b-logo { flex: 0 0 100%; }
+  .bar .tagline { flex: 0 0 100%; max-width: none; margin: 1.2rem 0; }
+  .bar header .b-install { margin: 0; }
+  .b-mode button { padding: 0.7rem 1.6rem; }
+
+  /* menu: small groups share a row instead of leaving it half empty */
+  #view[data-now^="menu"] { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  #view[data-now^="menu"] > * { flex: 1 0 100%; }
+  #view[data-now^="menu"] > .b-cat { flex: var(--n) 1 calc(var(--n) * 14rem); min-width: 0; max-width: calc(var(--n) * 24rem); }
+  .b-cat .b-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 2rem 1.5rem; }
+  .b-usual { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 0 2rem; }
+
+  .b-many { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0 3rem; align-items: start; }
+  .b-many .b-recipe { max-width: none; }
+  .b-head .b-pic { width: 7.5rem; }
+  .b-tickets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .b-qrs { max-width: none; justify-content: center; gap: 2vw; }
+  .b-qr { max-width: min(46%, 72vh); }
+  .b-acts.b-print { justify-content: center; }
+  .b-bar button { max-width: 32rem; }
+}

@@ -125,6 +125,7 @@
     usual();
     cats().forEach(function (g) {
       var s = el('section', 'b-cat', null, el('h2', '', g.c[lang]));
+      s.style.setProperty('--n', g.ds.length || 1);       /* wide screens share a row by this */
       if (!g.ds.length) s.appendChild(el('p', 'b-soon', t('soon')));
       var grid = el('div', 'b-grid');
       g.ds.forEach(function (d) {
@@ -208,6 +209,8 @@
     q.forEach(function (x) { queued[x.id] = 1; });
     if (q.length) {                        /* ordered drinks first, already scaled */
       view.appendChild(el('h2', 'b-now', t('todo') + ' · ' + glassesText(q.reduce(function (n, x) { return n + x.n; }, 0))));
+      var todo = el('div', 'b-many');
+      view.appendChild(todo);
       q.forEach(function (x) {
         var d = drink(x.id); if (!d) return;
         glasses[d.id] = x.n;
@@ -220,7 +223,7 @@
           delete glasses[d.id]; delete done[d.id];
           host.made(d.id, x.who.map(function (w) { return w.o.id; }));
         }));
-        view.appendChild(a);
+        todo.appendChild(a);
       });
       all = el('details', 'b-all', null, el('summary', '', t('all')));
       all.open = allOpen;
@@ -228,11 +231,13 @@
       view.appendChild(all);
     }
     all.appendChild(nav);
+    var many = el('div', 'b-many');
+    all.appendChild(many);
     cats().forEach(function (g) {
       g.ds.forEach(function (d) {
         if (queued[d.id]) return;
         var l = el('a', '', d[lang]); l.href = '#' + d.id; nav.appendChild(l);
-        all.appendChild(recipe(d));
+        many.appendChild(recipe(d));
       });
     });
   }
