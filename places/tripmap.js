@@ -60,6 +60,8 @@
     });
     // badges
     var spots = now.stops.map(function (s) { var c = px([s.lat, s.lng]); s.c = c; s.at = null; s.on = c.x >= 0 && c.y >= 0 && c.x <= size.x && c.y <= size.y; s.in = c.x > -20 && c.y > -20 && c.x < size.x + 20 && c.y < size.y + 20; if (s.in) taken.push([c.x - 18, c.y - 18, c.x + 18, c.y + 18]); return s; });
+    // the stop that comes after the ones in sight: one box at the edge of the map, on the side where it lies
+    var nx = after(spots), box = nx && edge(nx, size, taken); if (box) taken.push(box.b);
     // labels, only for what is in sight now: a time for each first, then the name, then the address, wherever there is room
     var pool = spots.filter(function (s) { return s.on; }), room = size.x * size.y / Math.max(1, pool.length);
     pool.forEach(function (s) { s.f = forms(s).map(function (h) { return { h: h, wh: measure(h) }; }); });
@@ -83,6 +85,7 @@
       L.marker([s.lat, s.lng], { icon: icon(html, 36, 36, 18, 18), title: s.name, alt: s.name, zIndexOffset: 300 }).addTo(layer).on('click', function () { pop(s); });
       if (s.at) L.marker([s.lat, s.lng], { icon: icon(s.at.h, s.at.b[2] - s.at.b[0], s.at.b[3] - s.at.b[1], s.c.x - s.at.b[0], s.c.y - s.at.b[1]), keyboard: false, zIndexOffset: 200 }).addTo(layer).on('click', function () { pop(s); });
     });
+    if (box) L.marker(map.containerPointToLatLng([box.b[0], box.b[1]]), { icon: icon(box.h, box.b[2] - box.b[0], box.b[3] - box.b[1], 0, 0), title: '다음 일정 ' + nx.name, alt: '다음 일정 ' + nx.name, zIndexOffset: 400 }).addTo(layer).on('click', function () { map.setView([nx.lat, nx.lng], map.getZoom()); });
     // minutes on the way, only where nothing is in their place
     var busy = taken.concat(pool.filter(function (s) { return s.at; }).map(function (s) { return s.at.b; }));
     now.legs.forEach(function (l, i) {
@@ -91,6 +94,22 @@
       if (b[0] < 2 || b[1] < 2 || b[2] > size.x - 2 || b[3] > size.y - 2 || hitAny(b, busy)) return;
       busy.push(b); L.marker(map.containerPointToLatLng(m), { icon: icon(h, wh[0], wh[1], wh[0] / 2, wh[1] / 2), interactive: false, keyboard: false, zIndexOffset: 100 }).addTo(layer);
     });
+  }
+  function after(spots) {                                  // between two stops, with none in sight, it stays the one after the last seen
+    var on = spots.filter(function (s) { return s.on && s.n; }); if (on.length) now.last = Math.max.apply(null, on.map(function (s) { return s.n; }));
+    return now.last && spots.filter(function (s) { return s.n === now.last + 1 && !s.on; })[0] || null;
+  }
+  function edge(s, size, taken) {
+    var from = now.stops.filter(function (o) { return o.n === now.last; })[0], p = from && from.on ? from.c : L.point(size.x / 2, size.y / 2), dx = s.c.x - p.x, dy = s.c.y - p.y, leg = null;
+    now.pts.slice(1).forEach(function (q, i) { var a = now.pts[i]; if (from && q[0] === s.lat && q[1] === s.lng && a[0] === from.lat && a[1] === from.lng) leg = now.legs[i]; });
+    var h = '<div class="m-label m-next" style="--k:' + COLOR[s.kind] + '"><div><svg viewBox="0 0 16 16" aria-hidden="true" style="transform:rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0) + 'deg)"><path d="M2 8h10M8 3.5L12.5 8 8 12.5"/></svg><em>다음</em>' + (s.time ? '<b>' + esc(s.time) + '</b>' : '') + '</div><strong>' + esc(s.name) + '</strong>' + (leg ? '<span>' + (leg.mode === 'walk' ? '🚶 ' : '🚗 ') + mins(leg.s) + '</span>' : '') + '</div>';
+    var wh = measure(h), w = wh[0], t = wh[1], maxX = size.x - w - 6, maxY = size.y - t - 6; if (maxX < 6 || maxY < 6) return null;
+    // where the straight way there leaves the map
+    var k = Math.min(dx > 0 ? (size.x - p.x) / dx : dx < 0 ? -p.x / dx : Infinity, dy > 0 ? (size.y - p.y) / dy : dy < 0 ? -p.y / dy : Infinity), X = p.x + dx * k - w / 2, Y = p.y + dy * k - t / 2, best = null;
+    for (var x = 6; x <= maxX + 11; x += 12) for (var y = 6; y <= maxY + 11; y += 12) {
+      var a = Math.min(x, maxX), c = Math.min(y, maxY), b = [a, c, a + w, c + t], d = Math.hypot(a - X, c - Y); if ((!best || d < best.d) && !hitAny(b, taken)) best = { b: b, d: d, h: h };
+    }
+    return best;
   }
   // small chevrons that show the direction; returns the middle of the line on screen
   function arrows(line, px) {
