@@ -60,7 +60,7 @@
       return els.map(function (e) {
         var t = e.tags || {}, c = e.center || e, k = e.type + e.id; if (!t.name || c.lat == null || seen[k]) return null; seen[k] = 1;
         var off = 1e9, where = 0, here = L.latLng(c.lat, c.lon); for (var i = 0; i < line.length; i += step) { var d = here.distanceTo(line[i]); if (d < off) { off = d; where = f[i]; } }
-        var x = { name: t['name:ko'] || t.name, local: t.name, lat: c.lat, lng: c.lon, type: t.amenity || '', cuisine: (t.cuisine || '').replace(/_/g, ' ').replace(/;/g, ', '), hours: (t.opening_hours || '').slice(0, 120), off: off, t: where,
+        var x = { name: t.name, local: t.name, lat: c.lat, lng: c.lon, type: t.amenity || '', cuisine: (t.cuisine || '').replace(/_/g, ' ').replace(/;/g, ', '), hours: (t.opening_hours || '').slice(0, 120), off: off, t: where,
           tel: (t.phone || t['contact:phone'] || '').split(';')[0], web: K.http(t.website || t['contact:website'] || ''), addr: [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ') };
         x.eat = eatAt(p, x.t, stay(x)); x.open = open(x.hours, date, x.eat, x.eat + stay(x));
         x.score = (x.open ? 2 : 0) + (t.wikidata ? 1 : 0) + (x.web ? 0.7 : 0) + (x.cuisine ? 0.4 : 0) + (x.type === 'restaurant' ? 0.6 : 0) - off / 1000 * 0.8 - Math.abs(x.t - mid) * 3;

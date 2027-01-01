@@ -88,16 +88,20 @@
       function hear(e) {
         if (e.source !== f.contentWindow) return;
         var l = e.data && Array.isArray(e.data.hits) ? e.data.hits : null; if (!l) return end(no, new Error('census'));
-        end(ok, l.map(function (x) { return okPos(x[1], x[0]); }).filter(Boolean).slice(0, 1).map(function (p) { return { lat: p[0], lon: p[1], display_name: a, name: '', type: 'house', category: 'place_house' }; }));
+        // the service also answers with the nearest it has: another number or postcode is another place
+        var house = /^\d+/.exec(a), zip = (/\b[A-Z]{2}\.?,?\s+(\d{5})\b/.exec(a) || [])[1];
+        end(ok, l.filter(function (x) { var m = String(x[2] || ''); return !m || ((!house || m.split(' ')[0] === house[0]) && (!zip || m.slice(-5) === zip)); }).map(function (x) { var p = okPos(x[1], x[0]); return p && [p[0], p[1], String(x[2] || '').slice(0, 200)]; }).filter(Boolean).slice(0, 1).map(function (p) { return { lat: p[0], lon: p[1], found: p[2], display_name: a, name: '', type: 'house', category: 'place_house' }; }));
       }
       var timer = setTimeout(function () { end(no, new Error('census')); }, 9000);
       f.setAttribute('sandbox', 'allow-scripts'); f.style.display = 'none'; f.setAttribute('aria-hidden', 'true'); f.title = '주소 찾기'; f.referrerPolicy = 'no-referrer';
-      f.srcdoc = '<script>function cb(d){var h=[];try{h=d.result.addressMatches.map(function(m){return[+m.coordinates.x,+m.coordinates.y]})}catch(e){h=null}parent.postMessage({hits:h},"*")}<\/script><script src="' + src.replace(/&/g, '&amp;') + '" onerror="parent.postMessage({hits:null},\'*\')"><\/script>';
+      f.srcdoc = '<script>function cb(d){var h=[];try{h=d.result.addressMatches.map(function(m){return[+m.coordinates.x,+m.coordinates.y,String(m.matchedAddress||"")]})}catch(e){h=null}parent.postMessage({hits:h},"*")}<\/script><script src="' + src.replace(/&/g, '&amp;') + '" onerror="parent.postMessage({hits:null},\'*\')"><\/script>';
       window.addEventListener('message', hear); document.body.appendChild(f);
     });
   }
+  // with the parts of the address, to check a hit against what was asked
+  function nomiFull(q, lang) { return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&namedetails=1&accept-language=' + lang + '&q=' + encodeURIComponent(q)).then(function (r) { if (!r.ok) throw r; return r.json(); }); }
   function nomi(q, box) {
-    return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ko&q=' + encodeURIComponent(q) + (box ? '&viewbox=' + box : ''))
+    return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=und&q=' + encodeURIComponent(q) + (box ? '&viewbox=' + box : ''))
       .then(function (r) { if (!r.ok) throw r; return r.json(); });
   }
 
@@ -203,7 +207,7 @@
       } catch (x) { /* style still loading */ }
       if (!hit && map.getZoom() < 17) return;              // far out, a tap is just a tap
       var pos = hit ? hit.at : at, pop = L.popup({ className: 'p-pop', maxWidth: 280, minWidth: 210 }).setLatLng(pos);
-      var first = hit && { name: hit.p['name:ko'] || hit.p.name, type: TYPES[hit.p.subclass] || TYPES[hit.p.class] || '', id: hit.p.subclass || hit.p.class || '', lat: pos.lat, lng: pos.lng, t: {} };
+      var first = hit && { name: hit.p.name, type: TYPES[hit.p.subclass] || TYPES[hit.p.class] || '', id: hit.p.subclass || hit.p.class || '', lat: pos.lat, lng: pos.lng, t: {} };
       if (first) pop.setContent(box(first, '자세한 정보를 찾는 중…')).openOn(map);
       var near = '(around:' + (hit ? 60 : 20) + ',' + pos.lat.toFixed(6) + ',' + pos.lng.toFixed(6) + ')';
       osm(['amenity', 'shop', 'tourism', 'leisure', 'historic'].map(function (k) { return 'nwr["name"]["' + k + '"]' + near + ';'; }).join(''), 80).then(function (list) {
@@ -215,7 +219,7 @@
           var m = map.distance(pos, [q.lat, q.lon]); if (m < low) { low = m; top = o; }
         });
         if (!top) { if (first) pop.setContent(box(first, '등록된 상세 정보가 없어요.')); return; }
-        var t = top.tags, q = top.center || top, k = type(t), full = { name: t['name:ko'] || t.name, type: k.name, id: k.id, lat: q.lat, lng: q.lon, t: t };
+        var t = top.tags, q = top.center || top, k = type(t), full = { name: t.name, type: k.name, id: k.id, lat: q.lat, lng: q.lon, t: t };
         pop.setContent(box(full, '')); if (!first) pop.setLatLng([q.lat, q.lon]).openOn(map);
       }).catch(function () { if (my === turn && first) pop.setContent(box(first, '상세 정보를 지금 못 가져왔어요.')); });
     });
@@ -241,8 +245,11 @@
       return b;
     }
   }
-  function nameAt(p) {                                     // the town a spot is in
-    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=ko&lat=' + p[0].toFixed(4) + '&lon=' + p[1].toFixed(4))
+  // names and addresses are shown as each country writes them: 'und' asks the map for no translation at all
+  function inKorea(p) { return p[0] > 33 && p[0] < 38.7 && p[1] > 124.5 && p[1] < 131 && !(p[0] < 34.8 && p[1] > 129); }
+  function tongue(p) { return inKorea(p) ? 'ko' : 'und'; }
+  function nameAt(p, lang) {                                     // the town a spot is in
+    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=' + (lang || tongue(p)) + '&lat=' + p[0].toFixed(4) + '&lon=' + p[1].toFixed(4))
       .then(function (r) { if (!r.ok) throw r; return r.json(); })
       .then(function (d) { var a = d.address || {}; return a.city || a.town || a.village || a.county || d.name || ''; });
   }
@@ -348,5 +355,5 @@
     }).catch(function () { /* the page works without it */ });
     document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
   }
-  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, osmRaw: osmRaw, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup, usAddress: usAddress };
+  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, osmRaw: osmRaw, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup, usAddress: usAddress, census: census, nomi: nomiFull, tongue: tongue };
 })();

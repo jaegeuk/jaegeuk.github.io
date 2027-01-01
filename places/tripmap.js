@@ -134,7 +134,7 @@
     },
     // an address for a spot that has none
     address: function (p) {
-      var run = queue2.then(function () { return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=ko&lat=' + p[0].toFixed(5) + '&lon=' + p[1].toFixed(5)); }).then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (d) {
+      var run = queue2.then(function () { return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=' + window.PlacesKit.tongue(p) + '&lat=' + p[0].toFixed(5) + '&lon=' + p[1].toFixed(5)); }).then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (d) {
         var a = d.address || {}, st = (/^(us|ca|gb|ie|au|nz|fr|sg)$/.test(a.country_code) ? [a.house_number, a.road] : [a.road, a.house_number]).filter(Boolean).join(' ');
         return [st, a.neighbourhood || a.quarter || a.suburb, a.city || a.town || a.village].filter(function (x, i, l) { return x && l.indexOf(x) === i; }).join(', ');
       });

@@ -42,7 +42,7 @@ function doGet() {
       // all-day dates are midnight in the script's own time zone; the end date is the day after the last one
       var z = all ? Session.getScriptTimeZone() : tz;
       out.push({
-        cal: c.getId(), id: e.getId() + '/' + e.getStartTime().getTime(), title: e.getTitle(), where: e.getLocation(), note: e.getDescription().slice(0, 1500), allDay: all,
+        cal: c.getId(), id: e.getId() + '/' + e.getStartTime().getTime(), title: e.getTitle(), where: e.getLocation(), note: e.getDescription().slice(0, 6000), allDay: all,
         start: Utilities.formatDate(all ? e.getAllDayStartDate() : e.getStartTime(), z, f),
         end: Utilities.formatDate(all ? e.getAllDayEndDate() : e.getEndTime(), z, f)
       });
@@ -72,7 +72,7 @@ var MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-
 var DAILY = 200;                                           // most messages a day, in case the URL leaks
 function key_() { return PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'); }
 
-var VERSION = 25;
+var VERSION = 26;
 
 // Run this once from the editor (pick "setup", then Run) if Google has not asked for permission yet.
 function setup() {

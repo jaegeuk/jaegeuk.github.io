@@ -20,7 +20,7 @@
     ['🛒', 15.5, ['supermarket', 'grocery', 'convenience']], ['👗', 16.5, ['clothing_store', 'clothes']], ['📚', 16, ['library', 'books']], ['🛍️', 16, ['shop', 'mall', 'department_store', 'gift']],
     ['🏥', 15, ['hospital']], ['💊', 16.5, ['pharmacy']], ['🎓', 15.5, ['college', 'university', 'school']], ['⛽', 16.5, ['fuel']], ['🏦', 17, ['bank']], ['✉️', 17, ['post']]
   ];
-  var NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
+  var NAME = ['get', 'name'];
   var FONT = ['sans-serif'];
   function by(prop, list) { return ['in', ['get', prop], ['literal', list]]; }
   function grow(a) { return ['interpolate', ['exponential', 1.5], ['zoom']].concat(a); }

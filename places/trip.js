@@ -23,17 +23,20 @@
     var p = K.okPos(s.lat, s.lng);
     return {
       id: str(s.id || K.newId(), 24), name: str(s.name, 100), kind: kind(s.kind)[0], time: /^\d\d:\d\d$/.test(s.time) ? s.time : '',
-      lat: p ? p[0] : null, lng: p ? p[1] : null, addr: str(s.addr, 200), near: str(s.near, 120), link: K.http(str(s.link, 800)), web: K.http(str(s.web, 800)),
-      tel: str(s.tel, 40).replace(/[^\d+\-() ]/g, ''), book: s.book === 'need' || s.book === 'done' ? s.book : '', code: str(s.code, 80), memo: str(s.memo, 1000), auto: s.auto ? 1 : 0, want: str(s.want, 20), must: s.must ? 1 : 0
+      lat: p ? p[0] : null, lng: p ? p[1] : null, addr: str(s.auto ? asWritten(s.addr, p) : s.addr, 200), near: str(asWritten(s.near, p), 120), link: K.http(str(s.link, 800)), web: K.http(str(s.web, 800)),
+      tel: str(s.tel, 40).replace(/[^\d+\-() ]/g, ''), book: s.book === 'need' || s.book === 'done' ? s.book : '', code: str(s.code, 80), memo: str(s.memo, 1000), auto: s.auto ? 1 : 0, want: str(s.want, 20), must: s.must ? 1 : 0,
+      pin: /^(ok|area|none|user)$/.test(s.pin) ? s.pin : ''         // how sure the place on the map is
     };
   }
+  // an address once fetched in Korean for a place abroad is fetched again as it is written there
+  function asWritten(v, p) { return p && /[가-힣]/.test(v || '') && K.tongue(p) !== 'ko' ? '' : v; }
   function when(v) { return /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) ? v : ''; }
   function cleanInfo(b) {
     if (!b || !b.name || !INFO[b.type]) return null;
     var p = K.okPos(b.lat, b.lng);
     return {
       id: str(b.id || K.newId(), 24), type: b.type, name: str(b.name, 100), from: str(b.from, 100), to: str(b.to, 100), addr: str(b.addr, 200), start: when(b.start), end: when(b.end),
-      lat: p ? p[0] : null, lng: p ? p[1] : null, code: str(b.code, 80), tel: str(b.tel, 40).replace(/[^\d+\-() ]/g, ''), web: K.http(str(b.web, 800)), memo: str(b.memo, 1000), tz: str(b.tz, 40)
+      lat: p ? p[0] : null, lng: p ? p[1] : null, code: str(b.code, 80), tel: str(b.tel, 40).replace(/[^\d+\-() ]/g, ''), web: K.http(str(b.web, 800)), memo: str(b.memo, 1000), tz: str(b.tz, 40), pin: /^(ok|area|none|user)$/.test(b.pin) ? b.pin : '', spot: str(b.spot, 200)
     };
   }
   function cleanTrip(t) {
@@ -78,6 +81,7 @@
     });
   }
   function renderPast() {
+    if (cur && !guest) { var rt = cur; setTimeout(function () { if (cur === rt) recheck(rt); }, 1500); }
     var l = guest ? [] : trips.filter(over).sort(byStart).reverse(), next = cur || guest ? [] : trips.filter(function (t) { return !over(t); }).sort(byStart);
     $('past').hidden = !l.length; $('past-sum').textContent = '지난 여행 (' + l.length + ')'; tripRows($('past-list'), l);
     $('mine').hidden = !next.length; tripRows($('mine-list'), next);
@@ -191,7 +195,7 @@
     li.appendChild(el('span', 't-time', s.time || '-'));
     var b = el('div');
     b.appendChild(btn('p-name', (n ? n + '. ' : '') + kind(s.kind)[2] + ' ' + s.name, function () { if (s.lat != null) map.setView(at(s), 16); }));
-    var meta = [s.addr || s.near, s.lat == null ? '위치 없음' : ''].filter(Boolean).join(' · ');
+    var meta = [s.addr || s.near, s.lat == null ? s.pin === 'none' ? '⚠️ 확실한 위치를 못 찾았어요. 수정에서 주소를 넣어 주세요' : '위치 없음' : s.pin === 'area' ? '대략 위치' : ''].filter(Boolean).join(' · ');
     if (meta) b.appendChild(el('p', 'p-meta', meta));
     if (s.memo) b.appendChild(el('p', 'p-memo', s.memo));
     if (s.must) b.appendChild(el('span', 't-book t-must', '꼭 가기'));
@@ -256,6 +260,10 @@
       if (b.end) li.appendChild(el('p', 'p-meta', k.off + ' ' + pretty(b.end)));
       if (b.tz) li.appendChild(el('p', 'p-meta', '시각은 캘린더 시간대(' + b.tz + ') 기준이에요. 현지 시각은 표를 확인하세요.'));
       if (b.addr) li.appendChild(el('p', 'p-meta', b.addr));
+      if (b.type === 'stay' && !guest) {
+        if (b.lat != null && b.spot && b.pin !== 'user' && (!b.addr || b.pin === 'area')) li.appendChild(el('p', 'p-meta', '📍 ' + (b.pin === 'area' ? '대략 이 근처예요: ' : '지도 위치: ') + b.spot));
+        else if (b.pin === 'none') li.appendChild(el('p', 'p-meta t-short', '⚠️ 확실한 위치를 못 찾아 지도에 안 넣었어요. 수정에서 주소를 넣어 주세요.'));
+      }
       if (b.code) li.appendChild(el('p', 'p-memo', '예약 번호 ' + b.code));
       if (b.memo) li.appendChild(el('p', 'p-memo', b.memo));
       var ls = el('div', 'p-links');
@@ -312,7 +320,7 @@
     return '';
   }
   function fromCal(e, tz) {
-    var t = str(e.title, 200), all = !!e.allDay, w = str(e.where, 200), note = str(e.note, 1500), m, s = str(e.start, 16), z = str(e.end, 16);
+    var t = str(e.title, 200), all = !!e.allDay, w = str(e.where, 200), note = str(e.note, 6000), m, s = str(e.start, 16), z = str(e.end, 16);
     var no = (note.match(/(?:confirmation|booking|reservation|예약|확인)\s*(?:number|code|no\.?|번호|#)?\s*[:：#]\s*([A-Z0-9-]{5,20})\b/i) || [])[1] || '';
     var hrs = all ? 24 : (Date.parse(z + ':00Z') - Date.parse(s + ':00Z')) / 36e5, type = sort(t, all, hrs, w, note);
     if (!type) return null;
@@ -332,6 +340,11 @@
       s += b.type === 'stay' ? 'T15:00' : 'T10:00'; z = b.type === 'air' ? '' : d + (b.type === 'stay' ? 'T11:00' : 'T18:00');
     }
     if (type === 'stay' && hrs < 8) z = '';                // only the check-in hour is on the calendar
+    // the address in the booking is used just as it stands: the place field when it has one, else the notes
+    if (b.type === 'stay' || b.type === 'eat') {
+      var wh = window.Match.inText(str(e.where, 500), b.name), nt = window.Match.inText(note, b.name);
+      b.addr = wh.addr || (/\d/.test(w) ? w : nt.addr || w); b.tel = wh.tel || nt.tel;
+    }
     b.start = s; b.end = z;
     return cleanInfo(b);
   }
@@ -418,7 +431,7 @@
       evs = current(evs);
       evs.forEach(function (x) { cals.forEach(function (c) { if (c.id === x.cal) c.n++; }); });
       try { localStorage.setItem('places-ai-who', d.who === 'claude' ? 'claude' : 'gemini'); } catch (e) { /* this visit only */ }
-      setAi(!!d.ai);
+      setAi(!!d.ai); setTimeout(function () { fresh(evs); }, 0);
       return { cals: cals.sort(function (a, b) { return b.n - a.n; }), evs: evs };
     });
   }
@@ -513,9 +526,9 @@
     $('g-ok').scrollIntoView({ block: 'end', behavior: 'smooth' });
     // the hotel says best where the trip really is
     var h = chosen.filter(function (x) { return x.type === 'stay'; })[0];
-    if (h) K.lookup(h.addr || h.name).then(function (r) {
-      var p = r.length && K.okPos(r[0].lat, r[0].lon); if (!p || job !== take.job) return;
-      h.lat = p[0]; h.lng = p[1];
+    var fly = chosen.filter(function (x) { return x.type === 'air' && x.to; })[0];
+    if (h) matchOne(h, null, fly ? fly.to : '').then(function (r) {
+      var p = r && r.p; if (!p || job !== take.job) return;
       return K.nameAt(p).then(function (c) {
         if (job !== take.job || $('g-place').value !== n) return;      // already changed by hand
         $('g-place').value = c || n; gHere = { name: c || n, p: p, hotel: true };
@@ -567,21 +580,53 @@
     });
     return miss;
   }
-  function locateEats(trip) {
-    var l = []; trip.days.forEach(function (d) { d.forEach(function (s) { if (s.book === 'done' && s.lat == null && s.id[0] === 'c') l.push(s); }); });
-    return l.reduce(function (q, s) {
-      return q.then(function () { return wait(1100); }).then(function () { return K.lookup(s.addr || s.name + ' ' + trip.place); }).then(function (r) {
-        return r.length || !s.addr ? r : wait(1100).then(function () { return K.lookup(s.name + ' ' + trip.place); });
-      }).then(function (r) { if (r.length) { var p = K.okPos(r[0].lat, r[0].lon); s.lat = p[0]; s.lng = p[1]; save(); if (cur === trip) render(); } }).catch(function () { /* stays off the map */ });
+  /* a booking's place on the map: only what match.js can prove; otherwise it stays off the map and says so */
+  function matchOne(b, near, city) {
+    return window.Match.find({ name: b.name, addr: b.addr, near: near, city: city || '', google: window.Brain.on() ? window.Brain.where : null }).then(function (r) {
+      b.pin = r ? r.level : 'none'; b.lat = r ? r.p[0] : null; b.lng = r ? r.p[1] : null; if ('spot' in b) b.spot = r ? str(r.text, 200) : ''; if ('near' in b) b.near = '';
+      return r;
+    });
+  }
+  function locateAll(trip, l) {
+    return l.reduce(function (q, b) {
+      return q.then(function () {
+        var old = b.lat != null ? at(b) : null, stay = 'spot' in b, c = trip.lat != null ? [trip.lat, trip.lng] : null, was = b.addr + b.name;
+        // a town that was itself read off a wrong hotel is no help
+        if (stay && old && c && map.distance(old, c) < 60000) c = null;
+        var here = function () { return stay ? trip.info.indexOf(b) >= 0 : trip.days.some(function (d) { return d.indexOf(b) >= 0; }); };
+        return matchOne(b, c, '').then(function (r) {
+          if (b.addr + b.name !== was || !here()) return;
+          if (old && stay && (!r || map.distance(old, r.p) > 300)) moved(trip, b, old, r && r.p);
+          save(); if (cur === trip) render();
+        });
+      }).catch(function () { /* no answer now: asked again next time */ }).then(function () { return wait(1100); });
     }, Promise.resolve());
   }
-  function locateStays(trip, add) {
-    // one lookup a second, as the free search service asks
-    return add.filter(function (b) { return b.type === 'stay' && b.lat == null; }).reduce(function (q, b) {
-      return q.then(function () { return K.lookup(b.addr || b.name + ' ' + trip.place); }).then(function (r) {
-        if (r.length && trip.info.indexOf(b) >= 0) { var p = K.okPos(r[0].lat, r[0].lon); b.lat = p[0]; b.lng = p[1]; save(); if (cur === trip) render(); }
-      }).catch(function () { /* stays off the map */ }).then(function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); });
-    }, Promise.resolve());
+  // the hotel was somewhere else: what had been copied from it follows
+  function moved(trip, b, old, now) {
+    trip.days.forEach(function (d) { d.forEach(function (s) { if (s.lat != null && map.distance(at(s), old) < 60 && s.pin !== 'user') { s.lat = now ? now[0] : null; s.lng = now ? now[1] : null; s.near = ''; s.addr = b.addr; if (!now) s.pin = 'none'; } }); });
+    if (!now) return;
+    if (trip.lat != null && map.distance([trip.lat, trip.lng], old) < 60000 && map.distance(old, now) > 60000) {
+      var name = trip.place; trip.lat = now[0]; trip.lng = now[1];
+      K.nameAt(old, 'ko').then(function (o) { return o && o === name ? o : wait(1100).then(function () { return K.nameAt(old); }); }).then(function (o) { return o && o === name ? wait(1100).then(function () { return K.nameAt(now); }) : ''; }).then(function (n) { if (n && trip.place === name) { trip.place = n; save(); if (cur === trip) render(); } }).catch(function () { /* keeps its name */ });
+    }
+    var off = 0; trip.days.forEach(function (d) { d.forEach(function (s) { if (s.auto && s.lat != null && map.distance(at(s), now) > 150000) off++; }); });
+    if (cur === trip) msg('"' + b.name + '" 위치를 바로잡았어요: ' + b.spot + (off ? '\n전 위치를 보고 추천한 ' + off + '곳이 남아 있어요. 채팅에 "추천 일정 다 빼줘"라고 쓰면 지워져요.' : ''));
+  }
+  function locateEats(trip) { var l = []; trip.days.forEach(function (d) { d.forEach(function (s) { if (s.book === 'done' && s.lat == null && !s.pin && s.id[0] === 'c') l.push(s); }); }); return locateAll(trip, l); }
+  function locateStays(trip, add) { return locateAll(trip, add.filter(function (b) { return b.type === 'stay' && !b.pin; })); }
+  // bookings placed before they were checked this way are checked once
+  var rechecked = {}, calWait = !!calUrl;                  // the calendar is read first: an address there counts most
+  function recheck(trip) {
+    if (guest || rechecked[trip.id] || calWait) return; rechecked[trip.id] = 1;
+    var l = trip.info.filter(function (b) { return b.type === 'stay' && !b.pin; }); trip.days.forEach(function (d) { d.forEach(function (s) { if (s.id[0] === 'c' && s.book === 'done' && !s.pin) l.push(s); }); });
+    if (l.length) locateAll(trip, l);
+  }
+  // an address corrected in the calendar comes along
+  function fresh(evs) {
+    if (guest) return; var n = 0;
+    evs.forEach(function (x) { if (!x.b.addr) return; trips.forEach(function (t) { var b = t.info.filter(function (o) { return o.id === x.b.id; })[0]; if (!b) t.days.forEach(function (d) { d.forEach(function (s) { if (s.id === x.b.id) b = s; }); }); if (b && x.b.tel && !b.tel) { b.tel = x.b.tel; n++; } if (b && b.addr !== x.b.addr && b.pin !== 'user') { b.addr = x.b.addr; b.pin = ''; delete rechecked[t.id]; n++; } }); });
+    if (n) { save(); if (cur) render(); }
   }
   $('cal-ok').addEventListener('click', function () {
     var trip = cur, add = [];
@@ -602,17 +647,17 @@
     if (itype !== 'air' && v.start && v.end && v.end <= v.start) { $('i-err').textContent = INFO[itype].end + '이 ' + INFO[itype].start + '보다 빨라요.'; return; }
     if (inf && inf.start === v.start && inf.end === v.end) v.tz = inf.tz;
     var same = inf && inf.name === v.name && inf.addr === v.addr;
-    if (same) { v.lat = inf.lat; v.lng = inf.lng; }
+    if (same) { v.lat = inf.lat; v.lng = inf.lng; v.pin = inf.pin; v.spot = inf.spot; }
     v = cleanInfo(v);
     trip.info = trip.info.filter(function (b) { return b.id !== v.id; }).concat(v);
     save(); $('info-dlg').close(); $('info').open = true; msg(trip.start ? '' : '여행 수정에서 시작하는 날을 넣으면 날짜별 일정에도 나와요.'); render();
     if (itype !== 'stay' || (same && v.lat != null)) return;
     msg('호텔 위치를 찾는 중…');
-    K.lookup(v.addr || v.name + ' ' + trip.place).then(function (r) {
+    var old = inf && inf.lat != null ? at(inf) : null;
+    matchOne(v, trip.lat != null && !(old && map.distance(old, [trip.lat, trip.lng]) < 60000) ? [trip.lat, trip.lng] : null, trip.place).then(function (r) {
       if (trip.info.indexOf(v) < 0) return;
-      if (!r.length) return msg('저장했어요. 호텔 위치는 못 찾았으니 주소를 넣어 보세요.');
-      var p = K.okPos(r[0].lat, r[0].lon); v.lat = p[0]; v.lng = p[1];
-      save(); if (cur === trip) { render(); msg('호텔을 지도에 표시했어요: ' + r[0].display_name); }
+      if (r && old && map.distance(old, r.p) > 300) moved(trip, v, old, r.p);
+      save(); if (cur === trip) { render(); msg(r ? '호텔을 지도에 표시했어요' + (r.level === 'area' ? ' (대략 위치)' : '') + ': ' + r.text : '저장했어요. 확실한 위치를 못 찾았으니 번지와 도시가 있는 주소를 넣어 보세요.'); }
     }).catch(function () { msg('저장했어요. 호텔 위치는 지금 못 찾았어요.'); });
   });
 
@@ -629,7 +674,7 @@
     return K.osm(q).then(function (l) { return l.map(fromOsm).filter(Boolean); });
   }
   function fromOsm(e) {
-    var t = e.tags || {}, p = e.center || e, name = t['name:ko'] || t.name;
+    var t = e.tags || {}, p = e.center || e, name = t.name;
     if (!name || p.lat == null) return null;
     var food = t.amenity === 'restaurant';
     // no star ratings in this data: being in Wikipedia, or keeping its contact details filled in, stands in for "well known"
@@ -908,6 +953,8 @@
   function byName(o, i) {
     return K.lookup(o.name + ' ' + cur.place).then(function (r) { return r.length ? r : K.lookup(o.name); }).then(function (r) {
       var hit = r.filter(function (x) { var p = K.okPos(x.lat, x.lon); return p && (cur.lat == null || map.distance(p, [cur.lat, cur.lng]) < 1.5e5); })[0];
+      // the same chain in another town is not the one asked for
+      if (hit && window.Match.covers(o.name, [hit.name, hit.display_name].join(' ')) < 0.5 && !/[가-힣]/.test(o.name) && !/^\d/.test(o.name)) hit = null;
       if (!hit && cur.lat != null) return K.search(o.name, [cur.lat, cur.lng], false).then(function (l) { var y = l.filter(function (x) { return x.far < 6e4; })[0]; return y ? { name: y.name, lat: y.lat, lon: y.lng, type: y.type, display_name: y.addr } : null; }).catch(function () { return null; });
       return hit;
     }).then(function (hit) {
@@ -1688,7 +1735,7 @@
     var v = { id: st ? st.id : K.newId(), kind: sk, link: extra.link, lat: pos && +pos[0].toFixed(6), lng: pos && +pos[1].toFixed(6), auto: st && st.auto && st.name === $('s-name').value.trim() };
     ['name', 'time', 'addr', 'tel', 'code', 'web', 'memo', 'book'].forEach(function (k) { v[k] = $('s-' + k).value.trim(); });
     if (!v.name) { $('s-err').textContent = '이름을 넣어 주세요.'; return; }
-    if (st && st.lat === v.lat && st.lng === v.lng) v.near = st.near;
+    if (st && st.lat === v.lat && st.lng === v.lng) { v.near = st.near; v.pin = st.addr === v.addr && st.name === v.name ? st.pin : st.lat != null ? 'user' : ''; } else if (v.lat != null) v.pin = 'user';
     v = cleanStop(v);
     cur.days = cur.days.map(function (d) { return d.filter(function (s) { return s.id !== v.id; }); });
     day = +$('s-day').value; cur.days[day].push(v);
@@ -1774,7 +1821,7 @@
   loadMine([]);
   fetch('places.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { loadMine(d.places); }).catch(function () { /* offline */ });
   start();
-  if (calUrl && !guest) readCal().catch(function () { /* keep what was known */ });      // the key in the script may have changed since last time
+  if (calUrl && !guest) readCal().catch(function () { /* keep what was known */ }).then(function () { setTimeout(function () { calWait = false; if (cur) recheck(cur); }, 50); }); else calWait = false;      // the key in the script may have changed since last time
   window.Sync.start({
     busy: function () { return !!document.querySelector('dialog[open]:not(#set-dlg)') || talking || working > 0; },
     reload: function () {

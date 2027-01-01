@@ -20,7 +20,7 @@
       return l.map(function (e) {
         var t = e.tags || {}, c = e.center || e; if (c.lat == null) return null;
         var type = t.amenity || t.shop || t.tourism || t.leisure || t.natural || t.historic || '';
-        var x = { name: t['name:ko'] || t.name, local: t.name, lat: c.lat, lng: c.lon, type: type, kind: want ? want.kind : K.guess(type), cuisine: str(t.cuisine, 40).replace(/_/g, ' '), hours: str(t.opening_hours, 80),
+        var x = { name: t.name, local: t.name, lat: c.lat, lng: c.lon, type: type, kind: want ? want.kind : K.guess(type), cuisine: str(t.cuisine, 40).replace(/_/g, ' '), hours: str(t.opening_hours, 80),
           tel: str(t.phone || t['contact:phone'], 40).split(';')[0], web: K.http(str(t.website || t['contact:website'], 300)), addr: [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ') };
         x.km = dist(p, [x.lat, x.lng]) / 1000;
         x.score = (t.wikidata ? 1 : 0) + (x.web ? 0.6 : 0) + (x.hours ? 0.4 : 0) + (x.cuisine ? 0.3 : 0) - x.km * 0.8;
