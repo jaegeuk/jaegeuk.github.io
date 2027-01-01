@@ -341,3 +341,12 @@ body.bar:not(.guest)[data-screen] .b-recipe { scroll-margin-top: calc(var(--line
   body.bar:not(.guest)[data-screen] .b-tools, body.bar:not(.guest)[data-screen]:not(.b-signed) .m-folded { position: static; height: auto; margin-top: 12px; }
   body.bar:not(.guest)[data-screen][data-screen="menu"] .b-mode { flex: 1 0 100%; max-width: none; }
 }
+
+/* ---- type ---- */
+.bar { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; letter-spacing: -0.006em; }
+.bar :is(h2, .b-drink h3, .b-usual b, .b-qrname, .b-all > summary) { font-family: "Hahmlet Variable", "Nanum Myeongjo", "Apple SD Gothic Neo", serif; font-weight: 560; letter-spacing: -0.015em; }
+.bar .b-alt { letter-spacing: 0.01em; }
+.b-cat > h2, .b-now { font-size: 1.5rem; }
+.b-drink h3 { font-size: 1.26rem; }
+.b-mode > * { font-weight: 500; }
+@media print { body.bar:not(.guest)[data-screen]:has(.b-qr) header, body.bar:not(.guest)[data-screen]:has(.b-qr) main > .b-top { display: none; } }
