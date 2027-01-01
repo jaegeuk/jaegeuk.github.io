@@ -41,8 +41,9 @@
     var p = K.okPos(t.lat, t.lng);
     return {
       id: str(t.id || K.newId(), 24), place: str(t.place, 80), start: /^\d{4}-\d\d-\d\d$/.test(t.start) ? t.start : '', lat: p ? p[0] : null, lng: p ? p[1] : null,
+      digest: t.digest && t.digest.text ? { text: str(t.digest.text, 4000), at: +t.digest.at || 0 } : null,      // notes on the older part of the conversation
       shown: (Array.isArray(t.shown) ? t.shown : []).slice(-90).map(function (x) { return str(x, 200); }),      // restaurants already suggested, not to be shown again
-      chat: (Array.isArray(t.chat) ? t.chat : []).slice(-300).map(function (c) { return c && (c.me || c.it) ? { me: str(c.me, 500), it: str(c.it, 1200), at: +c.at || 0 } : null; }).filter(Boolean),      // the conversation about this trip
+      chat: (Array.isArray(t.chat) ? t.chat : []).slice(-1000).map(function (c) { return c && (c.me || c.it) ? { me: str(c.me, 500), it: str(c.it, 2000), at: +c.at || 0 } : null; }).filter(Boolean),      // the conversation about this trip
       info: (Array.isArray(t.info) ? t.info : []).slice(0, 40).map(cleanInfo).filter(Boolean),
       days: t.days.slice(0, 14).map(function (d) { return (Array.isArray(d) ? d : []).slice(0, 40).map(cleanStop).filter(Boolean); })
     };
@@ -384,7 +385,7 @@
   }
   function showAi() {
     var p = $('chat-ai'); p.textContent = '';
-    if (ai) { p.textContent = '✨ ' + window.Brain.who() + ' 연결됨'; p.appendChild(el('span', 'ai-more', '. 편하게 말해 주세요. 일정과 대화가 ' + (window.Brain.who() === '클로드' ? '앤트로픽으로(클로드가 안 되면 구글로)' : '구글로') + ' 전송됩니다.')); }
+    if (ai) { p.textContent = '✨ ' + window.Brain.who() + ' 연결됨'; p.appendChild(el('span', 'ai-more', '. 편하게 말해 주세요. 일정, 대화, 집 주소가 ' + (window.Brain.who() === '클로드' ? '앤트로픽으로(클로드가 안 되면 구글로)' : '구글로') + ' 전송됩니다.')); }
     else { p.appendChild(document.createTextNode('간단한 말만 알아들어요. ')); p.appendChild(btn('t-undo t-inline', 'AI 연결하기', function () { calNew = false; $('cal-dlg').showModal(); loadCal(); })); }
     $('cal-ai').textContent = !calUrl ? '' : ai ? '✨ ' + window.Brain.who() + ' 채팅이 켜져 있어요.' : 'AI 채팅은 꺼져 있어요. 켜려면 스크립트를 최신 코드로 바꾸고 GEMINI_KEY나 CLAUDE_KEY를 넣은 뒤 새 버전으로 배포하세요.';
   }
@@ -929,6 +930,7 @@
 
   /* what Gemini proposes, carried out by the same code as the simple words; every place must exist on the map */
   function ask(text, extra) {
+    window.Brain.trip = cur.id;
     var t = { place: cur.place, start: cur.start, currentDay: day + 1, today: new Date().toDateString(), days: cur.days.map(function (d, i) {
       return { day: i + 1, date: cur.start ? dayName(i) : '', freeHours: free(i).map(function (s) { return s[0]; }), stops: d.slice().sort(byTime).map(function (s) { return { id: s.id, time: s.time, name: s.name, kind: s.kind, booked: s.book === 'done', must: !!s.must }; }) };
     }), bookings: cur.info.map(function (b) { return { type: b.type, name: b.name, from: b.from, to: b.to, start: b.start, end: b.end }; }) };   // no codes, phones, links or notes
@@ -1020,7 +1022,22 @@
   var known = {}, shown = '';
   /* the conversation belongs to its trip: saved here and in Drive with it, shown again next time, and sent along so the AI remembers */
   function chatKey(t) { return t.id + ':' + t.chat.length + ':' + (t.chat.length ? t.chat[t.chat.length - 1].at : 0); }
-  function remember(t, me, it) { t.chat.push({ me: str(me, 500), it: str(it, 1200), at: Date.now() }); if (t.chat.length > 300) t.chat.splice(0, t.chat.length - 300); if (cur === t) shown = chatKey(t); save(); $('chat-del').hidden = false; }
+  function remember(t, me, it) {
+    var e = { me: str(me, 500), it: str(it, 2000), at: Date.now() }; t.chat.push(e); if (t.chat.length > 1000) t.chat.splice(0, t.chat.length - 1000);
+    if (cur === t) shown = chatKey(t); save(); $('chat-del').hidden = false; setTimeout(function () { takeNotes(t.id); }, 1500); return e;
+  }
+  // a long conversation: its older part becomes notes, so that the AI still knows it when it no longer fits
+  var noting = false;
+  function takeNotes(id) {
+    var t = trips.filter(function (x) { return x.id === id; })[0]; if (!t || noting || guest || !window.Brain.on()) return;
+    var from = t.digest ? t.digest.at : 0, l = t.chat.filter(function (c) { return c.at > from; }), size = function (c) { return c.me.length + c.it.length + 20; }, all = l.reduce(function (n, c) { return n + size(c); }, 0); if (all < 26000) return;
+    var old = [], n = 0; l.some(function (c) { if (n > all - 10000) return true; n += size(c); old.push(c); return false; });
+    noting = true; window.Brain.digest(t.digest && t.digest.text, old).then(function (text) {
+      var x = trips.filter(function (y) { return y.id === id; })[0]; if (text && x && x.chat.length) { x.digest = { text: text, at: old[old.length - 1].at }; save(); }
+    }, function () { /* next time */ }).then(function () { noting = false; });
+  }
+  var offered = null;                                      // the restaurants on the cards, for "두 번째 집으로"
+  function offers(t) { return offered && offered.trip === t.id ? offered.list.map(function (x, n) { return { n: String(n + 1), name: x.name, dishes: x.menu && x.menu.length ? x.menu.map(function (m) { return m.ko; }) : undefined, type: x.type || undefined, rating: x.rating || undefined, price: x.price || undefined, times: x.say || undefined }; }) : undefined; }
   function showChat() {
     $('chat-del').hidden = !cur.chat.length;
     if (guest || shown === chatKey(cur)) return;
@@ -1113,9 +1130,9 @@
   }
   /* Gemini decides what a message asks for; each action has its own hands */
   function think(text) {
-    var trip = cur, a1 = bubble('me', text), a2 = bubble('it', '생각하는 중…'), at0 = day;
+    window.Brain.trip = cur.id; var trip = cur, a1 = bubble('me', text), a2 = bubble('it', '생각하는 중…'), at0 = day;
     talking = true; $('chat-go').disabled = true;
-    var ctx = { place: trip.place, start: trip.start, currentDay: day + 1, hotelKnown: !!(hotel(day) || hotel(day - 1)), days: trip.days.map(function (d, i) { return { day: i + 1, date: trip.start ? dayName(i) : '', freeHours: free(i).map(function (x) { return x[0]; }), stops: d.slice().sort(byTime).map(function (x, k, l) { return { id: x.id, time: x.time, name: x.name, kind: x.kind, minutesFromPrevious: k ? ride1[l[k - 1].id + x.id] : undefined, booked: x.book === 'done', suggested: !!x.auto, address: x.want === '출발' ? undefined : x.addr || x.near || undefined }; }) }; }),
+    var ctx = { place: trip.place, start: trip.start, currentDay: day + 1, suggestedNow: offers(trip), hotelKnown: !!(hotel(day) || hotel(day - 1)), days: trip.days.map(function (d, i) { return { day: i + 1, date: trip.start ? dayName(i) : '', freeHours: free(i).map(function (x) { return x[0]; }), stops: d.slice().sort(byTime).map(function (x, k, l) { return { id: x.id, time: x.time, name: x.name, kind: x.kind, minutesFromPrevious: k ? ride1[l[k - 1].id + x.id] : undefined, booked: x.book === 'done', suggested: !!x.auto, address: x.want === '출발' ? undefined : x.addr || x.near || undefined }; }) }; }),
       bookings: trip.info.map(function (b) { return { id: b.id, type: b.type, name: b.name, from: b.from, to: b.to, start: b.start, end: b.end }; }) };
     function free1() { talking = false; $('chat-go').disabled = false; a1.remove(); a2.remove(); }
     var miss = '';
@@ -1128,6 +1145,7 @@
       var days = (Array.isArray(a.days) ? a.days : []).map(function (n) { return Math.round(n) - 1; }).filter(function (i) { return i >= 0 && i < trip.days.length; }), way = a.action === 'route' && window.Brain.route(a.route);
       if (way) { if (days.length) way.day = days[0]; return goFull(text, way); }
       if (a.action === 'onway') return onWay(text, Object.assign({}, a.onway));
+      if (a.action === 'choose') { var pick1 = offered && offered.trip === trip.id ? offered.list[Math.round(+a.id) - 1] : null; if (pick1) return pick1.go(text); a = { action: 'answer', reply: a.reply || '어느 집인지 이름으로 말해 주세요.', model: a.model }; }
       if (a.action === 'plan') return planTalk(text, { days: days.length ? days : null });
       if (a.action === 'clear') return clearAuto(text, days);
       if (a.action === 'booking') { var f = find(String(a.id || '')); if (f) { bubble('me', text); bubble('it', f.s.name + ' 예약 방법을 열었어요.'); remember(trip, text, f.s.name + ' 예약 방법을 열었어요.'); howTo(f.s); return; } }
@@ -1184,7 +1202,7 @@
     });
   }
   function askHome(li, then) {
-    li.textContent = '집이 어디인지 한 번만 알려주세요. 이 기기에만 저장돼요.';
+    li.textContent = '집이 어디인지 한 번만 알려주세요. 이 기기에 저장하고, 물어볼 때 AI에게도 알려줘요.';
     var box = el('div', 'b-home'), i = el('input'), note = el('p', 'p-hint'), row = el('div', 'p-row');
     i.placeholder = '집 주소'; i.setAttribute('aria-label', '집 주소');
     function ok(h) { setHome(h); box.remove(); then(h); }
@@ -1240,6 +1258,7 @@
      Google's results may not be put on another map, so the pin is looked up on the free map by itself, and ratings and hours are not kept. */
   var gmiss = '';                                          // why Google Maps could not be used last time
   function googleEat(text, li, c) {
+    window.Brain.trip = c.trip.id;
     gmiss = ''; if (!window.Brain.on()) return Promise.resolve(false);
     var trip = c.trip, was = snap(trip), d = null; if (c.day) { var z = dayDate(c.i); d = z.getFullYear() + '-' + ('0' + (z.getMonth() + 1)).slice(-2) + '-' + ('0' + z.getDate()).slice(-2); }
     li.textContent = window.Brain.who() + '가 구글 맵에서 찾는 중…';
@@ -1248,7 +1267,7 @@
       if (!a.places.length) { var no = (str(a.reply, 300) || '마땅한 곳을 못 찾았어요.') + (trip.shown.length ? '\n이미 보여드린 곳은 빼고 찾았어요.' : ''); li.textContent = no; remember(trip, c.quiet ? '' : text, no); return true; }
       li.textContent = str(a.reply, 300) || '이런 곳이 있어요.'; var cards = [];
       a.places.forEach(function (x) {
-        trip.shown.push(x.id, str(x.name, 200)); var b = el('div', 'e-card'), t = el('p', 'e-time', c.times ? '시간을 계산하는 중…' : ''), go = btn('p-btn', '이 집으로', function () { choose(x, b); });
+        trip.shown.push(x.id, str(x.name, 200)); var b = el('div', 'e-card'), t = el('p', 'e-time', c.times ? '시간을 계산하는 중…' : ''), go = btn('p-btn', '이 집으로', function () { choose(x, b); }); x.go = function (said) { return choose(x, b, said); };
         b.appendChild(el('strong', '', str(x.name, 100))); b.appendChild(el('span', 'e-meta', [x.rating ? '★ ' + x.rating + ' (' + Number(x.reviews || 0).toLocaleString() + ')' : '', x.price, str(x.type, 40), x.open ? '그 시간에 영업' : '영업시간 확인 필요'].filter(Boolean).join(' · ')));
         var dish = (Array.isArray(x.menu) ? x.menu : []).map(function (m) { var k = str(m.ko, 40), as = str(m.as, 40); return !k || k.toLowerCase() === as.toLowerCase() ? as : k + ' (' + as + ')'; });
         if (dish.length) b.appendChild(el('p', 'e-menu', '🍽️ ' + dish.join(', '))); else if (x.why) b.appendChild(el('p', '', str(x.why, 200)));
@@ -1258,15 +1277,18 @@
       if (a.v < 25) li.appendChild(el('p', 'p-hint', '주력 메뉴는 스크립트를 최신 코드(VERSION 25)로 바꾸면 나와요.'));
       li.appendChild(btn('t-undo', '다른 집 더 보기', function () { if (!talking && cur === trip) c.again(); }));
       li.appendChild(el('span', 't-by', '식당 정보: Google Maps' + (a.places.some(function (x) { return x.menu && x.menu.length; }) ? ' · 메뉴는 후기에 나온 것' : '') + (a.model ? ' · ' + modelName(a.model) : '')));
-      remember(trip, c.quiet ? '' : text, '후보: ' + a.places.map(function (x) { return x.name; }).join(', ')); down();
-      if (c.times) cards.reduce(function (q, k) { return q.then(function () { return c.times(k[0]).then(function (w) { k[0].w = w; k[1].textContent = c.tell(w); }, function () { k[1].textContent = '시간은 지금 계산하지 못했어요.'; }); }); }, Promise.resolve());
+      offered = { trip: trip.id, list: a.places };
+      // ratings stay with Google; names, dishes and our own times are remembered
+      var tale = function () { return (str(a.reply, 300) ? str(a.reply, 300) + '\n' : '') + '보여드린 식당:\n' + a.places.map(function (x, n) { return (n + 1) + '. ' + x.name + (x.menu && x.menu.length ? ' (' + x.menu.map(function (m) { return m.ko; }).join(', ') + ')' : '') + (x.say ? ' — ' + x.say.replace(/\n/g, ', ') : ''); }).join('\n'); };
+      var mem = remember(trip, c.quiet ? '' : text, tale()); down();
+      if (c.times) cards.reduce(function (q, k) { return q.then(function () { return c.times(k[0]).then(function (w) { k[0].w = w; k[1].textContent = k[0].say = c.tell(w); mem.it = str(tale(), 2000); if (trip.chat.indexOf(mem) >= 0) save(); }, function () { k[1].textContent = '시간은 지금 계산하지 못했어요.'; }); }); }, Promise.resolve());
       return true;
     }, function (e) { gmiss = e && e.ai || 'busy'; if (gmiss === 'none') gmiss = ''; li.textContent = '무료 지도에서 찾는 중…'; return false; });
-    function choose(x, b) {
-      if (talking || cur !== trip) return; talking = true; var wait1 = el('p', '', '일정에 넣는 중…'); b.appendChild(wait1);
+    function choose(x, b, said) {
+      if (talking || cur !== trip) return Promise.resolve(); talking = true; var wait1 = el('p', '', '일정에 넣는 중…'); b.appendChild(wait1);
       return Promise.all([x.w || !c.times ? x.w : c.times(x), pin(x)]).then(function (v) {
         var t = c.place(x, v[0], v[1]); day = c.i; save(); render(); wait1.remove();
-        bubble('me', x.name + '(으)로'); var say1 = bubble('it', t + (v[1] ? '' : '\n무료 지도에서 위치를 못 찾아 핀은 없어요. 일정의 구글 맵 링크로 찾아가세요.')); remember(trip, x.name + '(으)로', say1.textContent); undoable(say1, trip, was);
+        var me1 = said || x.name + '(으)로'; bubble('me', me1); var say1 = bubble('it', t + (v[1] ? '' : '\n무료 지도에서 위치를 못 찾아 핀은 없어요. 일정의 구글 맵 링크로 찾아가세요.')); remember(trip, me1, say1.textContent); undoable(say1, trip, was);
       }).catch(function () { wait1.textContent = '지금은 넣지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }).then(function () { talking = false; down(); });
     }
     function pin(x) {
@@ -1295,6 +1317,7 @@
 
   /* somewhere to eat between two stops: real places along the road, times worked out from real drives (onway.js) */
   function onWay(text, o) {
+    window.Brain.trip = cur.id;
     if (talking) return Promise.resolve();
     var trip = cur, i = day, W = window.OnWay, f = o.to_id && find(String(o.to_id)); if (f) i = f.i;
     if (!o.quiet) bubble('me', text); var li = bubble('it', '가는 길의 식당을 찾는 중…'), was = snap(trip), base = trip.days[i].slice(), out = [];
@@ -1358,13 +1381,14 @@
             var t = put1(z); box.textContent = t; if (by1) box.appendChild(el('span', 't-by', by1));
             var m1 = link('구글 맵에서 영업시간·평점 보기', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(z.x.local + ' ' + (z.x.addr || z.x.lat + ',' + z.x.lng))); m1.className = 't-go'; box.appendChild(m1);
             var m2 = link('구글 맵으로 가는 길 (식당 들러서)', 'https://www.google.com/maps/dir/?api=1&origin=' + at(start).join(',') + '&waypoints=' + z.x.lat + ',' + z.x.lng + '&destination=' + at(onto).join(',') + '&travelmode=driving'); m2.className = 't-go'; box.appendChild(m2);
-            top.filter(function (x) { return x !== z.x; }).slice(0, 2).forEach(function (x) {
-              box.appendChild(btn('t-undo', '대신 ' + x.name + (x.cuisine ? ' (' + str(x.cuisine, 20) + ')' : ''), function () {
+            var three = [z.x].concat(top.filter(function (x) { return x !== z.x; }).slice(0, 2)); offered = { trip: trip.id, list: three };
+            three.slice(1).forEach(function (x) {
+              var alt = btn('t-undo', '대신 ' + x.name + (x.cuisine ? ' (' + str(x.cuisine, 20) + ')' : ''), function () {
                 if (talking || cur !== trip) return; talking = true; this.textContent = '시간을 계산하는 중…';
                 seatAt(x).then(function (y) { remember(trip, '대신 ' + x.name, show(y, box)); }, function () { box.appendChild(el('p', '', '지금은 시간을 계산하지 못했어요.')); }).then(function () { talking = false; down(); });
-              }));
+              }); x.go = function () { alt.click(); }; box.appendChild(alt);
             });
-            undoable(box, trip, was); return t;
+            z.x.go = function (said) { bubble('me', said); bubble('it', z.x.name + '은(는) 이미 일정에 들어 있어요.'); }; undoable(box, trip, was); return t;
           }
           // the first that does not cost a long way round
           return top.reduce(function (q, x) { return q.then(function (z) { return z && z.w.extra <= 25 ? z : seatAt(x).then(function (y) { return !z || y.w.extra < z.w.extra ? y : z; }, function () { return z; }); }); }, Promise.resolve(null)).then(function (z) {
@@ -1506,7 +1530,12 @@
   $('chat-in').addEventListener('focus', settle);
   $('chat-form').addEventListener('submit', function (e) { e.preventDefault(); if (talking) return; var t = $('chat-in').value.trim(); $('chat-in').value = ''; talk(t); });
   ['일정 넣어줘', '점심은 라멘', '오후에 카페', '야경 보고 싶어', '6시에 호텔로 복귀', '저녁 빼줘'].forEach(function (t) { $('chat-ex').appendChild(btn('', t, function () { talk(t); })); });
-  $('chat-del').addEventListener('click', function () { if (talking || !confirm('이 여행의 대화를 모두 지울까요? 일정은 그대로 남아요. AI도 이 대화를 잊어요.')) return; cur.chat = []; shown = ''; save(); showChat(); });
+  $('forget').addEventListener('click', function () {
+    if (talking || !confirm('모든 여행과 첫 화면의 대화를 지울까요? 일정은 그대로 남아요. AI도 다 잊어요.')) return;
+    trips.forEach(function (t) { t.chat = []; t.digest = null; }); offered = null; shown = ''; try { localStorage.removeItem('places-asklog'); } catch (e) { /* storage off */ }
+    save(); if (cur && !guest) showChat(); $('forget-msg').textContent = '모두 지웠어요.';
+  });
+  $('chat-del').addEventListener('click', function () { if (talking || !confirm('이 여행의 대화를 모두 지울까요? 일정은 그대로 남아요. AI도 이 대화를 잊어요.')) return; cur.chat = []; cur.digest = null; offered = null; shown = ''; save(); showChat(); });
   showAi();
 
   /* ---- shorter order ---- */
@@ -1656,7 +1685,7 @@
   function unb64(s) { s = atob(s.replace(/-/g, '+').replace(/_/g, '/')); var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
   function pipe(u8, t) { return new Response(new Blob([u8]).stream().pipeThrough(t)).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
   function pack(t, codes) {
-    var c = JSON.parse(JSON.stringify(t)); delete c.chat; delete c.shown;      // the conversation is never shared
+    var c = JSON.parse(JSON.stringify(t)); delete c.chat; delete c.shown; delete c.digest;      // the conversation is never shared
     c.days.forEach(function (d) { d.forEach(function (s) {
       if (s.want === '출발') { delete s.lat; delete s.lng; delete s.addr; }      // often home
       if (!codes) { delete s.code; if (!s.auto) delete s.memo; }

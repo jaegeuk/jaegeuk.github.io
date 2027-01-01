@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var K = window.PlacesKit, el = K.el, btn = K.btn, link = K.link, log = [], last = [], job = 0, host = null, layer = null;
+  var K = window.PlacesKit, el = K.el, btn = K.btn, link = K.link, log = saved0(), last = [], job = 0, host = null, layer = null;
+  function saved0() { try { var l = JSON.parse(localStorage.getItem('places-asklog')); return Array.isArray(l) ? l.slice(-200) : []; } catch (e) { return []; } }
   function store(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function url() { return store('places-calendar-url'); }
   function str(v, n) { return String(v == null ? '' : v).slice(0, n); }
@@ -46,7 +47,7 @@
   // the newer way first; a script that does not know it yet gets the older request
   function read(text, p, town, near, want) {
     if (!window.Brain.on()) return gemini(text, p, town, near, want);
-    return window.Brain.find(text, context(p, town, near), log.slice(-3)).then(function (a) { a.places = Array.isArray(a.places) ? a.places : []; return a; }, function (e) {
+    return window.Brain.find(text, context(p, town, near), log).then(function (a) { a.places = Array.isArray(a.places) ? a.places : []; return a; }, function (e) {
       if (!e || e.ai !== 'old') throw e;
       if (window.Wish.isTrip(text)) return { action: 'rule' };
       return gemini(text, p, town, near, want);
@@ -117,7 +118,8 @@
       it.textContent = r.say + (r.by && !r.list.length && !r.saved.length ? '' : '');
       if (r.by) it.appendChild(el('span', 't-by', window.Brain.modelName(r.by)));
       if (!url() || store('places-ai') !== '1') { var tip = el('span', 't-by', 'AI를 연결하면 말하듯이 물어볼 수 있어요. '), a = el('a', '', '연결하기'); a.href = 'trip.html#settings'; tip.appendChild(a); it.appendChild(tip); }
-      log.push({ me: text, it: str(r.say, 200) });
+      var names = r.list.concat(r.saved).slice(0, 8).map(function (x, n) { return (n + 1) + '. ' + x.name; }).join(', ');
+      log.push({ me: str(text, 500), it: str(r.say, 600) + (names ? '\n보여준 곳: ' + names : ''), at: Date.now() }); try { localStorage.setItem('places-asklog', JSON.stringify(log.slice(-200))); } catch (e) { /* this visit only */ }
       last = r.list.concat(r.saved.filter(function (x) { return x.lat != null; })).slice(0, 8);
       if (last.length > 1) wrap.appendChild(btn('p-btn a-plan', '이대로 일정에 넣기', function () { hand('추천해준 곳으로 일정 넣어줘', { action: 'plan' }); }));
       r.saved.forEach(function (x) { ul.appendChild(savedCard(x)); });
