@@ -28,7 +28,7 @@
   function link(text, href) { var a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
   function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m < 1e5 ? (m / 1000).toFixed(1) : Math.round(m / 1000)) + 'km'; }
 
-  /* ---- map look: pastel by day, night after sunset (sun.js); plain OpenStreetMap tiles only as the fallback ---- */
+  /* ---- map look: pastel; plain OpenStreetMap tiles only as the fallback ---- */
   var drawn = [], glReady = null, noGL = !hasGL();
   function hasGL() {
     try { var g = document.createElement('canvas').getContext('webgl2'); if (!g) return false; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return true; } catch (e) { return false; }
@@ -50,7 +50,7 @@
       if (turn !== d.turn) return;
       if (d.layer) { d.layer.remove(); d.layer = null; }
       d.layer = L.maplibreGL({
-        style: window.PlacesStyle.build(window.Sun.night),
+        style: window.PlacesStyle.build(),
         attributionControl: { customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }
       }).addTo(d.map);
       var g = d.layer.getMaplibreMap(), up = false;
@@ -69,7 +69,6 @@
     map.on('mousedown touchstart dragstart click', function () { clearTimeout(t); set(false); });
   }
   function tiles(map) { var d = { map: map }; map.setMinZoom(2); map.setMaxZoom(19); map.attributionControl.setPrefix(false); credit(map); drawn.push(d); draw(d); return map; }
-  window.addEventListener('sunchange', function () { drawn.forEach(draw); });
   function pin(k) { return L.divIcon({ className: '', html: '<div class="p-pin"><span>' + kind(k)[2] + '</span></div>', iconSize: [34, 34], iconAnchor: [17, 41] }); }
 
   // OpenStreetMap search; only runs on a tap or a share, never while typing
@@ -266,7 +265,7 @@
       if (!f.here && !quiet) say('내 위치를 찾는 중…');
       watch = navigator.geolocation.watchPosition(function (g) {
         var first = !f.here;
-        f.here = [g.coords.latitude, g.coords.longitude]; window.Sun.at(f.here); if (first && !quiet) say('');
+        f.here = [g.coords.latitude, g.coords.longitude]; if (first && !quiet) say('');
         if (!mark) {
           ring = L.circle(f.here, { radius: g.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
           mark = L.marker(f.here, { icon: L.divIcon({ className: '', html: '<div class="p-dot"></div>', iconSize: [18, 18] }), title: '내 위치', alt: '내 위치', interactive: false, keyboard: false }).addTo(map);
@@ -340,16 +339,38 @@
   }
 
   /* ---- updates: each release changes the version in sw.js, and an open page then reloads itself ---- */
-  /* Some Android phones tell an installed app that it has the whole screen although the bars cover part of it: the bottom is then cut off.
-     When the page claims (nearly) all of the screen there, leave the height of the two bars free. By hand: settings, kept on this device. */
-  var LIFT = 'places-lift';
-  function liftBy(v) {                                     // v: pixels, null = by itself; without v: what is set
-    try { if (v === null) localStorage.removeItem(LIFT); else if (v !== undefined) localStorage.setItem(LIFT, String(Math.max(0, Math.min(240, v)))); } catch (e) { /* this visit only */ }
-    var hand = null; try { hand = localStorage.getItem(LIFT); } catch (e) { /* storage off */ }
-    var app1 = window.matchMedia && matchMedia('(display-mode: standalone)').matches, auto = app1 && /Android/i.test(navigator.userAgent) && innerWidth < innerHeight && screen.height - innerHeight < 38 ? 104 - Math.max(0, screen.height - innerHeight) : 0, now = hand != null && hand !== '' ? +hand || 0 : auto;
-    document.documentElement.style.setProperty('--lift', now + 'px');
-    return { now: now, auto: hand == null, text: [app1 ? '앱' : '브라우저', innerWidth + '×' + innerHeight, '화면 ' + screen.width + '×' + screen.height, '보이는 높이 ' + Math.round(window.visualViewport ? visualViewport.height : 0)].join(' · ') };
+  /* Some Android phones give an installed app a height that runs on under the navigation bar: the bottom is then cut off.
+     A touch tells the truth: its place on the glass minus its place in the page is where the page really begins, and from that follows
+     how much of it ends up under the bar. What was measured is kept for the next start. By hand: settings. */
+  var LIFT = 'places-lift', SEEN = 'places-lift-seen', NAV = 36, top1 = null;      // NAV: a gesture bar, in page pixels
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* this visit only */ } }
+  function droid() { return /Android/i.test(navigator.userAgent) && !!window.matchMedia && !matchMedia('(display-mode: browser)').matches && innerWidth < innerHeight; }
+  function hidden(top) { var end = top + innerHeight; return end > screen.height - 12 ? Math.round(Math.min(140, end - screen.height + NAV)) : 0; }
+  function autoLift() {
+    if (!droid()) return 0;
+    if (top1 != null) return hidden(top1);
+    var k = null; try { k = JSON.parse(get(SEEN)); } catch (e) { /* not measured yet */ }
+    if (k && k.h === innerHeight && k.s === screen.height) return hidden(k.top);
+    // before the first touch: no page can have all of the screen but for a sliver
+    return screen.height - innerHeight < 38 ? 104 - Math.max(0, screen.height - innerHeight) : 0;
   }
+  function liftBy(v) {                                     // v: pixels, null = by itself; without v: what is set
+    if (v === null) put(LIFT); else if (v !== undefined) put(LIFT, String(Math.max(0, Math.min(240, v))));
+    var hand = get(LIFT), set = hand != null && hand !== '', now = set ? +hand || 0 : autoLift();
+    document.documentElement.style.setProperty('--lift', now + 'px');
+    return { now: now, auto: !set, text: [droid() ? '앱' : '브라우저', innerWidth + '×' + innerHeight, '화면 ' + screen.width + '×' + screen.height, '위쪽 ' + (top1 == null ? '?' : Math.round(top1)), '계산 ' + autoLift()].join(' · ') };
+  }
+  function measure(e) {
+    var t = e.changedTouches && e.changedTouches[0], v = window.visualViewport; if (!t || !droid() || (v && Math.abs(v.scale - 1) > 0.01) || document.querySelector('input:focus, textarea:focus')) return;
+    var top = t.screenY - t.clientY + (v ? v.offsetTop : 0); if (!(top >= 12 && top <= 130) || (top1 != null && Math.abs(top - top1) < 2)) return;
+    top1 = top; put(SEEN, JSON.stringify({ top: top, h: innerHeight, s: screen.height }));
+    // a height set by hand before this could be measured gives way to it, once, and only if something really was hidden
+    if (!get(LIFT + '-v45')) { if (hidden(top) > 0) put(LIFT); put(LIFT + '-v45', '1'); }
+    liftBy();
+    window.dispatchEvent(new Event('resize'));             // the map fits itself to the new room
+  }
+  document.addEventListener('touchend', measure, { passive: true, capture: true });
   liftBy(); window.addEventListener('resize', function () { liftBy(); });
   function app() {
     var v = (document.querySelector('script[src^="mapkit.js?v="]') || { src: '' }).src.split('v=')[1];

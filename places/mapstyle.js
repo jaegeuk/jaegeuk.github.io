@@ -1,16 +1,11 @@
 /* 내 맛집 지도's own map look, drawn from OpenFreeMap vector tiles (OpenMapTiles schema):
-   soft paper colors by day, deep navy by night, and round emoji badges for shops. */
+   soft paper colors and round emoji badges for shops. */
 (function () {
   'use strict';
   var DAY = {
     land: '#f7f2e8', town: '#f3ecdf', water: '#a8d5e2', waterLine: '#8fc5d6', park: '#cfe6b8', wood: '#bddaa6', grass: '#dcebc6', sand: '#f5e6c0', campus: '#f1e7d6', hospital: '#f8e3df',
     house: '#ebe1d1', houseLine: '#ddd0bb', road: '#ffffff', casing: '#e3d8c6', main: '#ffeec2', mainCase: '#ecd197', fast: '#ffd79a', fastCase: '#eab56c', path: '#d8c7ad', rail: '#c9bfb1', border: '#c0a98f',
     text: '#4c4238', soft: '#81766a', halo: '#fffdf8', waterText: '#3f8299', parkText: '#5a8246', badge: '#ffffff', ring: 'rgba(90,70,50,0.22)'
-  };
-  var NIGHT = {
-    land: '#1f2537', town: '#232a3e', water: '#15304a', waterLine: '#1d4263', park: '#22413c', wood: '#1f3a37', grass: '#263f3d', sand: '#3a3a40', campus: '#2a3046', hospital: '#38304a',
-    house: '#2b334a', houseLine: '#374160', road: '#3b4562', casing: '#1b2030', main: '#56597a', mainCase: '#1b2030', fast: '#8a6f5c', fastCase: '#1b2030', path: '#46506e', rail: '#4a5370', border: '#77809f',
-    text: '#e9e6dc', soft: '#a9b0c6', halo: '#1a2031', waterText: '#7fb8d8', parkText: '#94c79a', badge: '#323b57', ring: 'rgba(255,255,255,0.2)'
   };
   // first match wins; the bigger the zoom number, the later it shows up
   var ICONS = [
@@ -26,8 +21,8 @@
   function grow(a) { return ['interpolate', ['exponential', 1.5], ['zoom']].concat(a); }
   function fade(a) { return ['interpolate', ['linear'], ['zoom']].concat(a); }
 
-  function build(night) {
-    var c = night ? NIGHT : DAY, layers = [];
+  function build() {
+    var c = DAY, layers = [];
     function add(id, type, src, o) {
       var l = { id: id, type: type, source: 'omt', 'source-layer': src, paint: o.paint || {}, layout: o.layout || {} };
       if (o.filter) l.filter = o.filter;
@@ -72,7 +67,7 @@
     pick.push(''); pickSub.push(pick);                      // subclass first: a bakery's class is only "shop"
     var zooms = {};
     ICONS.forEach(function (i) { (zooms[i[1]] = zooms[i[1]] || []).push(i[0]); });
-    var id = ['concat', night ? 'n:' : 'd:', pickSub];
+    var id = ['concat', 'd:', pickSub];
     Object.keys(zooms).map(Number).sort(function (a, b) { return b - a; }).forEach(function (z) {
       add('poi-' + z, 'symbol', 'poi', {
         min: z, filter: ['all', ['has', 'name'], ['in', pickSub, ['literal', zooms[z]]]],
@@ -96,7 +91,7 @@
     g.on('styleimagemissing', function (e) {
       var m = /^([nd]):(.+)$/.exec(e.id), s = 52, v = document.createElement('canvas'), x = v.getContext('2d');
       if (!m || g.hasImage(e.id)) return;
-      var c = m[1] === 'n' ? NIGHT : DAY;
+      var c = DAY;
       v.width = v.height = s;
       x.beginPath(); x.arc(s / 2, s / 2, s / 2 - 3, 0, 7); x.fillStyle = c.badge; x.fill(); x.lineWidth = 3; x.strokeStyle = c.ring; x.stroke();
       x.font = '27px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = c.text;
