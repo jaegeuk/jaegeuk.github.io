@@ -50,7 +50,10 @@
     :focus-visible { outline: 2px solid #fff8ef; outline-offset: 2px; }
     i { width: 14px; height: 14px; border-radius: 50%; }
     label { display: flex; align-items: center; gap: 12px; width: 100%; }
-    input { flex: 1; accent-color: #ffb347; height: 32px; }
+    .vol { flex: 1 1 200px; width: auto; }
+    #tap { position: fixed; z-index: 1; left: 0; right: 0; bottom: 48px; margin: 0; text-align: center; color: #d8cabb; }
+    #tap[hidden] { display: none; }
+    input { min-width: 0; flex: 1; accent-color: #ffb347; height: 32px; }
   </style>
 </head>
 <body>
@@ -65,12 +68,15 @@
       <g class="far"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="near"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="tube"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="core"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g>
     </svg>
   </div>
+  <p id="tap" hidden></p>
   <div id="panel">
     <div class="row" id="colors" role="group"></div>
     <div class="row" id="modes" role="group"></div>
     <label><span id="dimT"></span><input type="range" id="dim" min="25" max="100" step="5"></label>
+    <div class="row"><button type="button" id="music"></button><label class="vol"><span id="volT"></span><input type="range" id="vol" min="5" max="100" step="5"></label></div>
     <div class="row"><button type="button" id="full"></button><a id="back" href="./#orders"></a></div>
   </div>
+  <script src="lounge.js"></script>
   <script>
     (function () {
       'use strict';
@@ -86,7 +92,7 @@
         ['mix', t('돌아가며', 'Cycle')]
       ];
       var MODES = [['still', t('켜 두기', 'Steady')], ['breathe', t('숨쉬기', 'Breathe')], ['flow', t('흐르기', 'Flow')]];
-      var set = { color: 'amber', mode: 'still', dim: 100 };
+      var set = { color: 'amber', mode: 'still', dim: 100, music: true, vol: 60 };
       try { Object.assign(set, JSON.parse(localStorage.getItem('ohbar-led')) || {}); } catch (e) { /* storage off */ }
       var root = document.documentElement, body = document.body, turn = 0, timer = 0, hide = 0;
       function paint(c) { root.style.setProperty('--a', c[2]); root.style.setProperty('--b', c[3]); root.style.setProperty('--c', c[4]); }
@@ -122,15 +128,53 @@
       full.textContent = t('전체 화면', 'Full screen');
       full.hidden = !root.requestFullscreen; if (full.hidden) full.style.display = 'none';
       full.onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); };
-      function show() { body.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(function () { body.classList.add('quiet'); }, 6000); }
-      ['pointerdown', 'pointermove', 'keydown', 'input'].forEach(function (e) { addEventListener(e, show); });
+      /* the buttons go away after a second; called back with a tap, they wait long enough to be used */
+      function show(ms) { body.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(function () { body.classList.add('quiet'); }, ms); }
+      ['pointerdown', 'pointermove', 'keydown', 'input'].forEach(function (e) { addEventListener(e, function () { show(4000); }); });
+      document.getElementById('panel').addEventListener('click', function (e) { if (e.target.closest('button')) show(1000); });
+
+      /* ---- music ---- */
+      var ctx = null, out = null, band = null, next = 0, clock = 0;
+      var music = document.getElementById('music'), vol = document.getElementById('vol'), tap = document.getElementById('tap');
+      document.getElementById('volT').textContent = t('소리', 'Volume');
+      tap.textContent = t('화면을 한 번 누르면 음악이 나와요', 'Tap the screen once for music');
+      vol.value = set.vol;
+      function level() { return set.music ? Math.pow((+set.vol || 60) / 100, 2) * 1.6 : 0; }
+      function ahead() {                        /* always keep a few bars written, so it never stops */
+        if (!ctx || ctx.state !== 'running') return;
+        if (next < ctx.currentTime) next = ctx.currentTime + 0.15;
+        while (next < ctx.currentTime + 5) { band.bar(next); next += band.length; }
+      }
+      function play() {
+        music.textContent = set.music ? t('음악 끄기', 'Music off') : t('음악 켜기', 'Music on');
+        var A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return;
+        if (set.music && !ctx) {
+          ctx = new A(); out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
+          band = window.LOUNGE(ctx, out); clock = setInterval(ahead, 700);
+          ctx.onstatechange = function () { note(); ahead(); };
+        }
+        if (!ctx) return;
+        if (set.music) ctx.resume().catch(function () {});
+        else { clearTimeout(play.off); play.off = setTimeout(function () { if (!set.music) ctx.suspend(); }, 1500); }
+        out.gain.cancelScheduledValues(ctx.currentTime);
+        out.gain.setTargetAtTime(level(), ctx.currentTime, 0.4);
+        note(); ahead();
+      }
+      function note() { tap.hidden = !(set.music && ctx && ctx.state !== 'running'); }
+      music.onclick = function () { set.music = !set.music; apply(); play(); };
+      vol.oninput = function () { set.vol = +vol.value; apply(); play(); };
+      ['pointerup', 'keydown'].forEach(function (e) { addEventListener(e, function (ev) { if (ctx && ctx.state !== 'running' && set.music && !ev.target.closest('#music')) play(); }); });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && set.music && ctx) play(); });
+      play();
+
       var lock = null;
       function awake() {
         if (lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
         navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
       }
       document.addEventListener('visibilitychange', awake);
-      apply(); show(); awake();
+      apply(); show(1000); awake();
     })();
   </script>
 </body>

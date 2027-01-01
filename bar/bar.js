@@ -18,6 +18,8 @@
   var host = window.OHORDER.host, me = window.OHORDER.guest;
   var move = (/[?&]host=([a-z0-9]{8})\b/.exec(location.search) || [])[1];
   if (move) { host.adopt(move); history.replaceState(null, '', location.pathname + '#orders'); }
+  /* this device used to be the bar: order from here, the other device receives */
+  if (!guest && !host.on && host.moved) room = host.code();
   var fills = [], cart = {}, sending = false, allOpen = false;
   var glasses = {}, done = {};   /* per drink, for this visit only */
 
@@ -29,7 +31,7 @@
       my: '내 주문', fav: '자주 마시는 메뉴', favTip: '음료 이름 옆의 ☆를 누르면 자주 마시는 메뉴로 맨 위에 모여요.', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 이미 만들기 시작한 주문은 바텐더에게 말씀해 주세요. 지울까요?', bell: '화면이 꺼져 있어도 완성 알림 받기', cancelIt: '주문 취소', cancelAsk: '이 주문을 취소할까요?', s_asking: '취소 요청 중…', late: '이미 만들기 시작해서 취소하지 못했어요.', p_guest: '손님이 취소함', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
-      move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
+      elsewhere: '주문은 다른 기기에서 받고 있어요. 이 기기의 "손님 메뉴"에서 주문하면 그쪽으로 가요.', takeBack: '이 기기에서 받기', take: '코드로 이어받기', takeHow: '지금 주문을 받는 기기의 "다른 기기에서 받기"에 나오는 바 코드를 적으세요.', codeWord: '바 코드', codeBad: '바 코드는 영어 소문자와 숫자 8자예요.', moveHow: '주문을 받을 기기(태블릿)의 카메라로 찍으세요. 그러면 그 기기에서만 주문을 받고, 인쇄한 주문 QR은 그대로 쓸 수 있어요.', sendLink: '링크로 보내기', move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
       menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍고 주문하세요', print: '인쇄하기', scanW: '카메라로 찍으면 와이파이에 연결돼요', wifi: '우리 집 와이파이', wifiAdd: '와이파이 QR 추가', wifiEdit: '와이파이 바꾸기', wifiName: '와이파이 이름', wifiPass: '비밀번호 (없으면 비워 두세요)', wifiNote: '이 기기에만 저장되고 인터넷에는 올라가지 않아요. 대문자와 소문자를 그대로 적어 주세요.', wifiShort: '와이파이 비밀번호는 8자 이상이에요.', wifiDrop: '와이파이 QR 지우기', save: '저장', close: '닫기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
       soon: '준비 중이에요.', alcohol: '알코올', nonalcoholic: '무알콜', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
@@ -40,7 +42,7 @@
       my: 'My orders', fav: 'My usuals', favTip: 'Tap ☆ next to a drink to keep it at the top as one of your usuals.', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; once it is being made, ask the bartender. Remove it?', bell: 'Notify me when it is ready, even with the screen off', cancelIt: 'Cancel order', cancelAsk: 'Cancel this order?', s_asking: 'Asking to cancel…', late: 'Too late to cancel: it is already being made.', p_guest: 'Cancelled by guest', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
-      move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
+      elsewhere: 'Another device is taking the orders. What you order under "Menu" here goes there.', takeBack: 'Take orders here', take: 'Take over with a code', takeHow: 'Type the bar code shown under "Take orders on another device" on the device taking orders now.', codeWord: 'Bar code', codeBad: 'The bar code is 8 lowercase letters and digits.', moveHow: 'Scan this with the camera of the device that should take orders (the tablet). Only that one will receive, and printed order QRs keep working.', sendLink: 'Send as a link', move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
       menu: 'Menu', bartender: 'Bartender', qr: 'Guest QR', tagQ: 'Show this screen to guests, or print it for the bar.', scan: 'Scan with your camera to order', print: 'Print', scanW: 'Scan with your camera to join the Wi-Fi', wifi: 'Home Wi-Fi', wifiAdd: 'Add Wi-Fi QR', wifiEdit: 'Change Wi-Fi', wifiName: 'Network name', wifiPass: 'Password (leave empty if none)', wifiNote: 'Saved on this device only, never uploaded. Upper and lower case matter.', wifiShort: 'Wi-Fi passwords have at least 8 characters.', wifiDrop: 'Remove Wi-Fi QR', save: 'Save', close: 'Close', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
       soon: 'Coming soon.', alcohol: 'Alcohol', nonalcoholic: 'Alcohol-free', caffeine: 'Caffeine', dairy: 'Dairy', prep: 'Ingredients', glass: 'glass', less: 'One glass fewer', more: 'One glass more',
       steps: 'Steps (one glass at a time)', reset: 'Start over', card: 'Photo of the recipe card', lang: '한국어' }
@@ -421,15 +423,45 @@
     return a;
   }
   function hostLine() {
-    var s = el('p', 'b-live', t(host.state) + (host.state === 'ready' ? '' : why(host)));
+    var s = el('p', 'b-live', !host.on && host.moved ? t('elsewhere') : t(host.state) + (host.state === 'ready' ? '' : why(host)));
     s.dataset.s = host.state === 'ready' ? 'ready' : host.state === 'off' ? 'closed' : 'wait';
     return s;
+  }
+  /* hand the bar to another device: it scans this, and then only that one receives */
+  function moveSheet() {
+    var url = location.origin + location.pathname + '?host=' + host.code() + '#orders', code = el('div', 'b-code b-white');
+    window.TVQR.renderSvg(code, url, { ecc: 'M', margin: 4 });
+    var share = button('b-plain', t('sendLink'), function () {
+      if (navigator.share) navigator.share({ title: 'Oh Bar', url: url }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { share.textContent = t('moved'); }, function () { window.prompt('', url); });
+      else window.prompt('', url);
+    });
+    sheet.textContent = '';
+    sheet.appendChild(el('form', '', null, el('h2', '', t('move')), el('p', 'b-alt', t('moveHow')), code,
+      el('p', 'b-codeword', t('codeWord') + ' ' + host.code()), share, button('b-plain', t('close'), function () { sheet.close(); })));
+    sheet.showModal();
+  }
+  function takeSheet() {
+    var form = el('form'), i = el('input'), l = el('label', '', t('codeWord')), msg = el('p', 'b-msg'), go = el('button', 'b-solid', t('take'));
+    i.id = 'take-code'; l.htmlFor = i.id; i.type = 'text'; i.maxLength = 12; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('autocapitalize', 'none');
+    msg.setAttribute('role', 'alert'); go.type = 'submit';
+    [el('h2', '', t('take')), el('p', 'b-alt', t('takeHow')), l, i, msg, go, button('b-plain', t('close'), function () { sheet.close(); })].forEach(function (x) { form.appendChild(x); });
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var c = i.value.trim().toLowerCase();
+      if (!/^[a-z0-9]{8}$/.test(c)) { msg.textContent = t('codeBad'); return; }
+      host.adopt(c); location.hash = 'orders'; location.reload();
+    };
+    sheet.textContent = ''; sheet.appendChild(form); sheet.showModal();
   }
   function orders() {
     var left = el('div', 'b-left'), right = el('div', 'b-right'), q = host.queue();
     view.appendChild(el('div', 'b-split', null, left, right));
     left.appendChild(hostLine());
-    if (!host.on) left.appendChild(button('b-solid', t('start'), function () { host.start(); wakeAudio(); }));
+    if (!host.on) left.appendChild(button('b-solid', t(host.moved ? 'takeBack' : 'start'), function () {
+      if (host.moved) { host.adopt(host.code()); location.reload(); return; }
+      host.start(); wakeAudio();
+    }));
     var open = host.orders.filter(function (o) { return o.status === 'new' || o.status === 'making'; });
     var past = host.orders.filter(function (o) { return o.status === 'done' || o.status === 'cancelled'; }).reverse();
     if (host.on && !open.length) left.appendChild(el('p', 'b-soon', t('none')));
@@ -443,12 +475,8 @@
     }
     var foot = el('div', 'b-acts');
     if (host.on) foot.appendChild(button('b-plain', t('stop'), function () { host.stop(); }));
-    foot.appendChild(button('b-plain', t('move'), function (e) {
-      var url = location.origin + location.pathname + '?host=' + host.code() + '#orders', b = e.currentTarget;
-      if (navigator.share) navigator.share({ title: 'Oh Bar', url: url }).catch(function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { b.textContent = t('moved'); }, function () { window.prompt('', url); });
-      else window.prompt('', url);
-    }));
+    foot.appendChild(button('b-plain', t('move'), moveSheet));
+    foot.appendChild(button('b-plain', t('take'), takeSheet));
     left.appendChild(foot);
     if (q.length) todoList(right, q);
     else right.appendChild(el('p', 'b-soon', t('splitNone')));
@@ -471,7 +499,7 @@
 
   function qr() {
     /* showing the code means this device is the bar, so take orders right away */
-    if (!host.on) setTimeout(function () { if (!host.on) host.start(); }, 0);
+    if (!host.on && !host.moved) setTimeout(function () { if (!host.on) host.start(); }, 0);
     view.appendChild(hostLine());
     var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?guest=' + host.code();
     var link = el('a', '', url.replace(/^https?:\/\//, '').replace(/\?.*/, '')); link.href = url;
@@ -535,7 +563,7 @@
     var isDrink = D.drinks.some(function (d) { return d.id === id; });
     var mode = isDrink || id === 'bartender' ? 'bartender' : id === 'qr' || id === 'orders' ? id : 'menu';
     document.documentElement.lang = lang; document.body.dataset.screen = mode;
-    document.getElementById('tagline').textContent = t(room ? 'tagG' : { menu: 'tagM', bartender: 'tagB', orders: 'tagO', qr: 'tagQ' }[mode]);
+    document.getElementById('tagline').textContent = t(room && mode === 'menu' ? 'tagG' : { menu: 'tagM', bartender: 'tagB', orders: 'tagO', qr: 'tagQ' }[mode]);
     var lb = document.getElementById('lang'); lb.textContent = t('lang'); lb.lang = lang === 'ko' ? 'en' : 'ko';
     document.querySelectorAll('#mode button').forEach(function (b) {
       b.textContent = t(b.dataset.mode);
@@ -547,6 +575,7 @@
       ({ menu: menu, bartender: bartender, orders: orders, qr: qr })[mode]();
     }
     badge(); installText();
+    document.getElementById('live').hidden = document.getElementById('mine').hidden = mode !== 'menu';
     if (room) guestStatus();
     if (room || mode === 'menu') bar(); else cartbar.hidden = true;
     if (scroll && isDrink) {

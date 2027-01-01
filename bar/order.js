@@ -37,14 +37,45 @@
     if (!c) { c = random(8); save('ohbar-code', c); }
     return c;
   };
-  host.adopt = function (c) { save('ohbar-code', c); };
+  /* One device is the bar. Whoever claimed it last keeps it; the others hear of it through a
+     stored message, hand over their open orders and become ordinary ordering devices. */
+  host.moved = load('ohbar-moved', false);
+  var dev = load('ohbar-dev', null), own = load('ohbar-own', 0), claiming = load('ohbar-claiming', 0), yielding = false;
+  if (!dev) { dev = random(12); save('ohbar-dev', dev); }
+  function claim() {
+    own = Date.now(); claiming = own; host.moved = false;
+    save('ohbar-own', own); save('ohbar-claiming', own); save('ohbar-moved', false);
+    if (mail && mail.ok()) mail.put('b', { dev: dev, at: own }, true);
+  }
+  function owner(m) {
+    if (m.dev === dev || typeof m.at !== 'number' || yielding) return;
+    if (m.at > own && Date.now() - claiming > 30000) { handOver(); return; }
+    /* once per claim, so two devices can never outbid each other for ever */
+    if (m.at >= own) { own = m.at + 1; claiming = 0; save('ohbar-own', own); save('ohbar-claiming', 0); }      /* just claimed here; that clock runs ahead */
+    mail.put('b', { dev: dev, at: own }, true);
+  }
+  function handOver() {
+    yielding = true; fresh();
+    var open = host.orders.filter(function (o) { return o.status === 'new' || o.status === 'making'; });
+    var sent = open.map(function (o) {
+      var left = o.items.filter(function (i) { return !(o.made && o.made[i[0]]); });
+      return mail.put('o/' + o.id, { t: 'order', gid: o.gid, id: o.id, name: o.name, note: o.note, items: left, at: o.at }, true);
+    });
+    host.orders = host.orders.filter(function (o) { return open.indexOf(o) < 0; });
+    taken = taken.filter(function (id) { return !open.some(function (o) { return o.id === id; }); });
+    save('ohbar-orders', host.orders); save('ohbar-taken', taken); save('ohbar-moved', true); save('ohbar-host-on', false);
+    Promise.all(sent).then(function () { setTimeout(function () { location.reload(); }, 1200); });
+  }
+  host.adopt = function (c) { save('ohbar-code', c); host.on = true; save('ohbar-host-on', true); claim(); };
   var peerState = 'off', mail = null, taken = load('ohbar-taken', []), gone = load('ohbar-gone', []);   /* gone: no longer listed here, but the guest may still ask how it ended */
   function hstate(s) { if (s) peerState = s; var was = host.state; host.state = !host.on ? 'off' : mail && mail.ok() ? 'ready' : peerState; if (was !== host.state || s) host.change(); }
   function listen() {
     if (mail || !window.OHBOX || !window.crypto || !crypto.subtle) return;
-    mail = window.OHBOX(host.code(), ['o/+', 'h'], {
-      up: function () {}, stored: function () {}, change: function () { hstate(); },
+    mail = window.OHBOX(host.code(), ['o/+', 'h', 'b'], {
+      up: function () { if (own && !yielding) setTimeout(function () { if (mail && !yielding) mail.put('b', { dev: dev, at: own }, true); }, 800); }, stored: function () {}, change: function () { hstate(); },
       got: function (name, m) {
+        if (name === 'b') { owner(m); return; }
+        if (yielding) return;
         if (name === 'h') { receive({ send: function () {} }, { t: 'hello', gid: m.gid }); tell(text(m.gid, 20), true); return; }
         if ((m.t !== 'order' && m.t !== 'cancel') || name !== 'o/' + m.id) return;
         mail.drop(name);
@@ -144,7 +175,7 @@
     if (!host.on || !host.active || lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
     navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
   }
-  host.start = function () { host.on = host.active = true; save('ohbar-host-on', true); awake(); listen(); open(); };
+  host.start = function () { host.on = host.active = true; save('ohbar-host-on', true); claim(); awake(); listen(); open(); };
   host.stop = function () {
     host.on = false; save('ohbar-host-on', false); clearTimeout(timer);
     if (hp) { var p = hp; hp = null; conns = []; p.destroy(); }

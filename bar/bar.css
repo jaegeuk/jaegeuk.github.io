@@ -230,3 +230,6 @@
   [data-screen="orders"] header { margin-bottom: 1rem; }
   [data-screen="orders"] .b-mode { margin-top: 1rem; }
 }
+.b-white { max-width: 320px; margin: 12px auto; background: #fff; border-radius: 8px; }
+.b-codeword { text-align: center; font-weight: 600; letter-spacing: 0.04em; }
+.b-live[hidden] { display: none; }
