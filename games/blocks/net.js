@@ -7,8 +7,8 @@
   var PREFIX = 'jaegeuk-blocks-', LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
   var SRI = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
   var MAX = 6, TICK = 150, SILENT = 15000, GRACE = 8000;
-  var R = { state: 'off', why: '', host: false, code: '', me: -1, players: [], playing: false, max: MAX };   /* state: off, wait, ready, lost */
-  var on = {}, peer = null, link = null, links = [], round = 0, loop = 0, timer = 0, gid = '', tries = 0, lock = null, heard = 0, pinged = 0, board = null;
+  var R = { state: 'off', why: '', step: '', host: false, code: '', me: -1, players: [], playing: false, max: MAX };   /* state: off, wait, ready, lost */
+  var on = {}, peer = null, link = null, links = [], round = 0, loop = 0, timer = 0, gid = '', tries = 0, lock = null, heard = 0, pinged = 0, beatAt = 0, hiddenAt = 0, until = 0, board = null;
 
   function num(v, lo, hi) { return typeof v === 'number' && v % 1 === 0 && v >= lo && v <= hi ? v : null; }
   function grid(v) { return typeof v === 'string' && v.length === Board.W * Board.H && /^[0-7]*$/.test(v) ? v : ''; }
@@ -82,44 +82,61 @@
     });
   }
   function open() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {     /* the introduction server does not answer: try afresh, then say so */
+      if (!R.host || R.state !== 'wait') return;
+      var q = peer; peer = null; if (q) q.destroy();
+      if (++tries > 2) { stop(); set('lost', 'signal'); } else open();
+    }, 9000);
     lib(function () {
-      if (!R.host || R.state === 'off' || peer) return;
+      if (!R.host || R.state === 'off' || R.state === 'lost' || peer) return;
       var p = peer = new Peer(PREFIX + R.code);
-      p.on('open', function () { if (p === peer) set('ready'); });
+      p.on('open', function () { if (p === peer) { clearTimeout(timer); tries = 0; if (R.state !== 'ready') set('ready'); } });
       p.on('connection', function (c) { if (p === peer) welcome(c); });
-      p.on('disconnected', function () { if (p === peer) setTimeout(function () { if (p === peer && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); });
+      p.on('disconnected', function () { if (p === peer) setTimeout(function () { back(p); }, 300); });
       p.on('error', function (e) {
         if (p !== peer) return;
         if (e.type === 'unavailable-id' && R.state === 'wait') { peer = null; p.destroy(); R.code = code(); open(); }
-        else if (p.destroyed || R.state === 'wait') { peer = null; p.destroy(); if (R.players.length < 2) { stop(); set('lost', 'network'); } }
+        else if (p.destroyed && R.state === 'ready') { peer = null; setTimeout(function () { if (R.host && !peer) open(); }, 2000); }      /* same code again; players in the room stay connected */
       });
-    }, function () { stop(); set('lost', 'network'); });
+    }, function () { stop(); set('lost', 'signal'); });
   }
+  function back(p) { if (p === peer && !p.destroyed && p.disconnected) { p.reconnect(); setTimeout(function () { back(p); }, 4000); } }
   function code() { var a = new Uint32Array(1); crypto.getRandomValues(a); return String(10000 + a[0] % 90000); }
 
   /* ---- guest ---- */
+  /* Two steps: ask the introduction server for the room (step 'find'), then connect to the host itself ('reach'). */
   function dial() {
     clearTimeout(timer);
+    if (link && link.open) return;
+    step('find');
+    timer = setTimeout(function () { var q = peer; peer = null; if (q) q.destroy(); retry('signal'); }, 10000);
     lib(function () {
       if (R.host || R.state === 'off' || R.state === 'lost') return;
-      if (peer) { var q = peer; peer = null; q.destroy(); }
+      if (peer && !peer.destroyed) { if (peer.open) call(peer); else if (peer.disconnected) peer.reconnect(); return; }
       var p = peer = new Peer();
-      timer = setTimeout(function () { if (p === peer) retry('network'); }, 9000);
-      p.on('open', function () {
-        if (p !== peer) return;
-        var c = link = p.connect(PREFIX + R.code, { reliable: true });
-        c.on('open', function () { c.send({ t: 'hi', id: gid }); });
-        c.on('data', function (m) { if (c === link) listen(m); });
-        c.on('close', function () { if (c === link) retry('closed'); });
-      });
-      p.on('error', function (e) { if (p === peer) retry(e.type === 'peer-unavailable' ? 'noroom' : 'network'); });
-    }, function () { retry('network'); });
+      p.on('open', function () { if (p === peer) call(p); });
+      p.on('disconnected', function () { if (p === peer) setTimeout(function () { back(p); }, 1000); });
+      p.on('error', function (e) { if (p === peer && !(link && link.open)) { if (e.type === 'peer-unavailable') link = null; retry(e.type === 'peer-unavailable' ? 'noroom' : 'signal'); } });
+    }, function () { retry('signal'); });
   }
+  function call(p) {
+    if (link && link.open) return;
+    clearTimeout(timer); step('reach');
+    var c = link = p.connect(PREFIX + R.code, { reliable: true });
+    timer = setTimeout(function () { if (c !== link || c.open) return; link = null; c.close(); retry('route'); }, 15000);
+    c.on('open', function () { if (c === link) c.send({ t: 'hi', id: gid }); });
+    c.on('data', function (m) { if (c === link) listen(m); });
+    c.on('close', function () { if (c === link) retry('closed'); });
+  }
+  function step(v) { if (R.step !== v) { R.step = v; change(); } }
   function retry(why) {
     clearTimeout(timer); link = null;
     if (R.state === 'off' || R.state === 'lost') return;
-    if (++tries > (why === 'noroom' && R.me < 0 ? 1 : 4)) { stop(); set('lost', why); return; }
-    R.state = 'wait'; change(); timer = setTimeout(dial, 1200);
+    var now = Date.now();
+    if (R.state === 'ready') until = now + 60000;          /* was in the room: give the host a minute to come back */
+    if (now > until || (why === 'noroom' && R.me < 0 && ++tries > 1)) { stop(); set('lost', why); return; }
+    R.state = 'wait'; change(); timer = setTimeout(dial, why === 'route' ? 200 : 2000);
   }
   function listen(m) {
     if (!m || typeof m !== 'object') return;
@@ -151,7 +168,10 @@
     on.start(seed);
   }
   function beat() {
-    var b = board && board(), now = Date.now(), s = b && { t: 's', r: round, g: b.snap(), p: b.score, top: b.top(), owed: b.owed(), o: b.isOver() ? 1 : 0 };
+    var now = Date.now();
+    if (now - beatAt > 3000) { heard = now; R.players.forEach(function (p) { p.seen = now; if (p.gone) p.gone = now; }); }      /* this device slept: nobody else went silent */
+    beatAt = now;
+    var b = board && board(), s = b && { t: 's', r: round, g: b.snap(), p: b.score, top: b.top(), owed: b.owed(), o: b.isOver() ? 1 : 0 };
     if (!R.host) {
       if (link && link.open) { if (R.playing && s) link.send(s); else if (now - pinged > 3000) { pinged = now; link.send({ t: 'ping' }); } }
       if (R.state === 'ready' && heard && now - heard > SILENT) { heard = now; if (link) { var l = link; link = null; l.close(); } retry('closed'); }
@@ -174,7 +194,7 @@
     if (lock) { lock.release(); lock = null; }
     if (p) setTimeout(function () { if (l) l.close(); p.destroy(); }, 300);      /* let the goodbye leave first */
   }
-  function enter(events, get) { leave(); on = events; board = get; round = 0; tries = 0; heard = Date.now(); loop = setInterval(beat, TICK); R.state = 'wait'; R.why = ''; awake(); }
+  function enter(events, get) { leave(); on = events; board = get; round = 0; tries = 0; heard = beatAt = Date.now(); until = heard + 50000; R.step = 'find'; loop = setInterval(beat, TICK); R.state = 'wait'; R.why = ''; awake(); }
   function leave() {
     if (R.state === 'off' || R.state === 'lost') return;
     if (R.host) all({ t: 'closed' }); else if (link && link.open) link.send({ t: 'bye' });
@@ -195,7 +215,14 @@
     all({ t: 'start', r: round, seed: seed }); begin(round, seed); room();
   };
   R.send = function (n) { if (!R.playing) return; if (R.host) pass(player(R.me), n); else if (link && link.open) link.send({ t: 'x', r: round, n: n }); };
-  document.addEventListener('visibilitychange', awake);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    awake();
+    if (R.state === 'off' || R.state === 'lost') return;
+    if (R.host) {                        /* after a sleep the socket can be dead without saying so: sign in again */
+      if (!peer) open(); else if (!peer.disconnected && Date.now() - hiddenAt > 2000) peer.disconnect(); else back(peer);
+    } else { until = Math.max(until, Date.now() + 30000); if (!(link && link.open)) { link = null; dial(); } }
+  });
   window.addEventListener('pagehide', function (e) { if (!e.persisted) leave(); });
   window.Room = R;
 })();
