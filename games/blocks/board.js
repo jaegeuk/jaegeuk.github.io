@@ -3,7 +3,8 @@
   'use strict';
   var W = 9, H = 18;
   var FIRST = 115, REPEAT = 24;          /* ms before a held direction repeats, and between repeats */
-  var FAST = 16, LOCK = 400, LOCK_FAST = 60, CLEAR = 230, DROPIN = 90, PER_LEVEL = 8;
+  var STEP_FIRST = 220, STEP = 110;      /* the same for going down one cell at a time */
+  var LOCK = 400, CLEAR = 230, DROPIN = 90, PER_LEVEL = 8;
   var POINTS = [0, 100, 250, 450, 700, 1000];
   var SEND = [0, 0, 1, 2, 4, 5];         /* rows a rival gets for clearing this many at once */
   var HASTE = 40000;                     /* in a match everybody speeds up one level this often */
@@ -70,14 +71,14 @@
     var b = { score: 0, lines: 0, level: 1, shown: 0, wins: 0, canvas: o.canvas };
     var grid, piece, queue, uid, fall, lockT, lockMoves, clearing, combo, owed, clock, ended = true, overAt = 0, battle = false, demo = false, plan = null;
     var parts = [], pops = [], falling = null, jolt = 0, dirty = true, trolley = 0, rand = Math.random;
-    var held = { left: false, right: false, drop: false }, wants = {}, early = [], dir = 0, dirT = 0, repeating = false;
+    var held = { left: false, right: false, down: false }, downT = 0, stepping = false, trail = null, early = [], dir = 0, dirT = 0, repeating = false;
     var cv = o.canvas, g = cv.getContext('2d'), pile = document.createElement('canvas'), pg = pile.getContext('2d'), size = 10, dpr = 1, mx = 0, mt = 0, mb = 0, tint = o.tint;
     function play(n, x, y) { if (!demo) o.on.sound(n, x, y); }
 
     function reset() {
       grid = []; for (var y = 0; y < H; y++) grid.push(row());
       queue = []; uid = 0; b.score = b.lines = b.shown = 0; b.level = 1; combo = owed = clock = 0;
-      clearing = piece = falling = null; parts = []; pops = []; dirty = true; ended = false; b.clear();
+      clearing = piece = falling = trail = null; parts = []; pops = []; dirty = true; ended = false; b.clear();
     }
     /* seed: players of one match get the same pieces in the same order */
     function start(seed) {
@@ -112,9 +113,9 @@
     piece = { sx: Math.floor((W - n) / 2), sy: -top - 1, lit: 0, id: ++uid, color: COLOR[name], n: n, c: c, x: Math.floor((W - n) / 2), y: -top };
     fall = 0; lockT = 0; lockMoves = 0;
     plan = null;
-    held.drop = false;                   /* a button still held from the last piece must be pressed again */
+    held.down = false;                   /* a button still held from the last piece must be pressed again */
     if (hits(piece.c, piece.x, piece.y)) { early = []; finish(); return; }
-    early.splice(0).forEach(function (a) { if (a === 'rotate') rotate(); else if (a === 'drop') held.drop = wants.drop; else move(a === 'left' ? -1 : 1); });
+    early.splice(0).forEach(function (a) { if (a === 'rotate') rotate(); else move(a === 'left' ? -1 : 1); });
   }
 
     function finish() {
@@ -136,11 +137,23 @@
     }
   }
 
-    function settle() {
-      var out = false, hard = held.drop, p = piece, solid = function (x, y) { return y >= H || (grid[y] && grid[y][x]); };
+    function down() {
+      if (!piece || hits(piece.c, piece.x, piece.y + 1)) return;
+      piece.y++; fall = 0; b.score++; play('move');
+    }
+    function slam() {                    /* straight to the bottom, and it stays there */
+      if (!piece) return;
+      var y = piece.y; while (!hits(piece.c, piece.x, piece.y + 1)) piece.y++;
+      b.score += 2 * (piece.y - y);
+      var tops = {}; piece.c.forEach(function (q) { var x = q[0] + piece.x; tops[x] = Math.min(q[1], x in tops ? tops[x] : 9); });
+      if (piece.y > y && !calm.matches) trail = { from: y, to: piece.y, tops: tops, color: INK[piece.color], t: 0 };
+      settle(true);
+    }
+    function settle(hard) {
+      var out = false, p = piece, solid = function (x, y) { return y >= H || (grid[y] && grid[y][x]); };
       if (!demo) {
         p.c.forEach(function (q) { if (solid(q[0] + p.x, q[1] + p.y + 1)) dust(q[0] + p.x, q[1] + p.y + 1, hard ? 4 : 2); });
-        play('land', hard); jolt = Math.max(jolt, hard ? 5 : 2); if (hard) o.on.rumble(70, 0.35);
+        play('land', hard); jolt = Math.max(jolt, hard ? 7 : 2); if (hard) o.on.rumble(70, 0.35);
       }
       p.c.forEach(function (q) { var y = q[1] + p.y; if (y < 0) out = true; else grid[y][q[0] + p.x] = { color: p.color, id: p.id }; });
       piece = null; dirty = true;
@@ -193,17 +206,15 @@
     if (demo) steer(dt);
     if (hits(piece.c, piece.x, piece.y + 1)) {
       fall = 0; lockT += dt;
-      if (lockT >= (held.drop ? LOCK_FAST : LOCK)) settle();
+      if (lockT >= LOCK) settle();
       return;
     }
     lockT = 0;
     var pace = Math.max(90, 800 * Math.pow(0.84, b.level - 1));
     if (demo) pace = plan && plan.done ? 60 : 400;
-    if (held.drop) pace = Math.min(pace, FAST);
     fall += dt;
     while (fall >= pace && !hits(piece.c, piece.x, piece.y + 1)) {
       fall -= pace; piece.y++;
-      if (held.drop) b.score++;
     }
   }
 
@@ -241,6 +252,7 @@
     function effects(dt) {
       parts = parts.filter(function (p) { p.t += dt; p.vy += 22 * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; return p.t < p.life; });
       pops = pops.filter(function (p) { p.t += dt; return p.t < p.life; });
+      if (trail) { trail.t += dt; if (trail.t > 160) trail = null; }
       if (falling) { falling.t += dt; if (falling.t >= DROPIN) { falling = null; dirty = true; } }
       if (piece) {                       /* only the title screen glides: in play, what you press is what you see */
         var k = calm.matches || !demo ? 1 : 1 - Math.exp(-dt / 28);
@@ -315,6 +327,11 @@
     if (piece) {
       g.save(); g.translate(sx, piece.sy * s); box(g, piece.c, s, INK[piece.color], piece.lit); g.restore();
     }
+    if (trail) {                         /* streaks behind a piece that was dropped */
+      g.globalAlpha = 0.4 * (1 - trail.t / 160); g.fillStyle = trail.color;
+      Object.keys(trail.tops).forEach(function (x) { g.fillRect(x * s + s * 0.12, (trail.from + trail.tops[x]) * s, s * 0.76, (trail.to - trail.from) * s); });
+      g.globalAlpha = 1;
+    }
     parts.forEach(function (p) { g.globalAlpha = 1 - p.t / p.life; g.fillStyle = p.color; g.fillRect(p.x * s, p.y * s, p.s * s, p.s * s); });
     g.globalAlpha = 1;
     g.restore();
@@ -358,23 +375,25 @@
     g.globalAlpha = 1;
   }
 
-    b.clear = function () { early = []; held.left = held.right = held.drop = false; wants = {}; dir = 0; };
+    b.clear = function () { early = []; held.left = held.right = held.down = false; dir = 0; };
     b.press = function (a) {
       if (ended || demo) return;
-      if (!piece && early.length < 4) early.push(a);       /* pressed while rows leave: kept for the next piece */
+      if (a === 'drop') { slam(); return; }                /* never kept: the next piece has not been seen yet */
+      if (!piece && a !== 'down' && early.length < 4) early.push(a);       /* pressed while rows leave: kept for the next piece */
       if (a === 'rotate') { rotate(); return; }
-      held[a] = wants[a] = true;
-      if (a !== 'drop') { dir = a === 'left' ? -1 : 1; dirT = 0; repeating = false; move(dir); }
+      held[a] = true;
+      if (a === 'down') { downT = 0; stepping = false; down(); } else { dir = a === 'left' ? -1 : 1; dirT = 0; repeating = false; move(dir); }
     };
     b.release = function (a) {
       if (!(a in held)) return;
-      held[a] = wants[a] = false;
-      if (a !== 'drop') { dir = held.left ? -1 : held.right ? 1 : 0; dirT = 0; repeating = false; }
+      held[a] = false;
+      if (a !== 'down') { dir = held.left ? -1 : held.right ? 1 : 0; dirT = 0; repeating = false; }
     };
     b.step = function (dt) {
       if (ended) return;
       if (battle) { clock += dt; relevel(); }
       if (dir) { dirT += dt; while (dirT >= (repeating ? REPEAT : FIRST)) { dirT -= repeating ? REPEAT : FIRST; repeating = true; move(dir); } }
+      if (held.down) { downT += dt; while (held.down && downT >= (stepping ? STEP : STEP_FIRST)) { downT -= stepping ? STEP : STEP_FIRST; stepping = true; down(); } }
       tick(dt);
     };
     b.fit = function (px, big) {         /* px: size of one cell; big: leave room for the match header */

@@ -43,11 +43,12 @@
     var r = {
       left: lean(k + 'l', -x), right: lean(k + 'r', x),
       /* pushing down only counts when it is clearly down, so a sloppy sideways push does not drop the piece */
-      drop: lean(k + 'd', Math.abs(y) > Math.abs(x) * 1.5 ? y - 0.2 : 0)
+      down: lean(k + 'd', Math.abs(y) > Math.abs(x) * 1.5 ? y - 0.2 : 0)
     };
     r.left = r.left || held(p, m.left) || (std ? down(p, 14) : hat(p, 0.714));
     r.right = r.right || held(p, m.right) || (std ? down(p, 15) : hat(p, -0.428));
-    r.drop = r.drop || held(p, m.drop) || (std ? down(p, 13) : hat(p, 0.143));
+    r.drop = held(p, m.drop);
+    r.down = r.down || (std ? down(p, 13) : hat(p, 0.143));
     r.rotate = held(p, m.rotate);
     r.pause = held(p, m.pause);
     return r;

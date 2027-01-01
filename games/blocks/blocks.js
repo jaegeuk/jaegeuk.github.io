@@ -7,27 +7,27 @@
   /* ---- words ---- */
   var T = {
     ko: {
-      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', sent: '{n}줄 보냄!', together: '함께 하기', quit: '처음으로', back: '뒤로', seat: '회전 버튼으로 참가', kb1: '키보드 화살표', kb2: '키보드 A D W S', pad: '게임패드', win: '{p} 승리!', draw: '무승부', again2: '한 번 더', lead: '참가할 기기에서 회전 버튼을 누르세요. 최대 4명, 빠지려면 빠르게 내리기 버튼.', devices: '키보드 1: ← → ↑ ↓   ·   키보드 2: A D W S\n게임패드는 연결된 수만큼 함께 할 수 있습니다.', rule: '두 줄 이상 한꺼번에 채우면 상대에게 줄을 보냅니다. 마지막까지 남으면 승리.', begin: '일시정지 버튼(엔터)으로 시작', solohint: '혼자: {a}  ·  함께: {b}', overhint: '한 번 더: {a}  ·  처음으로: {b}', level: '단계', pause: '일시정지', resume: '계속하기',
+      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', sent: '{n}줄 보냄!', together: '함께 하기', quit: '처음으로', back: '뒤로', seat: '회전 버튼으로 참가', kb1: '키보드 화살표', kb2: '키보드 A D W S', pad: '게임패드', win: '{p} 승리!', draw: '무승부', again2: '한 번 더', lead: '참가할 기기에서 회전 버튼을 누르세요. 최대 4명, 빠지려면 내리기 버튼.', devices: '키보드 1: ← → ↑ ↓, 바로 내리기 스페이스   ·   키보드 2: A D W S, 바로 내리기 F\n게임패드는 연결된 수만큼 함께 할 수 있습니다.', rule: '두 줄 이상 한꺼번에 채우면 상대에게 줄을 보냅니다. 마지막까지 남으면 승리.', begin: '일시정지 버튼(엔터)으로 시작', solohint: '혼자: {a}  ·  함께: {b}', overhint: '한 번 더: {a}  ·  처음으로: {b}', level: '단계', pause: '일시정지', resume: '계속하기',
       play: '시작', replay: '다시 하기', over: '끝', paused: '일시정지', newbest: '최고 기록!',
-      intro: '한 줄을 빈틈없이 채우면\n배로 실어 보냅니다.', left: '왼쪽', right: '오른쪽', rotate: '회전', drop: '빠르게 내리기',
-      keys: '← → 이동\n↑ 회전\n↓ 또는 스페이스 빠르게 내리기\nP 일시정지 · M 소리',
+      intro: '한 줄을 빈틈없이 채우면\n배로 실어 보냅니다.', left: '왼쪽', right: '오른쪽', rotate: '회전', drop: '바로 내리기', down: '한 칸 내리기',
+      keys: '← → 이동\n↑ 회전\n↓ 한 칸씩 내리기\n스페이스 바로 내리기\nP 일시정지 · M 소리',
       nopad: '게임패드를 연결하고 아무 버튼이나 누르면 버튼 지정 화면이 열립니다.', padon: '게임패드 연결됨', padoff: '게임패드 연결이 끊겼습니다.',
       padset: '버튼 다시 지정', stitle: '게임패드 버튼 지정', skip: '건너뛰기', again: '처음부터', cancel: '나중에', close: '닫기',
-      ask: { rotate: '회전에 쓸 버튼을 누르세요', drop: '빠르게 내리기에 쓸 버튼을 누르세요', pause: '일시정지에 쓸 버튼을 누르세요', left: '왼쪽으로 갈 방향 버튼을 누르세요', right: '오른쪽으로 갈 방향 버튼을 누르세요' },
+      ask: { rotate: '회전에 쓸 버튼을 누르세요', drop: '바로 내리기에 쓸 버튼을 누르세요', pause: '일시정지에 쓸 버튼을 누르세요', left: '왼쪽으로 갈 방향 버튼을 누르세요', right: '오른쪽으로 갈 방향 버튼을 누르세요' },
       release: '버튼에서 손을 떼세요', used: '이미 지정한 버튼입니다. 다른 버튼을 누르세요.', direction: '방향 버튼은 이동에 씁니다. 다른 버튼을 누르세요.',
-      ready: '저장했습니다. 눌러서 확인해 보세요', move: '이동은 왼쪽 스틱과 방향 버튼입니다. 아래로 밀어도 빠르게 내려갑니다.',
+      ready: '저장했습니다. 눌러서 확인해 보세요', move: '이동은 왼쪽 스틱과 방향 버튼입니다. 아래로 밀면 한 칸씩 내려갑니다.',
       moveraw: '왼쪽 스틱은 바로 쓸 수 있습니다. 방향 버튼이 없으면 왼쪽·오른쪽은 건너뛰세요.', press: '시작: {b}', button: '버튼', axis: '축', lang: 'EN'
     },
     en: {
-      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', sent: '{n} sent!', together: 'Play together', quit: 'Title', back: 'Back', seat: 'Press rotate to join', kb1: 'Keyboard arrows', kb2: 'Keyboard A D W S', pad: 'Gamepad', win: '{p} wins!', draw: 'Draw', again2: 'Rematch', lead: 'Press rotate on each device that is playing. Up to 4 players; press drop to leave.', devices: 'Keyboard 1: ← → ↑ ↓   ·   Keyboard 2: A D W S\nEvery connected gamepad can join.', rule: 'Clear two or more rows at once to send rows to a rival. The last one standing wins.', begin: 'Press pause (or Enter) to start', solohint: 'Alone: {a}  ·  Together: {b}', overhint: 'Rematch: {a}  ·  Title: {b}', level: 'Level', pause: 'Pause', resume: 'Resume',
+      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', sent: '{n} sent!', together: 'Play together', quit: 'Title', back: 'Back', seat: 'Press rotate to join', kb1: 'Keyboard arrows', kb2: 'Keyboard A D W S', pad: 'Gamepad', win: '{p} wins!', draw: 'Draw', again2: 'Rematch', lead: 'Press rotate on each device that is playing. Up to 4 players; press drop to leave.', devices: 'Keyboard 1: ← → ↑ ↓, drop Space   ·   Keyboard 2: A D W S, drop F\nEvery connected gamepad can join.', rule: 'Clear two or more rows at once to send rows to a rival. The last one standing wins.', begin: 'Press pause (or Enter) to start', solohint: 'Alone: {a}  ·  Together: {b}', overhint: 'Rematch: {a}  ·  Title: {b}', level: 'Level', pause: 'Pause', resume: 'Resume',
       play: 'Start', replay: 'Play again', over: 'Game over', paused: 'Paused', newbest: 'New best!',
-      intro: 'Fill a row with no gaps\nto ship it out.', left: 'Left', right: 'Right', rotate: 'Rotate', drop: 'Drop faster',
-      keys: '← → move\n↑ rotate\n↓ or Space drop faster\nP pause · M sound',
+      intro: 'Fill a row with no gaps\nto ship it out.', left: 'Left', right: 'Right', rotate: 'Rotate', drop: 'Drop', down: 'Down one',
+      keys: '← → move\n↑ rotate\n↓ down one\nSpace drop\nP pause · M sound',
       nopad: 'Connect a gamepad and press any button to choose its buttons.', padon: 'Gamepad connected', padoff: 'The gamepad was disconnected.',
       padset: 'Change buttons', stitle: 'Choose gamepad buttons', skip: 'Skip', again: 'Start over', cancel: 'Later', close: 'Close',
-      ask: { rotate: 'Press the button for rotate', drop: 'Press the button for drop faster', pause: 'Press the button for pause', left: 'Press the d-pad button for left', right: 'Press the d-pad button for right' },
+      ask: { rotate: 'Press the button for rotate', drop: 'Press the button for drop', pause: 'Press the button for pause', left: 'Press the d-pad button for left', right: 'Press the d-pad button for right' },
       release: 'Let go of the buttons', used: 'That button is taken. Press another one.', direction: 'The d-pad is for moving. Press another button.',
-      ready: 'Saved. Press them to check', move: 'Move with the left stick or the d-pad. Pushing down also drops faster.',
+      ready: 'Saved. Press them to check', move: 'Move with the left stick or the d-pad. Pushing down moves one cell at a time.',
       moveraw: 'The left stick already works. If there is no d-pad, skip left and right.', press: 'Press {b} to start', button: 'Button', axis: 'Axis', lang: '한국어'
     }
   };
@@ -115,6 +115,7 @@
   /* ---- input: src is k1, k2, touch, or p + the pad's number ---- */
   function seatOf(src) { return seats.filter(function (s) { return s.src === src; })[0]; }
   function press(src, a) {
+    if (a === 'down' && src[0] === 'k' && state !== 'playing') a = 'drop';      /* in the menus the down key stands for the drop button */
     Sound.wake();
     if (state === 'playing') {
       if (a === 'pause') { setPaused(true); return; }
@@ -130,8 +131,8 @@
   function release(src, a) { var i = battle ? seats.indexOf(seatOf(src)) : 0; if (games[i]) games[i].release(a); }
 
   var KEYS = {
-    ArrowLeft: ['k1', 'left'], ArrowRight: ['k1', 'right'], ArrowDown: ['k1', 'drop'], ArrowUp: ['k1', 'rotate'], Space: ['k1', 'drop'], KeyX: ['k1', 'rotate'],
-    KeyA: ['k2', 'left'], KeyD: ['k2', 'right'], KeyS: ['k2', 'drop'], KeyW: ['k2', 'rotate']
+    ArrowLeft: ['k1', 'left'], ArrowRight: ['k1', 'right'], ArrowDown: ['k1', 'down'], ArrowUp: ['k1', 'rotate'], Space: ['k1', 'drop'], KeyX: ['k1', 'rotate'],
+    KeyA: ['k2', 'left'], KeyD: ['k2', 'right'], KeyS: ['k2', 'down'], KeyF: ['k2', 'drop'], KeyW: ['k2', 'rotate']
   };
   document.addEventListener('keydown', function (e) {
     if ($('setup').open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -151,7 +152,7 @@
 
   Array.prototype.forEach.call(document.querySelectorAll('#touch button'), function (b) {
     var a = b.getAttribute('data-act');
-    function down() { if (state !== 'lobby' && (a !== 'drop' || state === 'playing')) press('touch', a); }
+    function down() { if (state !== 'lobby' && ((a !== 'drop' && a !== 'down') || state === 'playing')) press('touch', a); }
     function up() { if (b.classList.contains('on')) { b.classList.remove('on'); release('touch', a); } }
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ } b.classList.add('on'); down(); });
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
