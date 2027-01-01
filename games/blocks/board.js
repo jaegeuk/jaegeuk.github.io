@@ -1,7 +1,7 @@
 /* One playing field: the rules, the title-screen player and the drawing. blocks.js runs one of these per player. */
 (function () {
   'use strict';
-  var W = 9, H = 18;
+  var W = 12, H = 24;
   var FIRST = 115, REPEAT = 24;          /* ms before a held direction repeats, and between repeats */
   var STEP_FIRST = 220, STEP = 110;      /* the same for going down one cell at a time */
   var LOCK = 400, CLEAR = 230, DROPIN = 90, PER_LEVEL = 8;
@@ -126,7 +126,7 @@
     }
     function attract() {
       battle = false; rand = Math.random; demo = true; reset(); spawn();
-      for (var i = 0; i < 11 && piece; i++) {              /* begin with a few already stacked */
+      for (var i = 0; i < 19 && piece; i++) {              /* begin with a few already stacked */
         var p = choose();
         while (p.turns--) piece.c = turned(piece.c, piece.n);
         piece.x = p.x; while (!hits(piece.c, piece.x, piece.y + 1)) piece.y++;
@@ -410,7 +410,7 @@ function beam(x, y, w, h, color) {
     /* words that jump out */
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     pops.forEach(function (p) {
-      var a = p.t / p.life, z = calm.matches ? 1 : a < 0.12 ? 0.5 + a / 0.12 * 0.65 : Math.max(1, 1.15 - (a - 0.12) * 1.5), px = p.s * s * z;
+      var a = p.t / p.life, z = calm.matches ? 1 : a < 0.12 ? 0.5 + a / 0.12 * 0.65 : Math.max(1, 1.15 - (a - 0.12) * 1.5), px = p.s * s * z * 1.3;
       g.globalAlpha = a > 0.7 ? (1 - a) / 0.3 : 1; g.font = '400 ' + px + 'px "Blocks Display", "Arial Black", sans-serif';
       var Y = mt + (p.y - (calm.matches ? 0 : a * 1.1)) * s, most = bw * 0.96;
       g.lineWidth = px * 0.24; g.strokeStyle = '#10182c'; g.strokeText(p.text, full / 2, Y, most); g.fillStyle = p.color; g.fillText(p.text, full / 2, Y, most);
