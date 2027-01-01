@@ -25,7 +25,14 @@
     cache[k] = run; run.catch(function () { delete cache[k]; });
     return run;
   }
-  function legs(pts, tell) {                               // tell(list) twice at most: on foot first, then with the rides
+  // air: which legs are flown; the rest is asked in pieces between the flights
+  function legs(pts, air, tell) {
+    if (!air || !air.some(Boolean)) return roads(pts, tell);
+    var all = pts.slice(1).map(function (p, i) { return air[i] ? { mode: 'air', line: [] } : null; }), from = 0;
+    for (var i = 0; i < pts.length; i++) if (i === pts.length - 1 || air[i]) { piece(from, pts.slice(from, i + 1)); from = i + 1; }
+    function piece(at0, part) { roads(part, function (l) { l.forEach(function (x, k) { all[at0 + k] = x; }); tell(all.slice()); }); }
+  }
+  function roads(pts, tell) {                               // tell(list) twice at most: on foot first, then with the rides
     if (pts.length < 2) return;
     fetchWay('foot', pts).then(function (f) {
       var out = f.legs.map(function (l) { return { mode: 'walk', m: l.m, s: l.s, line: l.line }; });
@@ -35,7 +42,7 @@
     }).catch(function () { /* straight lines stay */ });
   }
   function mins(s) { var m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : ''); }
-  function legText(l) { return (l.mode === 'walk' ? '🚶 걸어서 ' : '🚗 차로 ') + mins(l.s) + ' · ' + K.far(l.m); }
+  function legText(l) { return l.mode === 'air' ? '✈️ 비행기로 이동' : (l.mode === 'walk' ? '🚶 걸어서 ' : '🚗 차로 ') + mins(l.s) + ' · ' + K.far(l.m); }
 
   /* ---- drawing ---- */
   function icon(html, w, h, ax, ay, cls) { return L.divIcon({ className: cls || '', html: html, iconSize: [w, h], iconAnchor: [ax, ay] }); }
@@ -55,7 +62,7 @@
     now.pts.slice(1).forEach(function (p, i) {
       var l = now.legs[i], line = l && l.line.length > 1 ? [now.pts[i]].concat(l.line, [p]) : [now.pts[i], p], o = { lineCap: 'round', lineJoin: 'round', interactive: false };
       L.polyline(line, Object.assign({ color: '#fff', weight: 9, opacity: 0.95 }, o)).addTo(layer);
-      L.polyline(line, Object.assign({ color: l && l.mode === 'car' ? '#3b6fd1' : '#ef6a4a', weight: 5, dashArray: l ? (l.mode === 'walk' ? '1 9' : null) : '7 9' }, o)).addTo(layer);
+      L.polyline(line, Object.assign({ color: l && l.mode === 'air' ? '#7d8794' : l && l.mode === 'car' ? '#3b6fd1' : '#ef6a4a', weight: l && l.mode === 'air' ? 3 : 5, dashArray: l && l.mode !== 'air' ? (l.mode === 'walk' ? '1 9' : null) : '7 9' }, o)).addTo(layer);
       now.mid[i] = arrows(line, px);
     });
     // badges
@@ -90,7 +97,7 @@
     var busy = taken.concat(pool.filter(function (s) { return s.at; }).map(function (s) { return s.at.b; }));
     now.legs.forEach(function (l, i) {
       var m = now.mid[i]; if (!l || !m) return;
-      var h = '<div class="m-min">' + (l.mode === 'walk' ? '🚶 ' : '🚗 ') + mins(l.s) + '</div>', wh = measure(h), b = [m.x - wh[0] / 2, m.y - wh[1] / 2, m.x + wh[0] / 2, m.y + wh[1] / 2];
+      var h = '<div class="m-min">' + (l.mode === 'air' ? '✈️' : (l.mode === 'walk' ? '🚶 ' : '🚗 ') + mins(l.s)) + '</div>', wh = measure(h), b = [m.x - wh[0] / 2, m.y - wh[1] / 2, m.x + wh[0] / 2, m.y + wh[1] / 2];
       if (b[0] < 2 || b[1] < 2 || b[2] > size.x - 2 || b[3] > size.y - 2 || hitAny(b, busy)) return;
       busy.push(b); L.marker(map.containerPointToLatLng(m), { icon: icon(h, wh[0], wh[1], wh[0] / 2, wh[1] / 2), interactive: false, keyboard: false, zIndexOffset: 100 }).addTo(layer);
     });
@@ -102,7 +109,7 @@
   function edge(s, size, taken) {
     var from = now.stops.filter(function (o) { return o.n === now.last; })[0], p = from && from.on ? from.c : L.point(size.x / 2, size.y / 2), dx = s.c.x - p.x, dy = s.c.y - p.y, leg = null;
     now.pts.slice(1).forEach(function (q, i) { var a = now.pts[i]; if (from && q[0] === s.lat && q[1] === s.lng && a[0] === from.lat && a[1] === from.lng) leg = now.legs[i]; });
-    var h = '<div class="m-label m-next" style="--k:' + COLOR[s.kind] + '"><div><svg viewBox="0 0 16 16" aria-hidden="true" style="transform:rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0) + 'deg)"><path d="M2 8h10M8 3.5L12.5 8 8 12.5"/></svg><em>다음</em>' + (s.time ? '<b>' + esc(s.time) + '</b>' : '') + '</div><strong>' + esc(s.name) + '</strong>' + (leg ? '<span>' + (leg.mode === 'walk' ? '🚶 ' : '🚗 ') + mins(leg.s) + '</span>' : '') + '</div>';
+    var h = '<div class="m-label m-next" style="--k:' + COLOR[s.kind] + '"><div><svg viewBox="0 0 16 16" aria-hidden="true" style="transform:rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0) + 'deg)"><path d="M2 8h10M8 3.5L12.5 8 8 12.5"/></svg><em>다음</em>' + (s.time ? '<b>' + esc(s.time) + '</b>' : '') + '</div><strong>' + esc(s.name) + '</strong>' + (leg ? '<span>' + (leg.mode === 'air' ? '✈️ 비행기로' : (leg.mode === 'walk' ? '🚶 ' : '🚗 ') + mins(leg.s)) + '</span>' : '') + '</div>';
     var wh = measure(h), w = wh[0], t = wh[1], maxX = size.x - w - 6, maxY = size.y - t - 6; if (maxX < 6 || maxY < 6) return null;
     // where the straight way there leaves the map
     var k = Math.min(dx > 0 ? (size.x - p.x) / dx : dx < 0 ? -p.x / dx : Infinity, dy > 0 ? (size.y - p.y) / dy : dy < 0 ? -p.y / dy : Infinity), X = p.x + dx * k - w / 2, Y = p.y + dy * k - t / 2, best = null;
@@ -148,9 +155,9 @@
     },
     clear: function () { job++; now = null; if (layer) layer.clearLayers(); },
     // stops: { name, (icon, open: a tap does this instead of a small card) time, where, kind, lat, lng, n, book, map, show }; pts: the way in order; told(legs) when streets are known
-    draw: function (stops, pts, told) {
-      var my = ++job; now = { stops: stops, pts: pts, legs: [], mid: [] }; paint();
-      legs(pts, function (l) { if (my !== job) return; now.legs = l; paint(); told(l); });
+    draw: function (stops, pts, told, air) {
+      var my = ++job; now = { stops: stops, pts: pts, legs: (air || []).map(function (x) { return x ? { mode: 'air', line: [] } : null; }), mid: [] }; paint();
+      legs(pts, air, function (l) { if (my !== job) return; now.legs = l; paint(); told(l); });
     },
     // an address for a spot that has none
     address: function (p) {

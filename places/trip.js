@@ -103,6 +103,9 @@
   function away(s) { return !!s.of && !!cur && cur.lat != null && s.lat != null && map.distance(at(s), [cur.lat, cur.lng]) > 400000; }
   function placed(list) { return list.filter(function (s) { return s.lat != null && !away(s); }); }
   function at(s) { return [s.lat, s.lng]; }
+  // from one airport to another they fly: no streets, no driving time. Nor is a long way to or from an airport driven when the other end is not on file
+  function port(s) { var b = origin(s); return b ? b.type === 'air' : /(공항|空港|airport)( 출발| 도착)?$/i.test(s.name); }
+  function flies(a, b) { var d = map.distance(at(a), at(b)), p = port(a), q = port(b); return (p && q && d > 5000) || ((p || q) && d > 300000); }
   function atHome(p) { var h = home(); return !!h && map.distance(p, [h.lat, h.lng]) < 200; }
   function priv(s) { return /^(출발|도착)$/.test(s.want) && /^(집|귀가|지금 위치)( |$)/.test(s.name) || (s.lat != null && s.id[0] !== 'c' && atHome(at(s))); }      // home and the present spot stay out of shared links
   function gmap(s) {
@@ -159,41 +162,45 @@
     if (!list.length && !evs.length) ol.appendChild(el('li', 't-leg', '')).appendChild(el('span', '', guest ? '일정이 없어요.' : '비어 있어요. 하루 추천을 누르거나 장소를 추가하세요.'));
     list.forEach(function (s) {
       before(s.time || null);
-      var on = s.lat != null && !away(s);
+      var on = s.lat != null;
       if (on) {
         n++;
-        if (prev) { var leg = el('li', 't-leg'), txt = el('span', '', '↓ 직선거리 ' + K.far(map.distance(at(prev), at(s)))); leg.appendChild(txt); ol.appendChild(leg); legRows.push({ txt: txt, a: prev, b: s }); }
+        if (prev) { var leg = el('li', 't-leg'), txt = el('span', '', '↓ ' + (flies(prev, s) ? '✈️ 비행기로 이동' : '직선거리 ' + K.far(map.distance(at(prev), at(s))))); leg.appendChild(txt); ol.appendChild(leg); legRows.push({ txt: txt, a: prev, b: s }); }
         drawn.push({ name: s.name, time: s.time, where: s.addr || s.near, kind: s.kind, lat: s.lat, lng: s.lng, n: n, icon: face(s, true), book: s.book, map: gmap(s), show: function () { $('s-' + s.id).scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
         prev = s;
       }
       ol.appendChild(row(s, on ? n : 0));
     });
     before(null);
-    var pts = placed(list).map(at), am = hotel(day - 1), pm = hotel(day), way = pts.slice(), view = pts.slice();
+    var known1 = list.filter(function (s) { return s.lat != null; }), pts = known1.map(at), am = hotel(day - 1), pm = hotel(day), near1 = placed(list), flown = known1.some(function (s, i) { return i && flies(known1[i - 1], s); });
+    if (flown && cur.lat != null) near1 = near1.filter(function (s) { return map.distance(at(s), [cur.lat, cur.lng]) < 400000; });
+    var view = (near1.length ? near1 : known1).map(at);      // the far airport is drawn, but not what the map shows first
     [am, pm].forEach(function (h, i) {
       if (!h || (i && h === am)) return;
       if (!drawn.some(function (d) { return map.distance([d.lat, d.lng], at(h)) < 30; })) drawn.push({ name: h.name, time: '', where: h.addr, kind: 'stay', lat: h.lat, lng: h.lng, n: 0, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.name + ' ' + (h.addr || cur.place)) });
       view.push(at(h));
     });
-    var mineStart = startHere(day);
-    if (pts.length && mineStart) way.unshift(mineStart); else if (pts.length && am) way.unshift(at(am));             // the day starts and ends at the hotel
-    if (pts.length && pm && map.distance(pts[pts.length - 1], at(pm)) > 50) way.push(at(pm));
+    // Google Maps gets the longest part that goes by road; the day starts and ends at the hotel
+    var mineStart = startHere(day), way = [], run1 = [], nodes = known1.slice();
+    if (nodes.length && mineStart) nodes.unshift({ name: '', lat: mineStart[0], lng: mineStart[1] }); else if (nodes.length && am) nodes.unshift(am);
+    if (pts.length && pm && map.distance(pts[pts.length - 1], at(pm)) > 50) nodes.push(pm);
+    nodes.forEach(function (s, i) { if (i && flies(nodes[i - 1], s)) run1 = []; run1.push(at(s)); if (run1.length > way.length) way = run1.slice(); });
     inView = view;
     var z = map.getSize(), pad = Math.min(64, Math.round(Math.min(z.x, z.y) / 6));                      // room for the labels; a small map cannot spare it
     if (view.length) map.fitBounds(view, { padding: [pad, pad], maxZoom: 15, animate: false });
     else if (cur.lat != null) map.setView([cur.lat, cur.lng], 12, { animate: false });
     // the drawn way starts and ends at the hotel too; the leg texts in the list belong to the stops between
-    var road = pts.slice(), off = 0; if (pts.length && am && map.distance(at(am), pts[0]) > 50) { road.unshift(at(am)); off = 1; } if (pts.length && pm && map.distance(at(pm), pts[pts.length - 1]) > 50) road.push(at(pm));
-    window.TripMap.draw(drawn, road, function (l) { legRows.forEach(function (t, i) {
-      var x = l[i + off]; if (!x) return;
+    var road = known1.slice(), off = 0; if (pts.length && am && map.distance(at(am), pts[0]) > 50) { road.unshift(am); off = 1; } if (pts.length && pm && map.distance(at(pm), pts[pts.length - 1]) > 50) road.push(pm);
+    window.TripMap.draw(drawn, road.map(at), function (l) { legRows.forEach(function (t, i) {
+      var x = l[i + off]; if (!x || x.mode === 'air') return;
       ride1[t.a.id + t.b.id] = Math.round(x.s / 60);
       var gap = t.a.time && t.b.time ? mins(t.b.time) - mins(t.a.time) : null, short = gap != null && x.s / 60 > gap + 2;
       t.txt.textContent = '↓ ' + window.TripMap.legText(x) + (short ? ' ⚠️ 시간이 ' + Math.ceil(x.s / 60 - gap) + '분 모자라요' : ''); t.txt.classList.toggle('t-short', short);
-    }); });
+    }); }, road.map(function (s, i) { return i < road.length - 1 && flies(s, road[i + 1]); }));
     addresses(list);
     $('dir').style.display = way.length > 1 ? '' : 'none';
     if (way.length > 1) $('dir').href = directions(way);
-    $('tidy').disabled = pts.length < 3;
+    $('tidy').disabled = near1.length < 3;
     renderBooks();
   }
   var ride1 = {};                                          // minutes between two stops, as last measured
@@ -273,7 +280,7 @@
      come from there) and the stop leads to it. Each end is put in once: taken out by hand, it stays out. */
   var ENDING = / (출발|도착|체크인|체크아웃|차 빌리기|차 돌려주기)$/;
   function origin(s) { var id = s.of && s.of.slice(0, -2); return id && cur ? cur.info.filter(function (b) { return b.id === id; })[0] || null : null; }
-  function face(s, only) { var b = origin(s); return b ? INFO[b.type].e : only ? '' : kind(s.kind)[2]; }
+  function face(s, only) { var b = origin(s); return b ? INFO[b.type].e : s.kind === 'move' && port(s) ? '✈️' : only ? '' : kind(s.kind)[2]; }
   function thereSide(trip, b, p) {                         // is this end of the flight at the destination, not at home?
     var l = trip.info.filter(function (x) { return x.type === 'air' && x.start; }).map(function (x) { return utc(x.start); }).sort(), t = utc(b.start), mid = Date.parse(trip.start + 'T00:00Z') + trip.days.length * DAY / 2;
     return (t <= mid || (l.length > 1 && t === l[0])) === (p === 'z');
@@ -1553,6 +1560,10 @@
           li.textContent = locate.down ? '지도 검색이 지금 응답하지 않아요. 잠시 뒤 다시 말해 주세요.' : '말은 알아들었는데, 지도에서 이 주소를 못 찾았어요: ' + w.to + '\n건물 이름이나 가까운 큰길로 다시 써 보세요.';
           var g0 = link('구글 맵에서 길 보기', 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(w.to) + '&travelmode=driving'); g0.className = 't-go'; li.appendChild(g0); return;
         }
+        if (toAir && AIRPORT.test(w.from) && map.distance(a.p, b.p) > 5000) {
+          var in1 = [].concat.apply([], trip.days).filter(function (s) { return s.of && port(s); }).length;
+          li.textContent = a.name + '에서 ' + b.name + '까지는 비행기로 가는 구간이라 길찾기를 하지 않았어요.' + (in1 ? ' 비행기 예약은 이미 일정에 들어 있어요.' : ' 비행기 예약을 캘린더에서 가져오거나 일정 아래 "비행기 · 호텔 · 렌트카"에 넣으면 공항 출발과 도착이 일정에 들어가요.'); remember(trip, text, li.textContent); return;
+        }
         return window.TripMap.ride(a.p, b.p).then(function (c) {
           if (cur !== trip) return;
           var venue = w.venue || (w.to.match(/^([^\d,]{3,}?)\s+\d/) || [])[1] || '', name = [w.label, venue].filter(Boolean).join(' · ') || w.to.split(',')[0], street = toHome ? '' : st2 ? st2.addr : venue && w.to.indexOf(venue) === 0 ? w.to.slice(venue.length).replace(/^[,\s]+/, '') : /\d/.test(w.to) ? w.to : str(b.text, 200);
@@ -1657,13 +1668,14 @@
     function say(t) { li.textContent = t; remember(trip, o.quiet ? '' : text, t); down(); }
     var list = placed(base).filter(function (s) { return s.time; }).sort(byTime), onto = f && list.indexOf(f.s) > 0 && f.s.want !== '가는 길' ? f.s : null;
     if (!onto) onto = list.filter(function (s, k) { return k && s.want === '도착'; })[0];
-    if (!onto) list.forEach(function (s, k) { if (k && s.want !== '가는 길' && (!onto || map.distance(at(list[k - 1]), at(s)) > map.distance(at(list[list.indexOf(onto) - 1]), at(onto)))) onto = s; });
+    if (!onto) list.forEach(function (s, k) { if (k && s.want !== '가는 길' && !flies(list[k - 1], s) && (!onto || map.distance(at(list[k - 1]), at(s)) > map.distance(at(list[list.indexOf(onto) - 1]), at(onto)))) onto = s; });
     if (!onto) { say('어디에서 어디로 가는 길인지 아직 일정에 없어요. "집에서 출발해서 12:30까지 (주소) 가는 길에 식당 넣어줘"처럼 써 주세요.'); return Promise.resolve(); }
     // what was suggested for this stretch before makes way for the new one
     var g = o.from_id && find(String(o.from_id)), start = g && g.i === i && g.s.lat != null && g.s.time && g.s.time < onto.time && !(g.s.auto && g.s.kind === 'food') ? g.s : null, k = list.indexOf(onto);
     var goes = function (s) { return s.want === '가는 길' && !s.book || s.auto && !s.book && ( s.kind === 'food' || s.kind === 'cafe'); };
     if (!start) for (k = k - 1; k >= 0; k--) if (!goes(list[k])) { start = list[k]; break; }
     if (!start) { say('출발하는 곳을 몰라요. "집에서 출발"처럼 출발하는 곳도 써 주세요.'); return Promise.resolve(); }
+    if (flies(start, onto)) { say('공항에서 공항까지는 비행기로 가는 구간이라 가는 길에 들를 식당이 없어요.'); return Promise.resolve(); }
     base = base.filter(function (s) { var go = goes(s) && s.time && s.time > start.time && s.time < onto.time; if (go) out.push(s.name); return !go; });
     var skip = {}; trip.shown.concat(out).forEach(function (n) { skip[n] = 1; }); base.forEach(function (s) { skip[s.name] = 1; });
     talking = true; $('chat-go').disabled = true;
