@@ -358,3 +358,18 @@ body.bar:not(.guest)[data-screen] .b-recipe { scroll-margin-top: calc(var(--line
 .b-rec button[aria-pressed="true"] { color: #a86a00; }
 @media (prefers-color-scheme: dark) { .b-rec button[aria-pressed="true"] { color: #ffc14d; } }
 .b-rec span { min-width: 0; color: var(--muted); font-size: 0.88rem; }
+
+/* ---- nothing but the content moves: no bounce or pull-to-refresh, the line with the tabs starts
+   where it is pinned, and on a wide orders screen each half scrolls by itself ---- */
+html:has(body.bar) { overscroll-behavior: none; }
+body.bar { overscroll-behavior: none; }
+@media screen {
+  body.bar:not(.guest)[data-screen]:not([data-screen="menu"]) main { padding-top: 8px; }
+}
+@media screen and (min-width: 700px) {
+  body.bar:not(.guest)[data-screen="orders"] main { padding-bottom: 0; }
+  body.bar:not(.guest)[data-screen="orders"] #view { margin-top: 8px; }
+  body.bar:not(.guest)[data-screen="orders"] .b-split { align-items: stretch; height: calc(100dvh - var(--above, calc(var(--line) + 16px))); }
+  body.bar:not(.guest)[data-screen="orders"] :is(.b-left, .b-right) { position: static; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+  body.bar:not(.guest)[data-screen="orders"] .b-recipe { scroll-margin-top: 8px; }
+}

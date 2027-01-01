@@ -533,9 +533,10 @@
     if (guest) return;
     badge();
     if (!/^(orders|bartender|qr)/.test(view.dataset.now)) return;
-    var y = window.scrollY, pane = view.querySelector('.b-left'), py = pane ? pane.scrollTop : 0;
+    var halves = ['.b-left', '.b-right'], y = window.scrollY;
+    var ys = halves.map(function (q) { var e = view.querySelector(q); return e ? e.scrollTop : 0; });
     view.dataset.now = ''; draw(false); window.scrollTo(0, y);
-    pane = view.querySelector('.b-left'); if (pane) pane.scrollTop = py;
+    halves.forEach(function (q, i) { var e = view.querySelector(q); if (e) e.scrollTop = ys[i]; });
   };
   me.change = function () { if (room) guestStatus(); };
 
@@ -631,6 +632,13 @@
       target.scrollIntoView();
     }
   }
+  /* the two halves of the orders screen fill exactly what is left under the top line, which takes
+     two rows on a narrow tablet; an unfolded music box is left out and scrolls away */
+  function fit() {
+    var s = view.querySelector('.b-split'), y = s ? Math.round(s.getBoundingClientRect().top + window.scrollY) : 0;
+    if (y && y < 200) document.body.style.setProperty('--above', y + 'px'); else document.body.style.removeProperty('--above');
+  }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(document.querySelector('main'));
   document.querySelectorAll('#mode [data-mode]').forEach(function (b) {
     b.onclick = function () { location.hash = b.dataset.mode; };
   });
