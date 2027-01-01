@@ -89,7 +89,7 @@
     if (!/까지|가는 ?(길|법|방법)|출발|도착/.test(t) || /출발 ?(시간|편)|도착 ?(시간|편)/.test(t) && !/까지/.test(t)) return null;
     var par = t.match(/[(（]([^()（）]{4,})[)）]/), out = par ? t.replace(par[0], ' @ ') : t, r = { from: 'me', to: '', label: '', start: '', leave: '' }, m, c;
     out = out.replace(/\d+\s*월\s*\d+\s*일(에)?|\d+\s*일\s*[차째](에|날)?|오늘|내일|모레/g, ' ');
-    if ((m = out.match(/^(.*?)\s*에서\s*(.*?)(출발|나가|나와|떠나)\S*/))) {
+    if ((m = out.match(/^(.*?)\s*에서\s*(.*?)(출발|나가|나와|떠나|시작해)\S*/))) {
       var f = m[1].replace(/^.*[,.]/, '').trim(); c = clock(m[2]); if (c) r.leave = c.time; else if ((c = clock(f))) { r.leave = c.time; f = f.replace(c.text, '').replace(/^\s*에\s*/, '').trim(); }
       r.from = /^(우리 ?)?집$/.test(f) ? 'home' : /호텔|숙소/.test(f) ? 'hotel' : !f || /여기|현재 ?위치|지금/.test(f) ? 'me' : f; out = out.slice(m[0].length);
     } else if ((m = out.match(/^\s*(집|우리 ?집|호텔|숙소|여기|현재 ?위치)\s*에?서/))) { r.from = /집/.test(m[1]) ? 'home' : /호텔|숙소/.test(m[1]) ? 'hotel' : 'me'; out = out.slice(m[0].length); }

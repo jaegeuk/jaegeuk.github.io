@@ -18,13 +18,14 @@
       }, function () { clearTimeout(timer); throw { ai: 'busy' }; });
   }
   var ROUTE = { type: 'object', required: ['from', 'from_text', 'to', 'venue', 'label', 'start', 'leave', 'meal'], properties: { from: { type: 'string', enum: ['home', 'hotel', 'me', 'other'] }, from_text: S, to: S, venue: S, label: S, start: S, leave: S, meal: S } };
-  var ROUTE_RULE = 'route: from = home (집) | hotel | me (current location, also when not said) | other (then from_text is the place or address). to = the destination address exactly as given, or its real name; venue = the name of the building if given; label = what happens there in Korean (경기, 결혼식 …) without times; start = "HH:MM" it begins or they must be there by; leave = "HH:MM" they leave, only if they said so. Times on 24-hour clock; leave unknown ones empty. meal = empty, unless they also want to eat on the way: then the kind of food in Korean, or 식당 when they did not say. Do not calculate the departure yourself.';
+  var ROUTE_RULE = 'route: from = home (집) | hotel | me (current location, also when not said) | other (then from_text is the place or address; an airport is other too: give its real official name when the flights in bookings or the hotel\'s town make it clear, such as San Diego International Airport, else just 공항). to = the destination address exactly as given, or its real name; venue = the name of the building if given; label = what happens there in Korean (경기, 결혼식 …) without times; start = "HH:MM" it begins or they must be there by; leave = "HH:MM" they leave, only if they said so. Times on 24-hour clock; leave unknown ones empty. meal = empty, unless they also want to eat on the way: then the kind of food in Korean, or 식당 when they did not say. Do not calculate the departure yourself.';
   var EXAMPLES = [
     'Examples:',
     '"집에서 출발해서 12:30 시작하는 경기 (Capital Sports Center 5209 Luce Ave, McClellan Park, CA 95652, USA) 까지 동선 만들어줘" -> action route, from home, to "5209 Luce Ave, McClellan Park, CA 95652, USA", venue "Capital Sports Center", label "경기", start "12:30". Nothing else is added: no sights, no meals; meal stays empty.',
     '"일정 넣어줘", "2일차 알아서 채워줘" -> action plan.',
     '"점심은 라멘", "3시에 카페", "금각사 넣어줘", "6시에 호텔로 복귀" -> action edit.',
     '"가는 길에 식당 넣어줘", "가는 길에 점심 먹을 데", "그 식당 말고 다른 데" (about the one on the way) -> action onway.',
+    '"공항에서 시작해서 호텔까지 가는 길 일정 넣어줘" -> action route, from other, from_text the arrival airport, to the hotel name from bookings. The app puts both the airport and the hotel into the day and works out the times from the flight.',
     '"저녁 빼줘" -> action edit, edits [{act "remove", day, id and name of the dinner stop of that day in TRIP}].'
   ];
 
