@@ -3,15 +3,40 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var t = Kit.words({
-    ko: { title: '체스', intro: '말을 누르면 갈 수 있는 곳이 보입니다.', easy: '쉬움', mid: '보통', hard: '어려움', two: '둘이서', play: '시작', again: '한 번 더', undo: '무르기', fresh: '새 게임', w: '백', b: '흑', turn: '{p} 차례', you: '내 차례 · {p}', think: '컴퓨터가 생각 중', check: ' · 체크!', mate: '체크메이트', win: '{p} 승리!', won: '승리!', lost: '컴퓨터 승리', draw: '무승부', stale: '둘 곳이 없습니다 (스테일메이트)', bare: '말이 부족해 승부가 나지 않습니다', fifty: '50수 동안 잡힌 말과 폰의 움직임이 없었습니다', three: '같은 모양이 세 번 나왔습니다', promo: '무엇으로 바꿀까요?', names: ['', '폰', '나이트', '비숍', '룩', '퀸', '킹'] },
-    en: { title: 'Chess', intro: 'Tap a piece to see where it can go.', easy: 'Easy', mid: 'Medium', hard: 'Hard', two: 'Two players', play: 'Start', again: 'Play again', undo: 'Undo', fresh: 'New game', w: 'White', b: 'Black', turn: '{p} to move', you: 'Your turn · {p}', think: 'The computer is thinking', check: ' · Check!', mate: 'Checkmate', win: '{p} wins!', won: 'You win!', lost: 'Computer wins', draw: 'Draw', stale: 'No legal move (stalemate)', bare: 'Not enough pieces left to win', fifty: '50 moves without a capture or a pawn move', three: 'The same position came up three times', promo: 'Turn it into what?', names: ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'] }
+    ko: { together: '각자 기기로 함께', theirs: '상대 차례 · {p}', waiting: '상대 기기를 기다리는 중…', leave: '나가기', sure: '정말 나갈까요?', left: '상대가 나갔습니다.', wait: '방을 만든 사람이 다시 시작하면 이어집니다.', lostNet: '아쉽게 졌어요', rule: '둘이 각자 기기로 둡니다. 흑과 백은 판마다 바뀝니다.', title: '체스', intro: '말을 누르면 갈 수 있는 곳이 보입니다.', easy: '쉬움', mid: '보통', hard: '어려움', two: '둘이서', play: '시작', again: '한 번 더', undo: '무르기', fresh: '새 게임', w: '백', b: '흑', turn: '{p} 차례', you: '내 차례 · {p}', think: '컴퓨터가 생각 중', check: ' · 체크!', mate: '체크메이트', win: '{p} 승리!', won: '승리!', lost: '컴퓨터 승리', draw: '무승부', stale: '둘 곳이 없습니다 (스테일메이트)', bare: '말이 부족해 승부가 나지 않습니다', fifty: '50수 동안 잡힌 말과 폰의 움직임이 없었습니다', three: '같은 모양이 세 번 나왔습니다', promo: '무엇으로 바꿀까요?', names: ['', '폰', '나이트', '비숍', '룩', '퀸', '킹'] },
+    en: { together: 'Together, each on their own', theirs: 'Their turn · {p}', waiting: 'Waiting for the other device…', leave: 'Leave', sure: 'Really leave?', left: 'The other player has left.', wait: 'The next game begins when the room\'s maker starts it.', lostNet: 'You lost', rule: 'Two players, each on their own device. Colours swap every game.', title: 'Chess', intro: 'Tap a piece to see where it can go.', easy: 'Easy', mid: 'Medium', hard: 'Hard', two: 'Two players', play: 'Start', again: 'Play again', undo: 'Undo', fresh: 'New game', w: 'White', b: 'Black', turn: '{p} to move', you: 'Your turn · {p}', think: 'The computer is thinking', check: ' · Check!', mate: 'Checkmate', win: '{p} wins!', won: 'You win!', lost: 'Computer wins', draw: 'Draw', stale: 'No legal move (stalemate)', bare: 'Not enough pieces left to win', fifty: '50 moves without a capture or a pawn move', three: 'The same position came up three times', promo: 'Turn it into what?', names: ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'] }
   });
   document.title = t('title') + ' · Jaegeuk Kim';
   var s = Chess.fresh(), level = 'mid', state = 'ready', me = 1, log = [], keys = [], moves = [], sel = -1, cur = -1, drag = null, promo = null, why = '', winner = 0, overAt = 0, asked = 0, games = 0, slide = null, worker = null;
   try { level = localStorage.getItem('chess-level') || 'mid'; } catch (e) { /* storage off */ }
   if (['easy', 'mid', 'hard', 'two'].indexOf(level) < 0) level = 'mid';
   function human() { return state === 'play' && (!me || s.t === me); }
+
+  /* ---- a room: the same board on two devices ---- */
+  var net = false, sureT = 0;
+  function seat(no) { var l = Room.players.map(function (p) { return p.no; }); return no === l[Room.round % 2 ? 0 : 1]; }      /* does this player have the first move this time */
+  function quit() { Lobby.back(); net = false; clear(); }
+  function leaving() {                   /* asked twice, since it gives the game away */
+    if (!net) { clear(); return; }
+    if (sureT) { clearTimeout(sureT); sureT = 0; quit(); return; }
+    sureT = setTimeout(function () { sureT = 0; paint(); }, 2600); paint();
+  }
+  function clear() { asked++; state = 'ready'; s = Chess.fresh(); log = []; me = 1; sel = cur = -1; promo = drag = slide = null; paint(); }
+  function begin() {
+    clear(); net = true; keys = [Chess.key(s)]; moves = Chess.legal(s); why = ''; winner = 0; state = 'play'; me = seat(Room.me) ? 1 : -1; Sound.play('start'); paint();
+  }
+  function told(l) {                     /* the other device's list of moves: add what is new, if it is a legal move of theirs */
+    if (!net || l.length <= log.length || !log.every(function (u, i) { return l[i] === u.m; })) return;
+    for (var i = log.length; i < l.length && state === 'play'; i++) { if (s.t === me || moves.indexOf(l[i]) < 0) return; go(l[i]); }
+  }
+  function finished(no) {                /* the host says it is over */
+    if (!net) return;
+    if (state === 'play') { why = 'left'; winner = no === Room.me ? me : -me; state = 'over'; overAt = performance.now(); setTimeout(paint, 1500); }
+    paint();
+  }
+  function main() { if (!net) start(); else Room.start(); }
   function ask() {
+    if (net) return;
     if (state !== 'play' || human()) return;
     var n = ++asked, since = performance.now();
     function got(m) { if (n === asked && state === 'play') setTimeout(function () { if (n === asked && state === 'play') go(m); }, Math.max(0, 450 - (performance.now() - since))); }
@@ -28,17 +53,18 @@
   }
   function go(m) {
     var from = m & 63, to = m >> 6 & 63, u = Chess.make(s, m); log.push(u); keys.push(Chess.key(s)); sel = -1; promo = null; slide = drag && drag.done ? null : { to: to, from: from, t: performance.now() }; drag = null;
-    moves = Chess.legal(s); var chk = Chess.inCheck(s, s.t), k = keys[keys.length - 1];
+    moves = Chess.legal(s); if (net && -s.t === me) Room.log(log.map(function (q) { return q.m; }));
+    var chk = Chess.inCheck(s, s.t), k = keys[keys.length - 1];
     if (!moves.length) { why = chk ? 'mate' : 'stale'; winner = chk ? -s.t : 0; } else if (Chess.bare(s)) why = 'bare'; else if (s.h >= 100) why = 'fifty'; else if (keys.filter(function (q) { return q === k; }).length > 2) why = 'three';
     Sound.play('land', !!u.x); if (chk) Sound.play('rotate'); Pads.rumble(50, u.x ? 0.5 : 0.25);
     if (why) {
-      state = 'over'; overAt = performance.now(); var mine = winner && (!me || winner === me); if (me && mine) Kit.put('chess-wins', Kit.get('chess-wins') + 1);
+      state = 'over'; overAt = performance.now(); var mine = winner && (!me || winner === me); if (net) { var who = Room.players.filter(function (p) { return seat(p.no) === (winner > 0); })[0]; Room.finish(winner && who ? who.no : -1); } else if (me && mine) Kit.put('chess-wins', Kit.get('chess-wins') + 1);
       if (mine && !Kit.calm.matches) Scene.celebrate(5500); setTimeout(function () { Sound.play(mine ? 'clear' : 'over', 3, 2); }, 350); setTimeout(paint, 1500);
     }
     paint(); ask();
   }
   function undo() {
-    if (state !== 'play' || !human()) return; var n = me ? 2 : 1; if (log.length < n || (me < 0 && log.length < 3)) return;
+    if (net || state !== 'play' || !human()) return; var n = me ? 2 : 1; if (log.length < n || (me < 0 && log.length < 3)) return;
     while (n--) { Chess.undo(s, log.pop()); keys.pop(); } moves = Chess.legal(s); sel = -1; promo = slide = null; Sound.play('rotate'); paint();
   }
   function targets(f) { return moves.filter(function (m) { return (m & 63) === f; }); }
@@ -49,7 +75,7 @@
   }
   function press(a) {
     Sound.wake();
-    if (state !== 'play') { if ((a === 'rotate' || a === 'pause') && (state === 'ready' || performance.now() - overAt > 1500)) start(); return; }
+    if (state !== 'play') { if ((a === 'rotate' || a === 'pause') && (state === 'ready' || performance.now() - overAt > 1500)) main(); return; }
     if (promo) { if (a === 'rotate') go(promo[0]); return; }
     if (a === 'rotate') { if (cur < 0) cur = me < 0 ? 12 : 52; else pick(cur); return; }
     if (a === 'drop') { if (sel >= 0) sel = -1; else undo(); return; }
@@ -110,12 +136,15 @@
   function paint() {
     var end = state === 'over', who = t(s.t > 0 ? 'w' : 'b'), chk = state === 'play' && Chess.inCheck(s, s.t);
     $('turn').innerHTML = ''; var dot = document.createElement('i'); dot.className = s.t > 0 ? 'wh' : 'bk'; dot.hidden = state !== 'play'; $('turn').appendChild(dot);
-    $('turn').appendChild(document.createTextNode(state !== 'play' ? t('title') : (!me ? t('turn').replace('{p}', who) : s.t === me ? t('you').replace('{p}', who) : t('think')) + (chk ? t('check') : '')));
+    $('turn').appendChild(document.createTextNode(state !== 'play' ? t('title') : (!me ? t('turn').replace('{p}', who) : s.t === me ? t('you').replace('{p}', who) : net ? (Room.quiet() ? t('waiting') : t('theirs').replace('{p}', who)) : t('think')) + (chk ? t('check') : '')));
+    $('undo').hidden = net; $('new').hidden = net && end; $('new').textContent = net ? t(sureT ? 'sure' : 'leave') : t('fresh');
     $('undo').disabled = !human() || log.length < (me < 0 ? 3 : me ? 2 : 1); $('new').disabled = state === 'ready';
     $('promo').hidden = !promo; if (promo) { $('p-ask').textContent = t('promo'); $('p-row').textContent = ''; promo.forEach(function (m) { var r = m >> 12 & 7, x = document.createElement('button'), c = document.createElement('canvas'); x.type = 'button'; x.className = 'quiet'; x.setAttribute('aria-label', t('names')[r]); c.width = c.height = 112; c.style.width = c.style.height = '56px'; piece(c.getContext('2d'), r * s.t, 0, 0, 112); x.appendChild(c); x.addEventListener('click', function () { go(m); }); $('p-row').appendChild(x); }); }
     $('cover').hidden = state === 'play' || (end && performance.now() - overAt < 1450); if (state === 'play') return;
-    $('c-title').textContent = !end ? t('title') : !winner ? t('draw') : !me ? t('win').replace('{p}', t(winner > 0 ? 'w' : 'b')) : winner === me ? t('won') : t('lost');
-    $('c-text').textContent = end ? t(why) : t('intro'); $('go').textContent = t(end ? 'again' : 'play');
+    $('c-title').textContent = !end ? t('title') : !winner ? t('draw') : !me ? t('win').replace('{p}', t(winner > 0 ? 'w' : 'b')) : winner === me ? t('won') : t(net ? 'lostNet' : 'lost');
+    $('c-text').textContent = end ? t(why) : t('intro'); 
+    if (end && net) $('c-text').textContent += '\n' + Lobby.tally() + (Room.host || why === 'left' ? '' : '\n' + t('wait'));
+    $('go').hidden = end && net && (!Room.host || Room.players.length < 2); $('c-pick').hidden = end && net; $('alt').textContent = t(end && net ? 'leave' : 'together'); $('go').textContent = t(end ? 'again' : 'play');
     Array.prototype.forEach.call($('c-pick').children, function (x) { x.setAttribute('aria-pressed', x.value === level); });
   }
   ['easy', 'mid', 'hard', 'two'].forEach(function (v) { var x = document.createElement('button'); x.type = 'button'; x.className = 'quiet'; x.value = v; x.textContent = t(v); x.addEventListener('click', function () { level = v; games = 0; Kit.put('chess-level', v); x.blur(); paint(); }); $('c-pick').appendChild(x); });
@@ -136,8 +165,10 @@
     if (e.target.closest && e.target.closest('button, a') && (e.code === 'Enter' || e.code === 'Space')) return;
     var a = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'rotate', Enter: 'rotate', Backspace: 'drop', KeyZ: 'drop', Escape: 'drop' }[e.code]; if (a && !(e.code === 'Escape' && sel < 0)) { e.preventDefault(); press(a); }
   });
-  Kit.click('go', start); Kit.click('undo', undo); Kit.click('new', function () { asked++; state = 'ready'; s = Chess.fresh(); log = []; me = 1; sel = cur = -1; promo = null; paint(); }); Kit.sound();
+  Kit.click('go', main); Kit.click('alt', function () { if (net) quit(); else Lobby.show(); }); Kit.click('undo', undo); Kit.click('new', leaving); Kit.sound();
   window.addEventListener('resize', fit); paint(); fit(); Scene.time(Kit.sky(), true);
-  requestAnimationFrame(function frame(now) { Kit.steer(press, now); draw(now); Scene.draw(now, Kit.calm.matches); requestAnimationFrame(frame); });
-  window.ChessGame = { set: function (v, as) { s = v; me = as; log = []; keys = [Chess.key(s)]; moves = Chess.legal(s); state = 'play'; sel = -1; paint(); ask(); }, get: function () { return { s: s, state: state, why: why, winner: winner, log: log.length }; } };
+  requestAnimationFrame(function frame(now) { Kit.steer(Lobby.open ? function () {} : press, now); draw(now); Scene.draw(now, Kit.calm.matches); requestAnimationFrame(frame); });
+  Lobby.init({ title: t('title'), rule: t('rule'), room: { game: 'chess', max: 2, turn: true }, start: begin, log: told, end: finished, lost: function () { net = false; clear(); }, change: function () { if (net) paint(); } });
+  setInterval(function () { if (net && state === 'play') paint(); }, 2000);      /* notices a device that went quiet */
+  window.ChessGame = { set: function (v, as) { s = v; me = as; log = []; keys = [Chess.key(s)]; moves = Chess.legal(s); state = 'play'; sel = -1; paint(); ask(); }, get: function () { return { s: s, state: state, why: why, winner: winner, log: log.length, me: me, net: net }; } };
 })();

@@ -11,22 +11,27 @@
   <link rel="icon" href="../icon-192.png">
   <link rel="apple-touch-icon" href="../icon-180.png">
   <meta name="apple-mobile-web-app-title" content="게임">
-  <link rel="stylesheet" href="../blocks/blocks.css?v=11">
-  <link rel="stylesheet" href="../kit.css?v=1">
+  <link rel="stylesheet" href="../blocks/blocks.css?v=13">
+  <link rel="stylesheet" href="../kit.css?v=13">
 </head>
 <body class="blocks kit">
   <canvas id="scene" aria-hidden="true"></canvas>
   <header class="k-top"><a class="home" href="../">&larr; <span data-t="games">게임</span></a><span class="sp"></span><span class="chip"><span data-t="score"></span><b id="score">0</b></span><span class="chip"><span data-t="level"></span><b id="level">1</b></span><button type="button" class="quiet" id="pause" data-l="pause"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button type="button" class="quiet" id="sound" data-l="sound"></button></header>
   <main class="k-main" id="main">
+    <canvas id="rivals" aria-hidden="true" hidden></canvas>
     <div class="board-wrap" id="wrap">
       <canvas id="board" role="img" aria-label="벽돌 깨기"></canvas>
-      <div class="cover" id="cover"><strong id="c-title"></strong><p id="c-text"></p><div class="k-row" id="c-pick"></div><button type="button" class="solid" id="go"></button></div>
+      <div class="cover" id="cover"><strong id="c-title"></strong><p id="c-text"></p><div class="k-row" id="c-pick"></div><button type="button" class="solid" id="go"></button><button type="button" class="quiet" id="alt"></button></div>
     </div>
   </main>
-  <script src="../pad.js?v=11"></script>
-  <script src="../blocks/sound.js?v=11"></script>
-  <script src="../blocks/scene.js?v=11"></script>
-  <script src="../kit.js?v=1"></script>
-  <script src="bricks.js?v=1"></script>
+  <script src="../pad.js?v=13"></script>
+  <script src="../blocks/sound.js?v=13"></script>
+  <script src="../blocks/scene.js?v=13"></script>
+  <script src="../kit.js?v=13"></script>
+  <script src="../blocks/relay.js?v=13"></script>
+  <script src="../blocks/net.js?v=13"></script>
+  <script src="../../tv/qr.js"></script>
+  <script src="../lobby.js?v=13"></script>
+  <script src="bricks.js?v=13"></script>
 </body>
 </html>

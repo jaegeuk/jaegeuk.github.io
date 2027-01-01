@@ -105,6 +105,7 @@
     }
   };
   function mine() { return online ? games[0] : null; }
+  Room.setup({ game: 'blocks', max: 6, size: Board.W * Board.H, top: Board.H });
   function makeRoom() { Room.create(EVENTS, mine); paintLobby(); }
   function joinRoom(c) { c = String(c).replace(/\D/g, ''); if (c.length !== 5) { $('n-code').focus(); return; } Room.join(c, EVENTS, mine); paintLobby(); }
   function begin() { if (mode === 'net') Room.start(); else match(); }

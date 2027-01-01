@@ -3,8 +3,8 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var t = Kit.words({
-    ko: { title: '벽돌 깨기', score: '점수', level: '단계', pause: '일시정지', intro: '손가락이나 마우스로 배를 움직여\n공을 놓치지 마세요.', play: '시작', again: '다시 하기', resume: '계속하기', over: '끝', paused: '일시정지', best: '최고', record: '최고 기록!', stage: '{n}단계', W: '넓은 배', M: '공 추가', S: '천천히', H: '목숨 +1' },
-    en: { title: 'Brick Breaker', score: 'Score', level: 'Level', pause: 'Pause', intro: 'Move the ship with a finger or the mouse\nand keep the ball in play.', play: 'Start', again: 'Play again', resume: 'Resume', over: 'Game over', paused: 'Paused', best: 'Best', record: 'New best!', stage: 'Level {n}', W: 'Wide ship', M: 'More balls', S: 'Slow', H: 'Extra life' }
+    ko: { together: '각자 기기로 함께', leave: '나가기', menu: '게임은 계속 진행 중입니다.', out: '남은 사람들이 겨루는 중입니다.', win: '{p} 승리!', wait: '방을 만든 사람이 다시 시작하면 이어집니다.', lone: '상대가 모두 나갔습니다.', sent: '{n}줄 보냄!', got: '+{n}줄', once: '한 번 더', rule: '벽돌을 연달아 10개 깨거나 판을 비우면 상대에게 벽돌 줄을 보냅니다. 마지막까지 남으면 승리.', title: '벽돌 깨기', score: '점수', level: '단계', pause: '일시정지', intro: '손가락이나 마우스로 배를 움직여\n공을 놓치지 마세요.', play: '시작', again: '다시 하기', resume: '계속하기', over: '끝', paused: '일시정지', best: '최고', record: '최고 기록!', stage: '{n}단계', W: '넓은 배', M: '공 추가', S: '천천히', H: '목숨 +1' },
+    en: { together: 'Together, each on their own', leave: 'Leave', menu: 'The game goes on.', out: 'The others are still playing.', win: '{p} wins!', wait: 'The next game begins when the room\'s maker starts it.', lone: 'Everybody else has left.', sent: '{n} sent!', got: '+{n}', once: 'Rematch', rule: 'Break 10 in a row without touching the ship, or clear the board, to send rows to a rival. The last one left wins.', title: 'Brick Breaker', score: 'Score', level: 'Level', pause: 'Pause', intro: 'Move the ship with a finger or the mouse\nand keep the ball in play.', play: 'Start', again: 'Play again', resume: 'Resume', over: 'Game over', paused: 'Paused', best: 'Best', record: 'New best!', stage: 'Level {n}', W: 'Wide ship', M: 'More balls', S: 'Slow', H: 'Extra life' }
   });
   document.title = t('title') + ' · Jaegeuk Kim';
   var W = 360, H = 500, COLS = 9, BW = 38, BH = 18, X0 = (W - COLS * BW) / 2, Y0 = 46, PY = H - 34, BR = 6;
@@ -21,7 +21,8 @@
   var state = 'ready', bricks = [], balls = [], drops = [], bits = [], words = [], ship, score = 0, shown = 0, lives = 3, level = 1, combo = 0, slow = 0, flash = 0, overAt = 0, record = false;
   var keys = { l: false, r: false }, cv = $('board'), g = cv.getContext('2d'), k = 1;
 
-  function speed() { return Math.min(430, 235 + level * 17) * (slow > 0 ? 0.68 : 1); }
+  var net = false, menu = false, won = null, clock = 0, held = 0;
+  function speed() { return Math.min(net ? 520 : 430, 235 + level * 17 + (net ? clock / 1000 : 0)) * (slow > 0 ? 0.68 : 1); }
   function build() {
     bricks = [];
     MAPS[(level - 1) % MAPS.length].forEach(function (r, y) { r.split('').forEach(function (c, x) { if (c !== '.') bricks.push({ x: X0 + x * BW, y: Y0 + y * BH, c: c === 'x' ? 6 : +c, hp: c === 'x' ? 2 : 1, lit: 0 }); }); });
@@ -31,6 +32,51 @@
     score = shown = 0; lives = 3; level = 1; record = false; drops = []; bits = []; words = []; slow = 0;
     ship = { x: W / 2, w: 74, to: W / 2, wide: 0 }; build(); serve(); state = 'play'; say(t('stage').replace('{n}', 1), H * 0.55, 30); Sound.play('start'); paint();
   }
+  /* ---- a room: everybody on their own board, rows go to rivals ---- */
+  var ROWS = Math.ceil(H / BH);
+  var picture = {
+    snap: function () {
+      var c = [], i; for (i = 0; i < COLS * ROWS; i++) c.push(0);
+      function dot(x, y, v) { x = Math.floor((x - X0) / BW); y = Math.floor(y / BH); if (x >= 0 && x < COLS && y >= 0 && y < ROWS) c[y * COLS + x] = v; }
+      bricks.forEach(function (b) { dot(b.x + BW / 2, b.y + BH / 2, b.c + 1); });
+      if (state === 'play') { dot(ship.x - ship.w / 4, PY, 9); dot(ship.x + ship.w / 4, PY, 9); balls.forEach(function (b) { dot(b.x, b.y, 8); }); }
+      return c.join('');
+    },
+    get score() { return score; }, top: function () { return lives * 20 + Math.max(0, 30 - Math.ceil(bricks.length / COLS)); }, owed: function () { return 0; }, isOver: function () { return state === 'over'; }
+  };
+  function begin() { net = true; menu = false; won = null; clock = 0; start(); held = 3000; $('rivals').hidden = false; fit(); rivals(); }
+  function quit() { Lobby.back(); home(); }
+  function home() { net = menu = false; $('rivals').hidden = true; state = 'ready'; level = 1; lives = 3; build(); serve(); drops = []; words = []; Scene.time(1); fit(); paint(); }
+  function sendRows(n) { if (!net) return; Room.send(n); say(t('sent').replace('{n}', n), PY - 90, 22); }
+  function gotRows(n) {
+    if (!net || state !== 'play') return;
+    bricks.forEach(function (b) { b.y += BH * n; });
+    for (var r = 0; r < n; r++) for (var x = 0; x < COLS; x++) bricks.push({ x: X0 + x * BW, y: Y0 + r * BH, c: 6, hp: 1, lit: 1 });
+    bricks = bricks.filter(function (b) { return b.y < PY - 90; });      /* never down to the ship */
+    balls.forEach(function (b) { if (!b.stuck && b.y < Y0 + BH * 12 && b.vy < 0) b.y += BH * n; });
+    say(t('got').replace('{n}', n), H * 0.5, 26); flash = 0.7; Sound.play('land', true); Pads.rumble(200, 0.6);
+  }
+  function finished(no) {
+    if (!net) return;
+    won = no; menu = false; state = 'over'; overAt = performance.now();
+    if (no === Room.me) { if (!Kit.calm.matches) Scene.celebrate(7000); setTimeout(function () { Sound.play('clear', 4, 3); }, 500); }
+    setTimeout(paint, 1000); paint(); rivals();
+  }
+  function rivals() {
+    if (!net) return;
+    var l = Room.players.filter(function (p) { return p.no !== Room.me; }), v = $('rivals'), wide = innerWidth >= 760, c = wide ? (innerWidth > 1000 && l.length < 5 ? 9 : 6) : 4, ch = wide ? c * 0.62 : 2.4, w = COLS * c, h = ROWS * ch, lab = 18, cols = wide ? Math.min(2, l.length || 1) : l.length || 1, d = window.devicePixelRatio || 1, gap = 10;
+    var fw = cols * (w + gap), fh = Math.ceil((l.length || 1) / cols) * (h + lab + gap);
+    if (v.width !== Math.round(fw * d) || v.height !== Math.round(fh * d)) { v.width = Math.round(fw * d); v.height = Math.round(fh * d); v.style.width = fw + 'px'; v.style.height = fh + 'px'; }
+    var q = v.getContext('2d'); q.setTransform(d, 0, 0, d, 0, 0); q.clearRect(0, 0, fw, fh); q.textBaseline = 'middle';
+    l.forEach(function (p, i) {
+      var x = i % cols * (w + gap) + 2, y = Math.floor(i / cols) * (h + lab + gap), T = Lobby.tints[p.no];
+      q.font = '400 14px "Blocks Display", sans-serif'; q.lineWidth = 4; q.lineJoin = 'round'; q.strokeStyle = '#141d40'; q.strokeText((p.no + 1) + 'P', x, y + 9); q.fillStyle = T; q.fillText((p.no + 1) + 'P', x, y + 9);
+      y += lab; q.fillStyle = 'rgba(18,26,58,0.92)'; q.fillRect(x, y, w, h); q.globalAlpha = p.alive ? 1 : 0.4;
+      for (var n = 0; n < p.grid.length; n++) { var u = +p.grid[n]; if (u) { q.fillStyle = u === 8 ? '#ffe2a0' : u === 9 ? '#fff' : INK[u - 1]; q.fillRect(x + n % COLS * c, y + Math.floor(n / COLS) * ch, c - 0.5, ch - 0.5); } }
+      q.globalAlpha = 1; q.strokeStyle = p.alive ? T : '#76839f'; q.lineWidth = 2; q.strokeRect(x, y, w, h);
+      if (!p.alive && p.grid) { q.fillStyle = '#fff'; q.textAlign = 'center'; q.font = '400 15px "Blocks Display", sans-serif'; q.fillText('KO', x + w / 2, y + h / 2); q.textAlign = 'left'; }
+    });
+  }
   function launch() {
     var go = false;
     balls.forEach(function (b) { if (b.stuck) { b.stuck = false; var a = (Math.random() - 0.5) * 0.7; b.vx = Math.sin(a); b.vy = -Math.cos(a); go = true; } });
@@ -39,10 +85,15 @@
   function press(a) {
     if (a === 'left' || a === 'right' || a === 'down') return;
     Sound.wake();
-    if (state === 'play') { if (a === 'pause') pause(); else launch(); } else main();
+    if (state === 'play' && !menu) { if (a === 'pause') pause(); else launch(); } else main();
   }
-  function main() { if (state === 'paused') { state = 'play'; paint(); } else if (state === 'ready' || performance.now() - overAt > 900) start(); }
-  function pause() { if (state === 'play') { state = 'paused'; paint(); } }
+  function main() {
+    if (net) { if (menu) { menu = false; paint(); } else if (state === 'over' && won !== null && performance.now() - overAt > 900) Room.start(); return; }
+    if (state === 'paused') { state = 'play'; paint(); } else if (state === 'ready' || performance.now() - overAt > 900) start();
+  }
+  function pause() {
+    if (net) { if (state === 'play') { menu = !menu; paint(); } return; }      /* the others play on */
+    if (state === 'play') { state = 'paused'; paint(); } }
   function say(text, y, s) { words.push({ text: text, y: y, s: s, t: 0 }); }
   function burst(x, y, c, n) { if (!Kit.calm.matches) for (var i = 0; i < n && bits.length < 200; i++) bits.push({ x: x, y: y, vx: (Math.random() - 0.5) * 190, vy: (Math.random() - 0.8) * 190, t: 0, c: c, s: 2 + Math.random() * 4 }); }
 
@@ -52,7 +103,8 @@
     bricks.splice(bricks.indexOf(b), 1); combo++; score += 10 * level + Math.min(combo, 20) * 2;
     burst(b.x + BW / 2, b.y + BH / 2, INK[b.c], 9); Sound.play(combo % 8 === 0 ? 'clear' : 'rotate', 1, Math.min(6, combo / 8));
     var q = Math.random(); if (q < 0.17) drops.push({ x: b.x + BW / 2, y: b.y + BH / 2, k: q < 0.055 ? 'W' : q < 0.11 ? 'M' : q < 0.15 ? 'S' : 'H' });
-    if (!bricks.length) { level++; drops = []; slow = 0; build(); serve(); say(t('stage').replace('{n}', level), H * 0.55, 30); Sound.play('level'); Scene.time(level); }
+    if (net && combo % 10 === 0) sendRows(1);
+    if (!bricks.length) { if (net) sendRows(2); level++; drops = []; slow = 0; build(); serve(); say(t('stage').replace('{n}', level), H * 0.55, 30); Sound.play('level'); Scene.time(level); }
   }
   function take(d) {
     say(t(d.k), PY - 50, 20); Sound.play('clear', 1, 2); Pads.rumble(90, 0.3);
@@ -80,6 +132,7 @@
     }
   }
   function step(dt, pad) {
+    if (net) { clock += dt; if (balls.length && balls.every(function (b) { return b.stuck; })) { held -= dt; if (held <= 0) launch(); } else held = 3000; }      /* no waiting in a match */
     var move = (keys.r || pad.right ? 1 : 0) - (keys.l || pad.left ? 1 : 0); if (!keys.l && !keys.r && pad.x) move = pad.x;
     ship.wide = Math.max(0, ship.wide - dt); slow = Math.max(0, slow - dt); ship.w += ((ship.wide > 0 ? 112 : 74) - ship.w) * Math.min(1, dt / 90);
     if (move) ship.x += move * 0.48 * dt; else if (ship.to !== null) ship.x += (ship.to - ship.x) * Math.min(1, dt / 22);
@@ -92,7 +145,7 @@
       lives--; flash = 1; Pads.rumble(300, 0.7); ship.wide = 0;
       if (lives > 0) { Sound.play('land', true); serve(); } else {
         state = 'over'; overAt = performance.now(); Sound.play('over');
-        if (score > Kit.get('bricks-best')) { Kit.put('bricks-best', score); record = true; if (!Kit.calm.matches) Scene.celebrate(6000); }
+        if (!net && score > Kit.get('bricks-best')) { Kit.put('bricks-best', score); record = true; if (!Kit.calm.matches) Scene.celebrate(6000); }
         setTimeout(paint, 950);
       }
     }
@@ -141,6 +194,13 @@
     if ($('level').textContent !== String(level)) $('level').textContent = level;
   }
   function paint() {
+    $('c-pick').hidden = true; $('go').hidden = false; $('alt').hidden = state === 'paused'; $('alt').textContent = t(net ? 'leave' : 'together');
+    if (net) {
+      var end = won !== null; $('pause').disabled = state !== 'play'; $('cover').hidden = state === 'play' ? !menu : performance.now() - overAt < 900; if ($('cover').hidden) return;
+      $('c-title').textContent = end ? (won < 0 ? t('over') : t('win').replace('{p}', (won + 1) + 'P')) : state === 'over' ? t('over') : t('title');
+      $('c-text').textContent = end ? Lobby.tally(function (p) { return p.no === Room.me ? score : p.score; }) + '\n' + (Room.players.length < 2 ? t('lone') : Room.host ? '' : t('wait')) : t(state === 'over' ? 'out' : 'menu');
+      $('go').hidden = end ? !Room.host || Room.players.length < 2 : state === 'over'; $('go').textContent = t(end ? 'once' : 'resume'); return;
+    }
     $('cover').hidden = state === 'play'; $('pause').disabled = state !== 'play'; if (state === 'play') return;
     var best = Kit.get('bricks-best');
     $('c-title').textContent = state === 'ready' ? t('title') : t(state);
@@ -148,7 +208,7 @@
     $('go').textContent = t(state === 'ready' ? 'play' : state === 'over' ? 'again' : 'resume');
   }
   function fit() {
-    var m = $('main'), s = getComputedStyle(m), h = m.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom), w = m.clientWidth - 24, z = Math.min(h / H, w / W, 1.7), d = window.devicePixelRatio || 1;
+    var m = $('main'), s = getComputedStyle(m), h = m.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - (net && innerWidth < 760 ? $('rivals').offsetHeight + 10 : 0), w = m.clientWidth - 24, z = Math.min(h / H, w / W, 1.7), d = window.devicePixelRatio || 1;
     cv.style.width = W * z + 'px'; cv.style.height = H * z + 'px'; cv.width = Math.round(W * z * d); cv.height = Math.round(H * z * d); k = cv.width / W;
     Scene.resize(cv.getBoundingClientRect().bottom, W * z);
   }
@@ -165,9 +225,11 @@
   });
   document.addEventListener('keyup', function (e) { if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false; else if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false; });
   window.addEventListener('blur', function () { keys.l = keys.r = false; pause(); }); document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
-  Kit.click('go', main); Kit.click('pause', pause); Kit.sound();
+  Kit.click('go', main); Kit.click('alt', function () { if (net) quit(); else Lobby.show(); }); Kit.click('pause', pause); Kit.sound();
   window.addEventListener('resize', fit);
   ship = { x: W / 2, w: 74, to: W / 2, wide: 0 }; build(); serve(); fit(); paint(); Scene.time(1, true);
+  Lobby.init({ title: t('title'), rule: t('rule'), room: { game: 'bricks', max: 6, size: COLS * ROWS, top: 99 }, board: function () { return net ? picture : null; }, start: begin, end: finished, take: gotRows, boards: rivals, lost: home, change: function () { if (net) { rivals(); paint(); } } });
+  window.BricksGame = { get: function () { return { state: state, net: net, bricks: bricks.length, lives: lives }; }, lives: function (n) { lives = n; balls = []; }, send: sendRows };
   var last = performance.now();
-  requestAnimationFrame(function frame(now) { var dt = Math.min(34, Math.max(0, now - last)); last = now; var p = Kit.pads(press); if (state === 'play') step(dt, p); draw(dt); Scene.draw(now, Kit.calm.matches); requestAnimationFrame(frame); });
+  requestAnimationFrame(function frame(now) { var dt = Math.min(34, Math.max(0, now - last)); last = now; var p = Kit.pads(Lobby.open ? function () {} : press); if (state === 'play') step(dt, p); draw(dt); Scene.draw(now, Kit.calm.matches); requestAnimationFrame(frame); });
 })();

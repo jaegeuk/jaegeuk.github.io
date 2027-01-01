@@ -11,8 +11,8 @@
   <link rel="icon" href="../icon-192.png">
   <link rel="apple-touch-icon" href="../icon-180.png">
   <meta name="apple-mobile-web-app-title" content="게임">
-  <link rel="stylesheet" href="../blocks/blocks.css?v=11">
-  <link rel="stylesheet" href="../kit.css?v=1">
+  <link rel="stylesheet" href="../blocks/blocks.css?v=13">
+  <link rel="stylesheet" href="../kit.css?v=13">
 </head>
 <body class="blocks kit">
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -20,14 +20,18 @@
   <main class="k-main" id="main">
     <div class="board-wrap" id="wrap">
       <canvas id="board" role="img" aria-label="오목"></canvas>
-      <div class="cover" id="cover"><strong id="c-title"></strong><p id="c-text"></p><div class="k-row" id="c-pick"></div><button type="button" class="solid" id="go"></button></div>
+      <div class="cover" id="cover"><strong id="c-title"></strong><p id="c-text"></p><div class="k-row" id="c-pick"></div><button type="button" class="solid" id="go"></button><button type="button" class="quiet" id="alt"></button></div>
     </div>
     <div class="k-row" id="acts"><button type="button" class="quiet" id="undo" data-t="undo">무르기</button><button type="button" class="solid" id="put" data-t="put" hidden>놓기</button><button type="button" class="quiet" id="new" data-t="fresh">새 게임</button></div>
   </main>
-  <script src="../pad.js?v=11"></script>
-  <script src="../blocks/sound.js?v=11"></script>
-  <script src="../blocks/scene.js?v=11"></script>
-  <script src="../kit.js?v=1"></script>
-  <script src="omok.js?v=1"></script>
+  <script src="../pad.js?v=13"></script>
+  <script src="../blocks/sound.js?v=13"></script>
+  <script src="../blocks/scene.js?v=13"></script>
+  <script src="../kit.js?v=13"></script>
+  <script src="../blocks/relay.js?v=13"></script>
+  <script src="../blocks/net.js?v=13"></script>
+  <script src="../../tv/qr.js"></script>
+  <script src="../lobby.js?v=13"></script>
+  <script src="omok.js?v=13"></script>
 </body>
 </html>

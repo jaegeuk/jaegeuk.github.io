@@ -3,7 +3,7 @@
    under the room's code; brokers pass messages on and keep nothing. Just enough of MQTT 3.1.1. */
 (function () {
   'use strict';
-  var URLS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+  var URLS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
   var enc = new TextEncoder(), dec = new TextDecoder();
   function str(s) { var b = enc.encode(s); return [b.length >> 8, b.length & 255].concat(Array.from(b)); }
   function packet(type, body) { var n = body.length, h = [type]; do { var d = n % 128; n = Math.floor(n / 128); h.push(n ? d | 128 : d); } while (n); return new Uint8Array(h.concat(body)); }
@@ -41,7 +41,7 @@
     };
     return c;
   }
-  function base(code) { return 'jaegeuk-blocks/' + code; }
+  function base(code) { return 'jaegeuk-' + window.Relay.game + '/' + code; }
 
   /* the host listens on every server; welcome(connection) for each guest that comes this way */
   function host(code, welcome, ready) {
@@ -83,5 +83,5 @@
     });
     return { stop: function () { if (!over) { over = true; clearTimeout(timer); lines.forEach(function (l) { l.close(); }); } } };
   }
-  window.Relay = { host: host, join: join };
+  window.Relay = { game: 'blocks', host: host, join: join };
 })();

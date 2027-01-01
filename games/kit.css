@@ -39,3 +39,7 @@ body.kit { user-select: none; -webkit-user-select: none; }
 .blocks main.k-main { justify-content: center; }
 .blocks main.k-list { width: 100%; }
 @media (min-width: 1000px) { .blocks main.k-list { max-width: 1180px; } .g-cards { grid-template-columns: repeat(4, 1fr); } }
+#l-seats.duo { grid-template-columns: 1fr 1fr; } #l-seats.duo li { min-height: 76px; }
+.kit .cover #alt { padding: 9px 20px; }
+#rivals { display: block; flex: none; }
+@media (min-width: 760px) { #rivals { position: absolute; left: 18px; top: 74px; } }

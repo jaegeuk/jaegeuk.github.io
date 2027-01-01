@@ -3,8 +3,8 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var t = Kit.words({
-    ko: { title: '오목', intro: '가로, 세로, 대각선으로\n돌 다섯 개를 먼저 이으면 승리.', easy: '쉬움', mid: '보통', hard: '어려움', two: '둘이서', play: '시작', again: '한 번 더', undo: '무르기', put: '놓기', fresh: '새 게임', black: '흑', white: '백', turn: '{p} 차례', think: '컴퓨터가 생각 중', you: '내 차례 · {p}', win: '{p} 승리!', won: '승리!', lost: '컴퓨터 승리', draw: '무승부', tally: '컴퓨터에게 모두 {n}승' },
-    en: { title: 'Five in a Row', intro: 'Line up five stones first: across,\ndown or on a diagonal.', easy: 'Easy', mid: 'Medium', hard: 'Hard', two: 'Two players', play: 'Start', again: 'Play again', undo: 'Undo', put: 'Place', fresh: 'New game', black: 'Black', white: 'White', turn: '{p} to play', think: 'The computer is thinking', you: 'Your turn · {p}', win: '{p} wins!', won: 'You win!', lost: 'Computer wins', draw: 'Draw', tally: '{n} wins over the computer' }
+    ko: { together: '각자 기기로 함께', theirs: '상대 차례 · {p}', waiting: '상대 기기를 기다리는 중…', leave: '나가기', sure: '정말 나갈까요?', left: '상대가 나갔습니다.', wait: '방을 만든 사람이 다시 시작하면 이어집니다.', lostNet: '아쉽게 졌어요', rule: '둘이 각자 기기로 둡니다. 흑과 백은 판마다 바뀝니다.', title: '오목', intro: '가로, 세로, 대각선으로\n돌 다섯 개를 먼저 이으면 승리.', easy: '쉬움', mid: '보통', hard: '어려움', two: '둘이서', play: '시작', again: '한 번 더', undo: '무르기', put: '놓기', fresh: '새 게임', black: '흑', white: '백', turn: '{p} 차례', think: '컴퓨터가 생각 중', you: '내 차례 · {p}', win: '{p} 승리!', won: '승리!', lost: '컴퓨터 승리', draw: '무승부', tally: '컴퓨터에게 모두 {n}승' },
+    en: { together: 'Together, each on their own', theirs: 'Their turn · {p}', waiting: 'Waiting for the other device…', leave: 'Leave', sure: 'Really leave?', left: 'The other player has left.', wait: 'The next game begins when the room\'s maker starts it.', lostNet: 'You lost', rule: 'Two players, each on their own device. Colours swap every game.', title: 'Five in a Row', intro: 'Line up five stones first: across,\ndown or on a diagonal.', easy: 'Easy', mid: 'Medium', hard: 'Hard', two: 'Two players', play: 'Start', again: 'Play again', undo: 'Undo', put: 'Place', fresh: 'New game', black: 'Black', white: 'White', turn: '{p} to play', think: 'The computer is thinking', you: 'Your turn · {p}', win: '{p} wins!', won: 'You win!', lost: 'Computer wins', draw: 'Draw', tally: '{n} wins over the computer' }
   });
   document.title = t('title') + ' · Jaegeuk Kim';
   var N = 15, DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]], VAL = [0, 1, 14, 130, 1600, 200000];
@@ -77,32 +77,60 @@
     moves = []; turn = 1; mark = null; line = null; cur = null; state = 'play'; me = level === 'two' ? 0 : games % 2 ? 2 : 1; games++;
     Sound.play('start'); paint(); answer();
   }
+
+  /* ---- a room: the same board on two devices ---- */
+  var net = false, sureT = 0;
+  function seat(no) { var l = Room.players.map(function (p) { return p.no; }); return no === l[Room.round % 2 ? 0 : 1]; }      /* does this player have the first move this time */
+  function quit() { Lobby.back(); net = false; clear(); }
+  function leaving() {                   /* asked twice, since it gives the game away */
+    if (!net) { clear(); return; }
+    if (sureT) { clearTimeout(sureT); sureT = 0; quit(); return; }
+    sureT = setTimeout(function () { sureT = 0; paint(); }, 2600); paint();
+  }
+  function clear() { clearTimeout(timer); state = 'ready'; moves = []; line = null; mark = cur = null; for (var i = 0; i < N * N; i++) b[i] = 0; paint(); }
+  function begin() {
+    clearTimeout(timer); net = true; clear(); turn = 1; state = 'play'; left = false; me = seat(Room.me) ? 1 : 2; Sound.play('start'); paint();
+  }
+  function told(l) {                     /* the other device's list of moves: add what is new, if it is theirs to play */
+    if (!net || l.length <= moves.length || !moves.every(function (m, i) { return l[i] === m[1] * N + m[0]; })) return;
+    for (var i = moves.length; i < l.length && state === 'play'; i++) { var q = l[i]; if (q >= N * N || turn === me || b[q]) return; place(q % N, Math.floor(q / N)); }
+  }
+  function finished(no) {                /* the host says it is over */
+    if (!net) return;
+    if (state === 'play') { left = true; state = 'over'; overAt = performance.now(); if (no === Room.me) turn = me; setTimeout(paint, 1300); }
+    paint();
+  }
+  var left = false;
   function answer() {
+    if (net) return;
     if (state !== 'play' || !me || turn === me) return;
     paint(); timer = setTimeout(function () { var m = think(turn); if (m) place(m[0], m[1]); }, moves.length ? 380 : 250);
   }
   function place(x, y) {
     if (state !== 'play' || at(x, y)) return;
     b[y * N + x] = turn; moves.push([x, y, performance.now()]); mark = null; Sound.play('land', true); Pads.rumble(50, 0.25);
+    if (net && turn === me) Room.log(moves.map(function (m) { return m[1] * N + m[0]; }));
     line = five(x, y);
     if (line || moves.length === N * N) {
       state = 'over'; overAt = performance.now(); var mine = line && (!me || turn === me);
-      if (me && mine) Kit.put('omok-wins', Kit.get('omok-wins') + 1);
+      if (net) { var who = Room.players.filter(function (p) { return seat(p.no) === (turn === 1); })[0]; Room.finish(line && who ? who.no : -1); }
+      else if (me && mine) Kit.put('omok-wins', Kit.get('omok-wins') + 1);
       setTimeout(function () { Sound.play(mine ? 'clear' : 'over', 3, 2); }, 350); if (mine && !Kit.calm.matches) Scene.celebrate(5500);
       setTimeout(paint, 1300); paint(); return;
     }
     turn = 3 - turn; paint(); answer();
   }
+  function main() { if (!net) start(); else Room.start(); }
   function human() { return state === 'play' && (!me || turn === me); }
   function undo() {
-    if (state !== 'play' || !moves.length || !human()) return;
+    if (net || state !== 'play' || !moves.length || !human()) return;
     var n = me ? 2 : 1; if (moves.length < n || (me === 2 && moves.length < 3)) return;
     while (n--) { var m = moves.pop(); b[m[1] * N + m[0]] = 0; turn = 3 - turn; }
     mark = null; Sound.play('rotate'); paint();
   }
   function press(a) {
     Sound.wake();
-    if (state !== 'play') { if ((a === 'rotate' || a === 'pause') && (state === 'ready' || performance.now() - overAt > 1300)) start(); return; }
+    if (state !== 'play') { if ((a === 'rotate' || a === 'pause') && (state === 'ready' || performance.now() - overAt > 1300)) main(); return; }
     if (a === 'rotate') { if (human()) { if (cur) place(cur[0], cur[1]); else cur = [7, 7]; } return; }
     if (a === 'drop') { undo(); return; }
     var d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[a]; if (!d) return;
@@ -136,12 +164,15 @@
   }
   function paint() {
     var end = state === 'over', who = t(turn === 1 ? 'black' : 'white');
-    $('turn').innerHTML = ''; var dot = document.createElement('i'); dot.className = turn === 1 ? 'bk' : 'wh'; $('turn').appendChild(dot); $('turn').appendChild(document.createTextNode(state !== 'play' ? t('title') : !me ? t('turn').replace('{p}', who) : turn === me ? t('you').replace('{p}', who) : t('think'))); dot.hidden = state !== 'play';
+    $('turn').innerHTML = ''; var dot = document.createElement('i'); dot.className = turn === 1 ? 'bk' : 'wh'; $('turn').appendChild(dot); $('turn').appendChild(document.createTextNode(state !== 'play' ? t('title') : !me ? t('turn').replace('{p}', who) : turn === me ? t('you').replace('{p}', who) : net ? (Room.quiet() ? t('waiting') : t('theirs').replace('{p}', who)) : t('think'))); dot.hidden = state !== 'play';
+    $('undo').hidden = net; $('new').hidden = net && end; $('new').textContent = net ? t(sureT ? 'sure' : 'leave') : t('fresh');
     $('undo').disabled = state !== 'play' || !human() || moves.length < (me === 2 ? 3 : me ? 2 : 1); $('new').disabled = state === 'ready';
-    $('put').hidden = !coarse; $('put').disabled = !mark || !human();
+    $('put').hidden = !coarse || (net && end); $('put').disabled = !mark || !human();
     $('cover').hidden = state === 'play' || (end && performance.now() - overAt < 1250); if (state === 'play') return;
-    $('c-title').textContent = !end ? t('title') : !line ? t('draw') : !me ? t('win').replace('{p}', who) : turn === me ? t('won') : t('lost');
+    $('c-title').textContent = !end ? t('title') : !line && !left ? t('draw') : !me ? t('win').replace('{p}', who) : turn === me ? t('won') : t(net ? 'lostNet' : 'lost');
     var n = Kit.get('omok-wins'); $('c-text').textContent = end ? (me && n ? t('tally').replace('{n}', n) : '') : t('intro');
+    if (end && net) $('c-text').textContent = (left ? t('left') + '\n' : '') + Lobby.tally() + (Room.host || left ? '' : '\n' + t('wait'));
+    $('go').hidden = end && net && (!Room.host || Room.players.length < 2); $('c-pick').hidden = end && net; $('alt').textContent = t(end && net ? 'leave' : 'together');
     $('go').textContent = t(end ? 'again' : 'play');
     Array.prototype.forEach.call($('c-pick').children, function (x) { x.setAttribute('aria-pressed', x.value === level); });
   }
@@ -158,12 +189,14 @@
     if (e.target.closest && e.target.closest('button, a') && (e.code === 'Enter' || e.code === 'Space')) return;
     var a = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'rotate', Enter: 'rotate', Backspace: 'drop', KeyZ: 'drop' }[e.code]; if (a) { e.preventDefault(); press(a); }
   });
-  Kit.click('go', start); Kit.click('undo', undo); Kit.click('put', function () { if (mark) place(mark[0], mark[1]); }); Kit.click('new', function () { clearTimeout(timer); state = 'ready'; moves = []; line = null; for (var i = 0; i < N * N; i++) b[i] = 0; paint(); }); Kit.sound();
+  Kit.click('go', main); Kit.click('alt', function () { if (net) quit(); else Lobby.show(); }); Kit.click('undo', undo); Kit.click('put', function () { if (mark) place(mark[0], mark[1]); }); Kit.click('new', leaving); Kit.sound();
   for (var i = 0; i < N * N; i++) b.push(0);
   window.addEventListener('resize', fit); paint(); fit(); Scene.time(Kit.sky(), true);
   requestAnimationFrame(function frame(now) {
-    Kit.steer(press, now);
+    Kit.steer(Lobby.open ? function () {} : press, now);
     draw(now); Scene.draw(now, Kit.calm.matches); requestAnimationFrame(frame);
   });
-  window.Omok = { think: think };
+  Lobby.init({ title: t('title'), rule: t('rule'), room: { game: 'omok', max: 2, turn: true }, start: begin, log: told, end: finished, lost: function () { net = false; clear(); }, change: function () { if (net) paint(); } });
+  setInterval(function () { if (net && state === 'play') paint(); }, 2000);      /* notices a device that went quiet */
+  window.Omok = { think: think, get: function () { return { state: state, me: me, turn: turn, n: moves.length, net: net }; } };
 })();
