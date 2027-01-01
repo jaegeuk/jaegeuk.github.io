@@ -6,11 +6,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>여행 · 여행/맛집</title>
   <meta name="description" content="하루 동선과 맛집, 예약을 정리하고 가족과 링크로 나누는 여행 페이지.">
-  <script src="screen.js?v=50"></script>
+  <script src="screen.js?v=51"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=50">
+  <link rel="stylesheet" href="places.css?v=51">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -23,6 +23,12 @@
     <button type="button" id="gear" class="p-gear" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.2 19.7l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.2 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.3 7.2l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.2V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.18l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.8 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button type="button" id="new" class="p-btn p-primary">+ 새 여행</button>
   </header>
+  <div id="trip-bar" class="t-bar" role="group" aria-label="이 여행" hidden>
+    <select id="trips" aria-label="여행 고르기"></select>
+    <button type="button" id="share" class="p-btn" aria-label="가족과 공유">공유</button>
+    <button type="button" id="t-edit" class="p-btn" aria-label="여행 수정">수정</button>
+    <button type="button" id="close" class="p-btn" aria-label="여행 닫기">닫기</button>
+  </div>
 
   <main class="p-main">
     <div class="p-mapbox">
@@ -40,12 +46,7 @@
       </div>
       <p id="msg" class="p-msg" role="status"></p>
       <div id="trip" hidden>
-        <div class="t-pick"><select id="trips" aria-label="여행 고르기"></select><button type="button" id="close" class="p-btn">닫기</button></div>
         <p id="t-info" class="p-meta"></p>
-        <div class="p-links t-tripbar">
-          <button type="button" id="share">가족과 공유</button>
-          <button type="button" id="t-edit">여행 수정</button>
-        </div>
         <details id="info" class="t-info">
           <summary id="info-sum">비행기 · 호텔 · 렌트카</summary>
           <ul id="info-list" class="p-list"></ul>
@@ -282,15 +283,15 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=50"></script>
-  <script src="mapkit.js?v=50"></script>
-  <script src="match.js?v=50"></script>
-  <script src="onway.js?v=50"></script>
-  <script src="brain.js?v=50"></script>
-  <script src="wish.js?v=50"></script>
-  <script src="booking.js?v=50"></script>
-  <script src="sync.js?v=50"></script>
-  <script src="tripmap.js?v=50"></script>
-  <script src="trip.js?v=50"></script>
+  <script src="mapstyle.js?v=51"></script>
+  <script src="mapkit.js?v=51"></script>
+  <script src="match.js?v=51"></script>
+  <script src="onway.js?v=51"></script>
+  <script src="brain.js?v=51"></script>
+  <script src="wish.js?v=51"></script>
+  <script src="booking.js?v=51"></script>
+  <script src="sync.js?v=51"></script>
+  <script src="tripmap.js?v=51"></script>
+  <script src="trip.js?v=51"></script>
 </body>
 </html>

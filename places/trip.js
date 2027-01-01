@@ -104,7 +104,7 @@
     return s.link || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + (s.addr ? ' ' + s.addr : cur.place ? ' ' + cur.place : ''));
   }
   function render() {
-    $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none';
+    $('trip').hidden = $('trip-bar').hidden = !cur; $('guest').hidden = !guest; $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none';
     $('chat-form').style.display = guest ? 'none' : ''; $('chat-in').placeholder = cur ? '예: 점심은 라멘, 오후에 온천' : '예: 교토 2박 3일 일정 짜줘';      // always there, also on the list of trips
     $('chat').parentNode.classList.toggle('solo', !cur || guest);
     layer.clearLayers(); window.TripMap.clear(); renderPast();
