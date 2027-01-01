@@ -1,8 +1,8 @@
 {
-  "id": "/games/blocks/",
-  "name": "블록 쌓기",
-  "short_name": "블록 쌓기",
-  "description": "항구 크레인에서 내려오는 컨테이너를 쌓는 게임. 혼자 또는 한 화면에서 네 명까지.",
+  "id": "/games/",
+  "name": "게임",
+  "short_name": "게임",
+  "description": "블록 쌓기, 벽돌 깨기, 오목, 체스. 혼자 또는 함께, 인터넷 없이도.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
@@ -15,5 +15,10 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icon-full-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "shortcuts": [{ "name": "함께 하기", "url": "./?together" }]
+  "shortcuts": [
+    { "name": "블록 쌓기", "url": "./blocks/" },
+    { "name": "벽돌 깨기", "url": "./bricks/" },
+    { "name": "오목", "url": "./omok/" },
+    { "name": "체스", "url": "./chess/" }
+  ]
 }

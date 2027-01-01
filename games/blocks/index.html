@@ -7,18 +7,18 @@
   <meta name="description" content="떨어지는 블록을 돌려 쌓고 가로줄을 채워 지우는 게임. 키보드, 터치, 게임패드.">
   <link rel="stylesheet" href="../../style.css">
   <meta name="theme-color" content="#3a4a94">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-180.png">
-  <meta name="apple-mobile-web-app-title" content="블록 쌓기">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icon-192.png">
+  <link rel="apple-touch-icon" href="../icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="게임">
   <link rel="preload" href="display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="blocks.css?v=10">
+  <link rel="stylesheet" href="blocks.css?v=11">
 </head>
 <body class="blocks">
   <canvas id="scene" aria-hidden="true"></canvas>
   <main class="stage" id="stage">
     <aside class="side-l" id="side-l">
-      <a class="home" href="../../#games">&larr; Jaegeuk Kim</a>
+      <a class="home" href="../">&larr; <span data-t="games">게임</span></a>
       <div class="box"><span data-t="score">점수</span><b class="big" id="score">0</b></div>
       <div class="box best"><span data-t="best">최고</span><b id="best">0</b></div>
       <canvas id="rivals" aria-hidden="true" hidden></canvas>
@@ -106,13 +106,13 @@
   </dialog>
 
   <noscript>게임을 하려면 JavaScript를 켜 주세요. JavaScript is needed to play.</noscript>
-  <script src="../pad.js?v=10"></script>
-  <script src="scene.js?v=10"></script>
-  <script src="sound.js?v=10"></script>
-  <script src="board.js?v=10"></script>
-  <script src="net.js?v=10"></script>
+  <script src="../pad.js?v=11"></script>
+  <script src="scene.js?v=11"></script>
+  <script src="sound.js?v=11"></script>
+  <script src="board.js?v=11"></script>
+  <script src="net.js?v=11"></script>
   <script src="../../tv/qr.js"></script>
-  <script src="blocks.js?v=10"></script>
-  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});</script>
+  <script src="blocks.js?v=11"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { updateViaCache: 'none' }).catch(function () {});</script>
 </body>
 </html>

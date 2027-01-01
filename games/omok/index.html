@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>오목 · Jaegeuk Kim</title>
+  <meta name="description" content="돌 다섯 개를 먼저 잇는 게임. 컴퓨터와, 또는 한 기기에서 둘이.">
+  <link rel="stylesheet" href="../../style.css">
+  <meta name="theme-color" content="#3a4a94">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icon-192.png">
+  <link rel="apple-touch-icon" href="../icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="게임">
+  <link rel="stylesheet" href="../blocks/blocks.css?v=11">
+  <link rel="stylesheet" href="../kit.css?v=1">
+</head>
+<body class="blocks kit">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <header class="k-top"><a class="home" href="../">&larr; <span data-t="games">게임</span></a><span class="sp"></span><span class="chip" id="turn" role="status"></span><button type="button" class="quiet" id="sound" data-l="sound"></button></header>
+  <main class="k-main" id="main">
+    <div class="board-wrap" id="wrap">
+      <canvas id="board" role="img" aria-label="오목"></canvas>
+      <div class="cover" id="cover"><strong id="c-title"></strong><p id="c-text"></p><div class="k-row" id="c-pick"></div><button type="button" class="solid" id="go"></button></div>
+    </div>
+    <div class="k-row" id="acts"><button type="button" class="quiet" id="undo" data-t="undo">무르기</button><button type="button" class="solid" id="put" data-t="put" hidden>놓기</button><button type="button" class="quiet" id="new" data-t="fresh">새 게임</button></div>
+  </main>
+  <script src="../pad.js?v=11"></script>
+  <script src="../blocks/sound.js?v=11"></script>
+  <script src="../blocks/scene.js?v=11"></script>
+  <script src="../kit.js?v=1"></script>
+  <script src="omok.js?v=1"></script>
+</body>
+</html>

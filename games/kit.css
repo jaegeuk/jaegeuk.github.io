@@ -1,0 +1,41 @@
+/* Games list and the smaller games; the look itself comes from blocks/blocks.css. */
+body.kit { user-select: none; -webkit-user-select: none; }
+.k-top { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; margin: 0; }
+.k-top .home { align-self: auto; font-size: 0.9rem; padding: 7px 14px; }
+.k-top .sp { flex: 1; }
+.k-top .chip { background: linear-gradient(rgba(46, 62, 118, 0.86), rgba(27, 38, 80, 0.88)); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; padding: 4px 12px; font-size: 0.8rem; color: var(--muted); display: flex; gap: 7px; align-items: center; }
+.k-top .chip b { font: 400 1.15rem/1.5 var(--display); color: #fff; }
+.k-top .quiet { padding: 6px 11px; }
+.blocks main.k-main { flex: 1; min-height: 0; max-width: none; margin: 0; padding: 6px 12px 44px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.k-main .board-wrap canvas { display: block; touch-action: none; }
+.kit .cover { inset: 0; border-radius: 14px; }
+.k-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.k-row [aria-pressed="true"] { background: var(--link); color: #241a00; border-color: var(--link); }
+
+/* the list */
+.list { overflow-y: auto; display: block; height: auto; min-height: 100dvh; }
+.blocks main.k-list { max-width: 980px; margin: 0 auto; padding: 8px 18px 150px; }
+.k-list h1 { font: 400 2.8rem/1.1 var(--display); color: #f2654f; margin: 14px 0 22px; text-align: center; text-shadow: 3px 0 0 #fff, -3px 0 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff, 2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff, 0 8px 0 #2a3670; }
+.g-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+.g-cards li { padding: 0; }
+.g-cards a { display: block; height: 100%; color: var(--fg); background: linear-gradient(#35478a, #222f5c); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 22px; overflow: hidden; box-shadow: 0 7px 0 var(--edge), 0 16px 30px rgba(10, 16, 48, 0.35); transition: transform 0.12s; }
+.g-cards a:hover, .g-cards a:focus-visible { text-decoration: none; color: var(--fg); transform: translateY(-4px); }
+.g-cards a:focus-visible { outline: 4px solid var(--link); outline-offset: 3px; }
+.g-cards img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
+.g-cards div { padding: 14px 18px 18px; }
+.g-cards strong { display: block; font: 400 1.5rem/1.3 var(--display); }
+.g-cards span { display: block; color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin-top: 4px; }
+.g-cards span.rec { color: var(--link); font-weight: 600; }
+.k-inst { text-align: center; margin: 30px 0 0; }
+.k-inst p { min-height: 1.6em; max-width: 420px; margin: 8px auto; color: #fff; text-shadow: 0 1px 4px #10183c; }
+@media (max-width: 560px) { .k-list h1 { font-size: 2.3rem; margin: 6px 0 16px; } .g-cards { gap: 16px; } .g-cards a { display: flex; align-items: center; } .g-cards img { width: 42%; aspect-ratio: 1; align-self: stretch; flex: none; } .g-cards strong { font-size: 1.25rem; } .g-cards span { font-size: 0.85rem; } .k-top { padding: 10px 12px 4px; } .k-main { padding-bottom: 26px !important; } }
+@media (prefers-reduced-motion: reduce) { .g-cards a { transition: none; } }
+#turn { font-size: 0.95rem; color: #fff; font-weight: 600; min-height: 38px; }
+#turn i { width: 17px; height: 17px; border-radius: 50%; } #turn .bk { background: radial-gradient(circle at 35% 30%, #7f8fc0, #141b3d 70%); box-shadow: 0 0 0 1.5px #b9c6e8; } #turn .wh { background: radial-gradient(circle at 35% 30%, #fff, #c6c3d6); }
+#acts { order: 2; }
+.k-promo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--bg); border: 1px solid var(--rule); border-radius: 18px; padding: 14px 16px 18px; text-align: center; box-shadow: 0 8px 26px rgba(10, 16, 48, 0.5); width: max-content; }
+.k-promo p { margin: 0 0 8px; } .k-promo .quiet { padding: 4px; background: #6f8fc6; }
+.kit .home::before { content: none; } .kit .k-top .home { font-size: 0.9rem; padding: 7px 14px; display: block; }
+.blocks main.k-main { justify-content: center; }
+.blocks main.k-list { width: 100%; }
+@media (min-width: 1000px) { .blocks main.k-list { max-width: 1180px; } .g-cards { grid-template-columns: repeat(4, 1fr); } }

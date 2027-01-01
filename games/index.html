@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>게임 · Jaegeuk Kim</title>
+  <meta name="description" content="브라우저와 설치한 앱에서 하는 작은 게임 모음: 블록 쌓기, 벽돌 깨기, 오목, 체스.">
+  <link rel="stylesheet" href="../style.css">
+  <meta name="theme-color" content="#3a4a94">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="게임">
+  <link rel="stylesheet" href="blocks/blocks.css?v=11">
+  <link rel="stylesheet" href="kit.css?v=1">
+</head>
+<body class="blocks kit list">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <header class="k-top"><a class="home" id="site" href="../#games">&larr; Jaegeuk Kim</a><span class="sp"></span><button type="button" class="quiet" id="sound" data-l="sound"></button></header>
+  <main class="k-list">
+    <h1 data-t="pick">게임 고르기</h1>
+    <ul class="g-cards">
+      <li><a href="blocks/"><img src="blocks/card.jpg" alt="" width="640" height="400"><div><strong data-t="blocks">블록 쌓기</strong><span data-t="blocksD">항구 크레인으로 컨테이너를 쌓아요. 혼자, 한 화면에서 넷, 각자 폰으로 여섯까지.</span><span class="rec" id="rec-blocks"></span></div></a></li>
+      <li><a href="bricks/"><img src="bricks/card.jpg" alt="" width="640" height="400"><div><strong data-t="bricks">벽돌 깨기</strong><span data-t="bricksD">배로 공을 튕겨 컨테이너를 모두 깨세요.</span><span class="rec" id="rec-bricks"></span></div></a></li>
+      <li><a href="omok/"><img src="omok/card.jpg" alt="" width="640" height="400"><div><strong data-t="omok">오목</strong><span data-t="omokD">돌 다섯 개를 먼저 이으면 승리. 컴퓨터와, 또는 둘이서.</span><span class="rec" id="rec-omok"></span></div></a></li>
+      <li><a href="chess/"><img src="chess/card.jpg" alt="" width="640" height="400"><div><strong data-t="chess">체스</strong><span data-t="chessD">컴퓨터와 세 단계로, 또는 둘이서.</span><span class="rec" id="rec-chess"></span></div></a></li>
+    </ul>
+    <div class="k-inst"><button type="button" class="solid" id="inst" data-t="install" hidden>앱으로 설치</button><p id="inst-say" role="status"></p></div>
+  </main>
+  <script src="pad.js?v=11"></script>
+  <script src="blocks/sound.js?v=11"></script>
+  <script src="blocks/scene.js?v=11"></script>
+  <script src="kit.js?v=1"></script>
+  <script src="hub.js?v=1"></script>
+</body>
+</html>
