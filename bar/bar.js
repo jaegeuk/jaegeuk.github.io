@@ -141,6 +141,14 @@
     });
   }
 
+  /* what was unfolded stays so when a new order redraws the screen */
+  var unfolded = {};
+  function fold(key, cls, title, inside) {
+    var x = el('details', cls, null, el('summary', '', title), inside);
+    x.open = !!unfolded[key];
+    x.addEventListener('toggle', function () { if (x.isConnected) unfolded[key] = x.open; });
+    return x;
+  }
   function recipe(d) {
     var n = glasses[d.id] || 1, marks = done[d.id] || (done[d.id] = {});
     var a = el('article', 'b-recipe'); a.id = d.id;
@@ -190,7 +198,7 @@
 
     a.appendChild(el('div', 'b-head', null, picture(d), names(d, 'h2')));
     if (d.points) a.appendChild(points(d));
-    if (d.story) a.appendChild(el('details', 'b-story', null, el('summary', '', t('story')), points(d, 'story')));
+    if (d.story) a.appendChild(fold(d.id + ' story', 'b-story', t('story'), points(d, 'story')));
     a.appendChild(el('div', 'b-row', null, el('h3', '', t('prep')), el('div', 'b-count', null, less, count, more)));
     a.appendChild(list);
     a.appendChild(el('div', 'b-row', null, el('h3', '', t('steps')), reset));
@@ -199,7 +207,7 @@
       var img = el('img');
       img.src = 'img/' + d.card; img.loading = 'lazy'; img.width = 1400; img.height = 900;
       img.alt = d.en + ' recipe card';
-      a.appendChild(el('details', 'b-card', null, el('summary', '', t('card')), img));
+      a.appendChild(fold(d.id + ' card', 'b-card', t('card'), img));
     }
     return a;
   }
@@ -233,7 +241,7 @@
       todoList(view, q);
       all = el('details', 'b-all', null, el('summary', '', t('all')));
       all.open = allOpen;
-      all.addEventListener('toggle', function () { allOpen = all.open; });
+      all.addEventListener('toggle', function () { if (all.isConnected) allOpen = all.open; });
       view.appendChild(all);
     }
     all.appendChild(nav);

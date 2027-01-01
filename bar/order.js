@@ -67,8 +67,8 @@
     Promise.all(sent).then(function () { setTimeout(function () { location.reload(); }, 1200); });
   }
   host.adopt = function (c) { save('ohbar-code', c); host.on = true; save('ohbar-host-on', true); claim(); };
-  var peerState = 'off', mail = null, taken = load('ohbar-taken', []), gone = load('ohbar-gone', []);   /* gone: no longer listed here, but the guest may still ask how it ended */
-  function hstate(s) { if (s) peerState = s; var was = host.state; host.state = !host.on ? 'off' : mail && mail.ok() ? 'ready' : peerState; if (was !== host.state || s) host.change(); }
+  var said = '', peerState = 'off', mail = null, taken = load('ohbar-taken', []), gone = load('ohbar-gone', []);   /* gone: no longer listed here, but the guest may still ask how it ended */
+  function hstate(s) { if (s) peerState = s; var was = host.state; host.state = !host.on ? 'off' : mail && mail.ok() ? 'ready' : peerState; if (was !== host.state || said !== host.why) { said = host.why; host.change(); } }
   function listen() {
     if (mail || !window.OHBOX || !window.crypto || !crypto.subtle) return;
     mail = window.OHBOX(host.code(), ['o/+', 'h', 'b'], {
