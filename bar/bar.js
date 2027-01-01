@@ -469,7 +469,7 @@
     var svg = code.querySelector('svg');
     if (svg) svg.setAttribute('aria-label', t(say));
     var name = el('p', 'b-qrname', title);
-    if (title === 'Oh Bar') { name.textContent = ''; name.appendChild(document.querySelector('.b-logo svg').cloneNode(true)); }
+    if (title === 'Oh Bar') { var flat = el('img'); flat.src = 'logo.svg'; flat.alt = title; name.textContent = ''; name.appendChild(flat); }
     return el('div', 'b-qr', null, name, code, el('p', 'b-scan', T.ko[say]), el('p', 'b-scan2', T.en[say]), foot);
   }
 

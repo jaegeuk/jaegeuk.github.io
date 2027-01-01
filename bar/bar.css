@@ -165,9 +165,24 @@
 .b-toast.b-good { background: #1a7a53; }
 .b-bell { color: var(--olive) !important; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
 
-/* logo: one line weight, so the same drawing works as an LED sign (led.html) */
-.b-logo svg { display: block; width: min(74vw, 340px); height: auto; margin-left: -4px; }
-.b-qrname svg { display: block; height: 1.25em; width: auto; max-width: 100%; margin: 0 auto 0.1em; }
+/* the neon sign (same drawing as led.html) on its own dark wall, in light and dark mode */
+.b-logo { margin: 0; padding: clamp(26px, 7vw, 44px) clamp(22px, 7vw, 56px); border-radius: 18px; overflow: hidden;
+  background: radial-gradient(75% 80% at 50% 50%, #3a2812, transparent), linear-gradient(to top, #2c1220, transparent 45%), #0f0b09; }
+.b-logo svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.b-logo .t { stroke: #ffb347; animation: b-on 0.8s ease-out both; }
+.b-logo .drink { stroke: #ff5fa2; }
+.b-logo .straw { stroke: #35d6e6; }
+.b-logo .far { filter: url(#n-far); stroke-width: 26; opacity: 0.75; }
+.b-logo .near { filter: url(#n-near); stroke-width: 15; }
+.b-logo .tube { stroke-width: 11; }
+.b-logo .core { stroke-width: 5; }
+.b-logo .core .t { stroke: #fffaf2; }
+.b-logo .t2 { animation-delay: 0.2s; } .b-logo .t3 { animation-delay: 0.35s; } .b-logo .t4 { animation-delay: 0.5s; }
+.b-logo .t5 { animation-delay: 0.65s; } .b-logo .t6 { animation-delay: 0.8s; } .b-logo .t7 { animation-delay: 0.95s; }
+@keyframes b-on { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .b-logo .t { animation: none; } }
+.bar header { margin-top: 12px; }
+.b-qrname img { display: block; height: 1.25em; width: auto; max-width: 100%; margin: 0 auto 0.1em; }
 .guest .b-led { display: none; }
 .b-led { margin-top: 14px; }
 .b-led a { display: inline-block; padding: 8px 0; color: var(--olive); text-decoration: underline; text-underline-offset: 3px; }
