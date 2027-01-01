@@ -342,7 +342,7 @@
   /* Some Android phones give an installed app a height that runs on under the navigation bar: the bottom is then cut off.
      A touch tells the truth: its place on the glass minus its place in the page is where the page really begins, and from that follows
      how much of it ends up under the bar. What was measured is kept for the next start. By hand: settings. */
-  var LIFT = 'places-lift', SEEN = 'places-lift-seen', NAV = 36, top1 = null;      // NAV: a gesture bar, in page pixels
+  var LIFT = 'places-lift', SEEN = 'places-lift-seen', NAV = 52, top1 = null;      // NAV: the bar at the bottom with a little room, in page pixels
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* this visit only */ } }
   function droid() { return /Android/i.test(navigator.userAgent) && !!window.matchMedia && !matchMedia('(display-mode: browser)').matches && innerWidth < innerHeight; }
