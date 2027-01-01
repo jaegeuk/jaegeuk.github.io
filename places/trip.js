@@ -396,9 +396,9 @@
     if ($('cal-dlg').open) loadCal();
     if ($('set-dlg').open) { showSet(false); $('set-msg').textContent = '연결을 끊었어요. 구글 쪽까지 완전히 막으려면 Apps Script의 배포 관리에서 보관처리하세요.'; }
   }
-  function showLift(v) { var l = K.lift(v); $('lift-now').textContent = '지금 ' + l.now + (l.auto ? ' (자동)' : '') + ' · ' + l.text; if (map) map.invalidateSize(); }
-  $('lift-up').addEventListener('click', function () { showLift(K.lift().now + 20); });
-  $('lift-down').addEventListener('click', function () { showLift(K.lift().now - 20); });
+  function showLift(v) { var l = K.lift(v); $('lift-now').textContent = '지금 ' + l.now + (l.more ? ' (직접 ' + (l.more > 0 ? '+' : '') + l.more + ')' : ' (자동)') + ' · ' + l.text; if (map) map.invalidateSize(); }
+  $('lift-up').addEventListener('click', function () { showLift(K.lift().more + 20); });
+  $('lift-down').addEventListener('click', function () { showLift(K.lift().more - 20); });
   $('lift-auto').addEventListener('click', function () { showLift(null); });
   $('gear').addEventListener('click', openSet);
   $('home-del').addEventListener('click', function () { setHome(null); });
