@@ -24,22 +24,22 @@
   var glasses = {}, done = {};   /* per drink, for this visit only */
 
   var T = {
-    ko: { orders: '주문', story: '손님에게 들려줄 이야기', led: 'LED 간판 켜기', install: '앱으로 설치', iosG: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요.', ios: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요. 설치한 뒤에는 앱에서 주문 받기를 시작하고, 손님 QR도 앱에서 새로 띄우세요.', other: '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르세요.', splitNone: '주문이 들어오면 만드는 법이 여기에 나와요.', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
+    ko: { orders: '주문', story: '손님에게 들려줄 이야기', led: 'LED 간판 켜기', install: '앱으로 설치', iosG: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요.', ios: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요. 설치한 뒤에는 앱에서 주문 받기를 시작하고, 손님 QR도 앱에서 새로 띄우세요.', other: '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르세요.', size: '글자 크기', sizeA: '가', smaller: '글자 작게', bigger: '글자 크게', splitNone: '주문이 들어오면 만드는 법이 여기에 나와요.', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
       add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
       hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '인터넷 연결이 막혀 있어요. 와이파이와 데이터를 바꿔 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '바텐더 화면이 꺼져 있어요. 주문하면 화면이 켜질 때 전달돼요.',
-      my: '내 주문', fav: '자주 마시는 메뉴', favTip: '음료 이름 옆의 ☆를 누르면 자주 마시는 메뉴로 맨 위에 모여요.', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 이미 만들기 시작한 주문은 바텐더에게 말씀해 주세요. 지울까요?', bell: '화면이 꺼져 있어도 완성 알림 받기', cancelIt: '주문 취소', cancelAsk: '이 주문을 취소할까요?', s_asking: '취소 요청 중…', late: '이미 만들기 시작해서 취소하지 못했어요.', p_guest: '손님이 취소함', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
+      my: '내 주문', fav: '자주 마시는 메뉴', favTip: '음료 이름 옆의 ☆를 누르면 자주 마시는 메뉴로 맨 위에 모여요.', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 이미 만들기 시작한 주문은 바텐더에게 말씀해 주세요. 지울까요?', bell: '화면이 꺼져 있어도 완성 알림 받기', cancelIt: '주문 취소', cancelAsk: '이 주문을 취소할까요?', s_asking: '취소 요청 중…', late: '이미 만들기 시작해서 취소하지 못했어요.', newOrder: '새 주문', p_guest: '손님이 취소함', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
       elsewhere: '주문은 다른 기기에서 받고 있어요. 이 기기의 "손님 메뉴"에서 주문하면 그쪽으로 가요.', takeBack: '이 기기에서 받기', take: '코드로 이어받기', takeHow: '지금 주문을 받는 기기의 "다른 기기에서 받기"에 나오는 바 코드를 적으세요.', codeWord: '바 코드', codeBad: '바 코드는 영어 소문자와 숫자 8자예요.', moveHow: '주문을 받을 기기(태블릿)의 카메라로 찍으세요. 그러면 그 기기에서만 주문을 받고, 인쇄한 주문 QR은 그대로 쓸 수 있어요.', sendLink: '링크로 보내기', move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
       menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍고 주문하세요', print: '인쇄하기', scanW: '카메라로 찍으면 와이파이에 연결돼요', wifi: '우리 집 와이파이', wifiAdd: '와이파이 QR 추가', wifiEdit: '와이파이 바꾸기', wifiName: '와이파이 이름', wifiPass: '비밀번호 (없으면 비워 두세요)', wifiNote: '이 기기에만 저장되고 인터넷에는 올라가지 않아요. 대문자와 소문자를 그대로 적어 주세요.', wifiShort: '와이파이 비밀번호는 8자 이상이에요.', wifiDrop: '와이파이 QR 지우기', save: '저장', close: '닫기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
       soon: '준비 중이에요.', alcohol: '알코올', nonalcoholic: '무알콜', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
-    en: { orders: 'Orders', story: 'Stories to tell guests', led: 'Turn on the LED sign', install: 'Install as an app', iosG: 'Tap Share in Safari, then "Add to Home Screen".', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', splitNone: 'When an order comes in, how to make it shows here.', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
+    en: { orders: 'Orders', story: 'Stories to tell guests', led: 'Turn on the LED sign', install: 'Install as an app', iosG: 'Tap Share in Safari, then "Add to Home Screen".', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', size: 'Text size', sizeA: 'A', smaller: 'Smaller text', bigger: 'Larger text', splitNone: 'When an order comes in, how to make it shows here.', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
       add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
       hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not connect. Switch between Wi-Fi and mobile data, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The bartender\'s screen is off. Order anyway and it will arrive when it is back on.',
-      my: 'My orders', fav: 'My usuals', favTip: 'Tap ☆ next to a drink to keep it at the top as one of your usuals.', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; once it is being made, ask the bartender. Remove it?', bell: 'Notify me when it is ready, even with the screen off', cancelIt: 'Cancel order', cancelAsk: 'Cancel this order?', s_asking: 'Asking to cancel…', late: 'Too late to cancel: it is already being made.', p_guest: 'Cancelled by guest', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
+      my: 'My orders', fav: 'My usuals', favTip: 'Tap ☆ next to a drink to keep it at the top as one of your usuals.', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; once it is being made, ask the bartender. Remove it?', bell: 'Notify me when it is ready, even with the screen off', cancelIt: 'Cancel order', cancelAsk: 'Cancel this order?', s_asking: 'Asking to cancel…', late: 'Too late to cancel: it is already being made.', newOrder: 'New order', p_guest: 'Cancelled by guest', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
       elsewhere: 'Another device is taking the orders. What you order under "Menu" here goes there.', takeBack: 'Take orders here', take: 'Take over with a code', takeHow: 'Type the bar code shown under "Take orders on another device" on the device taking orders now.', codeWord: 'Bar code', codeBad: 'The bar code is 8 lowercase letters and digits.', moveHow: 'Scan this with the camera of the device that should take orders (the tablet). Only that one will receive, and printed order QRs keep working.', sendLink: 'Send as a link', move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
@@ -373,6 +373,11 @@
   host.fresh = function () {
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     chime();
+    var o = host.orders[host.orders.length - 1];
+    if (!sign || !o) return;
+    toast.textContent = t('newOrder') + ' · ' + (o.name || t('someone')) + ' · ' + list(o.items);
+    toast.className = 'b-toast b-good'; toast.hidden = false; clearTimeout(toastOff);
+    toastOff = setTimeout(function () { toast.hidden = true; }, 12000);
   };
   /* the bartender may be reaching for the bottle: say it on whatever screen is open */
   var toast = document.getElementById('toast'), toastOff = 0;
@@ -400,7 +405,10 @@
     }
   };
   document.addEventListener('visibilitychange', function () { if (owed && document.visibilityState === 'visible') buzz(); });
-  toast.onclick = function () { toast.hidden = true; };
+  toast.onclick = function () {
+    toast.hidden = true;
+    if (sign) { signOff(); location.hash = 'orders'; }
+  };
   function ticket(o) {
     var time = new Date(o.at).toLocaleTimeString(lang === 'ko' ? 'ko-KR' : 'en-US', { hour: 'numeric', minute: '2-digit' });
     var a = el('article', 'b-ticket', null, el('div', 'b-row', null, el('h2', '', o.name || t('someone')), el('span', 'b-alt', time)));
@@ -454,9 +462,33 @@
     };
     sheet.textContent = ''; sheet.appendChild(form); sheet.showModal();
   }
+  /* text size of the orders screen, kept on this device */
+  var SIZES = [80, 90, 100, 115, 130, 150, 175, 200];
+  function sizer(split) {
+    var now = 100, show = el('output', '', '');
+    try { now = +localStorage.getItem('ohbar-size') || 100; } catch (e) { /* storage off */ }
+    if (SIZES.indexOf(now) < 0) now = 100;
+    function step(d) {
+      now = SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(now) + d))];
+      try { localStorage.setItem('ohbar-size', now); } catch (e) { /* storage off */ }
+      set();
+    }
+    var less = button('', t('sizeA'), function () { step(-1); }), more = button('b-bigger', t('sizeA'), function () { step(1); });
+    less.setAttribute('aria-label', t('smaller')); more.setAttribute('aria-label', t('bigger'));
+    function set() {
+      split.style.setProperty('--size', now / 100);
+      show.textContent = now + '%'; less.disabled = now === SIZES[0]; more.disabled = now === SIZES[SIZES.length - 1];
+    }
+    set();
+    var box = el('div', 'b-sizer', null, el('span', '', t('size')), less, show, more);
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', t('size'));
+    return box;
+  }
   function orders() {
     var left = el('div', 'b-left'), right = el('div', 'b-right'), q = host.queue();
-    view.appendChild(el('div', 'b-split', null, left, right));
+    var split = el('div', 'b-split', null, left, right);
+    view.appendChild(sizer(split));
+    view.appendChild(split);
     left.appendChild(hostLine());
     if (!host.on) left.appendChild(button('b-solid', t(host.moved ? 'takeBack' : 'start'), function () {
       if (host.moved) { host.adopt(host.code()); location.reload(); return; }
@@ -593,6 +625,27 @@
     draw(false);
   };
   window.addEventListener('hashchange', function () { draw(true); });
+  /* ---- the LED sign, over this page: full screen at once (only a tap may ask for that, and it
+     would be lost on the way to another page), while orders keep coming in underneath ---- */
+  var sign = null;
+  function signOff() {
+    if (!sign) return;
+    sign.remove(); sign = null; document.body.classList.remove('b-signed');
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  }
+  document.getElementById('led').onclick = function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || sign) return;
+    e.preventDefault();
+    var root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (ask) { var p = ask.call(root, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); }
+    sign = el('iframe', 'b-sign');
+    sign.title = 'Oh Bar LED'; sign.allow = 'autoplay; fullscreen; screen-wake-lock; encrypted-media'; sign.src = 'led.html';
+    document.body.appendChild(sign); document.body.classList.add('b-signed');
+    sign.focus();
+  };
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) signOff(); });   /* the back key */
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data === 'ohbar-sign-off') signOff(); });
+
   /* ---- install as an app ---- */
   var prompt = null, inst = document.getElementById('install');
   var isApp = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

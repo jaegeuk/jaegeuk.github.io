@@ -139,6 +139,14 @@
       dim.oninput = function () { set.dim = +dim.value; apply(); };
       full.textContent = t('전체 화면', 'Full screen');
       full.hidden = !root.requestFullscreen; if (full.hidden) full.style.display = 'none';
+      /* opened over the Oh Bar page, which already went full screen and takes us back */
+      var inside = window.parent !== window;
+      if (inside) {
+        full.style.display = 'none';
+        document.getElementById('back').onclick = function (e) { e.preventDefault(); parent.postMessage('ohbar-sign-off', location.origin); };
+      } else if (root.requestFullscreen) addEventListener('pointerup', function (e) {      /* opened by its own address: the first tap does it */
+        if (!e.target.closest('#panel')) root.requestFullscreen({ navigationUI: 'hide' }).catch(function () {});
+      }, { once: true });
       full.onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); };
       /* the buttons go away after a second; called back with a tap, they wait long enough to be used */
       function show(ms) { body.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(function () { if (document.activeElement && document.activeElement.id === 'link') show(4000); else body.classList.add('quiet'); }, ms); }
