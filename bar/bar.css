@@ -265,4 +265,27 @@
 
 /* notices must not cover the tabs on the bar's screens; over the sign they stay on top */
 [data-screen]:not([data-screen="menu"]):not(.b-signed) .b-toast { inset: auto 12px max(12px, env(safe-area-inset-bottom)); }
-@media (max-width: 385px) { :lang(en) [data-screen]:not([data-screen="menu"]) .b-mode > * { font-size: 0.7rem; padding: 10px 1px; } }
+@media (max-width: 430px) { :lang(en) [data-screen]:not([data-screen="menu"]) .b-mode > * { font-size: 0.7rem; padding: 10px 1px; } }
+
+/* music */
+.b-mode .b-music { border-left: 1px solid var(--olive); color: var(--olive); font-weight: 600; }
+.b-mode .b-music[aria-pressed="true"] { color: var(--bg); }
+.m-box, .m-box * { box-sizing: border-box; }
+.m-box { order: 4; min-width: 0; max-width: 100%; flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--paper); }
+.m-box[hidden], .m-screen[hidden] { display: none; }
+.m-screen { width: 356px; max-width: 100%; height: 200px; border-radius: 8px; overflow: hidden; background: #000; }
+.m-screen iframe { display: block; width: 100%; height: 100%; border: 0; }
+.m-ui { flex: 1 1 260px; display: grid; gap: 10px; font-size: 0.92rem; }
+.m-src { display: flex; flex-wrap: wrap; gap: 8px; }
+.m-ui button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--olive); border-radius: 10px; background: none; color: var(--olive); }
+.m-ui button[aria-pressed="true"] { background: var(--olive); color: var(--bg); }
+.m-ui label { display: flex; align-items: center; gap: 12px; }
+.m-ui input[type="range"] { flex: 1; min-width: 0; height: 32px; accent-color: var(--olive); }
+.m-ui form { display: flex; gap: 8px; }
+.m-ui input[type="text"] { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--muted); border-radius: 8px; padding: 8px 12px; }
+.m-msg { margin: 0; } .m-msg:empty { display: none; }
+/* over the LED sign: just the player, in the corner */
+.b-signed .m-box { position: fixed; z-index: 5; right: 38px; bottom: max(38px, calc(env(safe-area-inset-bottom) + 30px)); width: clamp(300px, 24vw, 480px); height: clamp(200px, 13.5vw, 270px); padding: 0; margin: 0; background: none; }
+.b-signed .m-screen { width: 100%; height: 100%; }
+.b-signed .m-ui, .b-signed .m-box:has(.m-screen[hidden]) { display: none; }
+@media (max-width: 700px) { .b-signed .m-box { right: calc(50% - 150px); } }

@@ -42,6 +42,8 @@
     @media (prefers-reduced-motion: reduce) { .t, .far, #strip, #wall { animation: none !important; } }
 
     #panel { position: fixed; z-index: 2; left: 50%; bottom: max(34px, calc(env(safe-area-inset-bottom) + 20px)); transform: translateX(-50%); width: min(560px, calc(100vw - 60px)); padding: 14px 16px; border-radius: 16px; background: rgba(28, 23, 20, .94); display: grid; gap: 10px; transition: opacity .3s, visibility .3s; }
+    .tv #panel { left: 38px; transform: none; width: min(560px, calc(100vw - 92px - clamp(300px, 24vw, 480px))); }
+    @media (max-width: 700px) { .tv #panel { left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 60px)); bottom: 262px; } }
     .quiet #panel { opacity: 0; visibility: hidden; }
     .quiet { cursor: none; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -50,17 +52,9 @@
     :focus-visible { outline: 2px solid #fff8ef; outline-offset: 2px; }
     i { width: 14px; height: 14px; border-radius: 50%; }
     label { display: flex; align-items: center; gap: 12px; width: 100%; }
-    .vol { flex: 1 1 200px; width: auto; }
-    #tap { position: fixed; z-index: 1; left: 0; right: 0; bottom: 48px; margin: 0; text-align: center; color: #d8cabb; }
-    #tap[hidden] { display: none; }
-    /* YouTube asks for its player to stay visible, at least 200 px each way: a small screen in the corner */
-    #tv { position: fixed; z-index: 1; right: 38px; bottom: max(38px, calc(env(safe-area-inset-bottom) + 30px)); width: clamp(300px, 24vw, 480px); height: clamp(200px, 13.5vw, 270px); border-radius: 12px; overflow: hidden; background: #000; }
-    #tv[hidden] { display: none; }
-    #tv iframe, #tube-yt { display: block; width: 100%; height: 100%; border: 0; }
+    /* .tv: the music player of the page around us sits in the corner */
     .tv svg { translate: 0 -11vh; width: min(84vw, 146vh); }
-    @media (max-width: 700px) { #tv { left: 50%; right: auto; translate: -50% 0; } .tv svg { translate: 0 -12vh; width: 84vw; } }
-    #link { border: 1px solid #6d6259; border-radius: 10px; background: #0f0b09; color: inherit; font: inherit; height: 44px; padding: 0 12px; flex: 1 1 200px; }
-    #linkmsg { margin: 0; font-size: 14px; color: #ffc8a8; } #linkmsg:empty { display: none; }
+    @media (max-width: 700px) { .tv svg { translate: 0 -12vh; width: 84vw; } }
     input { min-width: 0; flex: 1; accent-color: #ffb347; height: 32px; }
   </style>
 </head>
@@ -76,19 +70,12 @@
       <g class="far"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="near"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="tube"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="core"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M77 112H123"/><circle cx="160" cy="27" r="12"/></g><g class="t t3 straw"><path d="M56 92H144L100 146ZM100 146V176M78 177H122"/><path d="M97 126L153 38"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g>
     </svg>
   </div>
-  <p id="tap" hidden></p>
-  <div id="tv" hidden><div id="tube-yt"></div></div>
   <div id="panel">
     <div class="row" id="colors" role="group"></div>
     <div class="row" id="modes" role="group"></div>
     <label><span id="dimT"></span><input type="range" id="dim" min="25" max="100" step="5"></label>
-    <div class="row"><button type="button" id="music"></button><label class="vol"><span id="volT"></span><input type="range" id="vol" min="5" max="100" step="5"></label></div>
-    <div class="row" id="srcs" role="group"></div>
-    <form class="row" id="linkform"><input type="text" id="link" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="submit" id="linkgo"></button></form>
-    <p id="linkmsg" role="status"></p>
     <div class="row"><button type="button" id="full"></button><a id="back" href="./#orders"></a></div>
   </div>
-  <script src="lounge.js"></script>
   <script>
     (function () {
       'use strict';
@@ -104,7 +91,7 @@
         ['mix', t('돌아가며', 'Cycle')]
       ];
       var MODES = [['still', t('켜 두기', 'Steady')], ['breathe', t('숨쉬기', 'Breathe')], ['flow', t('흐르기', 'Flow')]];
-      var set = { color: 'amber', mode: 'still', dim: 100, music: true, vol: 60, src: 'yt', link: '' };
+      var set = { color: 'amber', mode: 'still', dim: 100 };
       try { Object.assign(set, JSON.parse(localStorage.getItem('ohbar-led')) || {}); } catch (e) { /* storage off */ }
       var root = document.documentElement, body = document.body, turn = 0, timer = 0, hide = 0;
       function paint(c) { root.style.setProperty('--a', c[2]); root.style.setProperty('--b', c[3]); root.style.setProperty('--c', c[4]); }
@@ -149,122 +136,9 @@
       }, { once: true });
       full.onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); };
       /* the buttons go away after a second; called back with a tap, they wait long enough to be used */
-      function show(ms) { body.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(function () { if (document.activeElement && document.activeElement.id === 'link') show(4000); else body.classList.add('quiet'); }, ms); }
+      function show(ms) { body.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(function () { body.classList.add('quiet'); }, ms); }
       ['pointerdown', 'pointermove', 'keydown', 'input'].forEach(function (e) { addEventListener(e, function () { show(4000); }); });
       document.getElementById('panel').addEventListener('click', function (e) { if (e.target.closest('button')) show(1000); });
-
-      /* ---- music ---- */
-      var ctx = null, out = null, band = null, next = 0, clock = 0;
-      var music = document.getElementById('music'), vol = document.getElementById('vol'), tap = document.getElementById('tap');
-      document.getElementById('volT').textContent = t('소리', 'Volume');
-      tap.textContent = t('화면을 한 번 누르면 음악이 나와요', 'Tap the screen once for music');
-      vol.value = set.vol;
-      function level() { return set.music && using === 'band' ? Math.pow((+set.vol || 60) / 100, 2) * 1.6 : 0; }
-      function ahead() {                        /* always keep a few bars written, so it never stops */
-        if (!ctx || ctx.state !== 'running') return;
-        if (next < ctx.currentTime) next = ctx.currentTime + 0.15;
-        while (next < ctx.currentTime + 5) { band.bar(next); next += band.length; }
-      }
-      /* -- YouTube: your own playlist, or one of these long jazz bar mixes; if none will play, the band does -- */
-      var MIXES = ['TVGspGbxvlo', 'VTVC4weBFUA', 'zGcahwgQWiY'];
-      var using = 'band', yt = null, ytUp = false, ytNow = '', mix = 0, loading = false, wait = 0;
-      function parse(s) {
-        s = (s || '').trim();
-        if (!/^(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\//i.test(s)) return null;
-        var list = (/[?&]list=([\w-]+)/.exec(s) || [])[1], v = (/(?:[?&]v=|youtu\.be\/|\/(?:shorts|live|embed)\/)([\w-]{11})/.exec(s) || [])[1];
-        return list || v ? { list: list, v: v } : null;
-      }
-      function say(s) { document.getElementById('linkmsg').textContent = s || ''; }
-      function giveUp() { play.noYt = true; play(); }
-      function screen() { var on = set.music && using === 'yt'; document.getElementById('tv').hidden = !on; body.classList.toggle('tv', on); }
-      function ytPlaying() { return ytUp && yt.getPlayerState && yt.getPlayerState() === 1; }
-      function ytLoad() {
-        var mine = parse(set.link), key = mine ? set.link : 'mix' + mix;
-        if (ytNow === key) { yt.playVideo(); return; }
-        ytNow = key;
-        if (mine && mine.list) yt.loadPlaylist({ listType: 'playlist', list: mine.list });
-        else yt.loadVideoById(mine ? mine.v : MIXES[mix]);
-      }
-      function ytFail() {
-        ytNow = '';
-        if (parse(set.link) && !ytFail.mine) {   /* private, or not allowed outside YouTube */
-          ytFail.mine = true;
-          say(t('그 재생목록은 여기서 재생할 수 없어요. 공개나 일부 공개인지 확인해 주세요. 대신 기본 음악을 틀게요.', 'That playlist cannot play here. Check that it is public or unlisted. Playing the default instead.'));
-          set.link = ''; apply(); ytLoad(); return;
-        }
-        if (++mix < MIXES.length) { ytLoad(); return; }
-        mix = 0; say(t('유튜브를 재생할 수 없어서 내장 라운지 음악을 틀어요.', 'YouTube will not play, so the built-in lounge music is on.'));
-        giveUp();
-      }
-      function ytPlay() {
-        using = 'yt'; screen();
-        if (ytUp) { yt.setVolume(+set.vol || 60); ytLoad(); check(); return; }
-        if (loading) return;
-        loading = true;
-        var late = setTimeout(function () { if (!ytUp) { loading = false; if (set.src === 'yt' && set.music) giveUp(); } }, 12000);
-        function make() {
-          yt = new YT.Player('tube-yt', { width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, fs: 0 }, events: {
-            onReady: function () {
-              clearTimeout(late); ytUp = true; loading = false;
-              if (set.src !== 'yt' || !set.music) return;
-              if (using !== 'yt') { using = 'yt'; bandOff(); screen(); }
-              yt.setVolume(+set.vol || 60); ytLoad(); check();
-            },
-            onStateChange: function (e) {
-              if (e.data === 1) { ytFail.mine = false; if (!set.music || using !== 'yt') yt.pauseVideo(); }
-              /* never stop: a single video starts over, a list goes round */
-              if (e.data === 0) { var l = yt.getPlaylist && yt.getPlaylist(); if (l && l.length > 1) yt.playVideoAt((yt.getPlaylistIndex() + 1) % l.length); else { yt.seekTo(0, true); yt.playVideo(); } }
-              note();
-            },
-            onError: function () { var l = yt.getPlaylist && yt.getPlaylist(); if (l && l.length > 1 && yt.getPlaylistIndex() < l.length - 1) yt.nextVideo(); else ytFail(); }
-          } });
-        }
-        if (window.YT && YT.Player) { make(); return; }
-        window.onYouTubeIframeAPIReady = make;
-        var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
-        s.onerror = function () { clearTimeout(late); loading = false; s.remove(); giveUp(); };
-        document.head.appendChild(s);
-      }
-      function check() { clearTimeout(wait); wait = setTimeout(note, 2500); }      /* browsers want a tap before sound */
-      function bandOff() { if (ctx) { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(0, ctx.currentTime, 0.4); clearTimeout(play.off); play.off = setTimeout(function () { if (level() === 0) ctx.suspend(); }, 1500); } }
-      function play() {
-        music.textContent = set.music ? t('음악 끄기', 'Music off') : t('음악 켜기', 'Music on');
-        if (!set.music) { if (ytUp) yt.pauseVideo(); bandOff(); screen(); note(); return; }
-        if (set.src === 'yt' && !play.noYt) { bandOff(); ytPlay(); note(); return; }
-        if (ytUp) yt.pauseVideo();
-        using = 'band'; screen();
-        var A = window.AudioContext || window.webkitAudioContext;
-        if (!A) return;
-        if (!ctx) {
-          ctx = new A(); out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
-          band = window.LOUNGE(ctx, out); clock = setInterval(ahead, 700);
-          ctx.onstatechange = function () { note(); ahead(); };
-        }
-        clearTimeout(play.off); ctx.resume().catch(function () {});
-        out.gain.cancelScheduledValues(ctx.currentTime);
-        out.gain.setTargetAtTime(level(), ctx.currentTime, 0.4);
-        note(); ahead();
-      }
-      function silent() { return set.music && (using === 'yt' ? ytUp && !ytPlaying() && yt.getPlayerState() !== 3 : ctx && ctx.state !== 'running'); }
-      function note() { tap.hidden = !silent(); }
-      music.onclick = function () { set.music = !set.music; play.noYt = false; apply(); play(); };
-      vol.oninput = function () { set.vol = +vol.value; apply(); if (using === 'yt') { if (ytUp) yt.setVolume(set.vol); } else play(); };
-      ['pointerup', 'keydown'].forEach(function (e) { addEventListener(e, function (ev) { if (silent() && !(ev.target.closest && ev.target.closest('#panel'))) play(); }); });
-      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && set.music && silent()) play(); });
-      [['yt', t('유튜브', 'YouTube')], ['band', t('내장 라운지 음악', 'Built-in lounge')]].forEach(function (x) {
-        choice('srcs', 'src', x[0], x[1]);
-        document.getElementById('srcs').lastChild.addEventListener('click', function () { play.noYt = false; say(''); play(); });
-      });
-      var link = document.getElementById('link');
-      link.value = set.link; link.placeholder = t('유튜브 뮤직 재생목록 링크 붙여 넣기', 'Paste a YouTube Music playlist link');
-      link.setAttribute('aria-label', link.placeholder);
-      document.getElementById('linkgo').textContent = t('틀기', 'Play');
-      document.getElementById('linkform').onsubmit = function (e) {
-        e.preventDefault();
-        if (link.value.trim() && !parse(link.value)) { say(t('유튜브나 유튜브 뮤직 링크를 넣어 주세요.', 'Paste a YouTube or YouTube Music link.')); return; }
-        set.link = link.value.trim(); set.src = 'yt'; set.music = true; ytFail.mine = false; play.noYt = false; link.blur(); say(''); apply(); play(); show(1000);
-      };
-      play();
 
       var lock = null;
       function awake() {
