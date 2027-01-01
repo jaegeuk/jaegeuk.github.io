@@ -19,7 +19,7 @@
   };
   var SMALL = ['bar3', 'corner', 'bar4', 'square', 'tee', 'ell', 'jay', 'ess', 'zed'], BIG = ['flag', 'gulf', 'cup'];
   var COLOR = { bar3: 3, corner: 0, bar4: 1, square: 4, tee: 2, ell: 5, jay: 1, ess: 0, zed: 3, flag: 4, gulf: 2, cup: 5 };
-  var INK = ['#d94b32', '#eda520', '#2f9d6a', '#2f86c9', '#8f5cc0', '#d8cdb4', '#59647a'];        /* the last one is a stopped piece */
+  var INK = ['#f2705e', '#f7bd45', '#45c48e', '#4ba6ee', '#a583ea', '#f59ac0', '#76839f'];        /* the last one: freight from a rival, or a stopped pile */
   var KICKS = [[0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [-2, 0], [2, 0]];
 
   function cells(name) {
@@ -28,35 +28,73 @@
     return out;
   }
 
-  /* One piece is one container: a single ribbed steel body, whatever its shape. */
-  function outline(c, list, s, i, r) {
-    var set = {};
+  /* ---- drawing one piece: a single glossy container with soft corners, whatever its shape ---- */
+  function hex(c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
+  function tone(c, to, k) { return 'rgb(' + hex(c).map(function (v) { return Math.round(v + (to - v) * k); }).join(',') + ')'; }
+  var PAINT = {};
+  function paint(ink) { return PAINT[ink] || (PAINT[ink] = { top: tone(ink, 255, 0.28), low: tone(ink, 0, 0.13), rim: tone(ink, 255, 0.6), edge: tone(ink, 0, 0.5), rib: tone(ink, 0, 0.17) }); }
+
+  /* Corner points around a set of cells, clockwise, one list per loop. */
+  function loops(list) {
+    var set = {}, from = {}, out = [];
     list.forEach(function (q) { set[q[0] + ',' + q[1]] = 1; });
-    function has(x, y) { return set[x + ',' + y]; }
-    c.beginPath();
+    function edge(x, y, dx, dy) { var k = x + ',' + y; (from[k] = from[k] || []).push([x, y, dx, dy]); }
     list.forEach(function (q) {
-      var x = q[0], y = q[1], l = has(x - 1, y), rt = has(x + 1, y), u = has(x, y - 1), d = has(x, y + 1);
-      var x0 = x * s + (l ? 0 : i), x1 = (x + 1) * s - (rt ? 0 : i), y0 = y * s + (u ? 0 : i), y1 = (y + 1) * s - (d ? 0 : i);
-      c.roundRect(x0, y0, x1 - x0, y1 - y0, [l || u ? 0 : r, rt || u ? 0 : r, rt || d ? 0 : r, l || d ? 0 : r]);
+      var x = q[0], y = q[1];
+      if (!set[x + ',' + (y - 1)]) edge(x, y, 1, 0);
+      if (!set[(x + 1) + ',' + y]) edge(x + 1, y, 0, 1);
+      if (!set[x + ',' + (y + 1)]) edge(x + 1, y + 1, -1, 0);
+      if (!set[(x - 1) + ',' + y]) edge(x, y + 1, 0, -1);
     });
-    return has;
+    Object.keys(from).forEach(function (k) {
+      while (from[k].length) {
+        var e = from[k].pop(), loop = [], first = e, n;
+        for (;;) {
+          var at = from[(e[0] + e[2]) + ',' + (e[1] + e[3])] || [], best = -1;
+          for (n = 0; n < at.length; n++) if (best < 0 || (at[n][2] === -e[3] && at[n][3] === e[2])) best = n;    /* where two corners touch, stay on this side */
+          var next = best < 0 ? first : at.splice(best, 1)[0];
+          if (next[2] !== e[2] || next[3] !== e[3]) loop.push([next[0], next[1], e[2], e[3], next[2], next[3]]);
+          if (best < 0) break;
+          e = next;
+        }
+        out.push(loop);
+      }
+    });
+    return out;
+  }
+  function trace(c, ls, s, inset, r) {
+    c.beginPath();
+    ls.forEach(function (l) {
+      var p = l.map(function (v) { return [v[0] * s + inset * (-v[3] - v[5]), v[1] * s + inset * (v[2] + v[4])]; }), n = p.length;
+      c.moveTo((p[n - 1][0] + p[0][0]) / 2, (p[n - 1][1] + p[0][1]) / 2);
+      for (var i = 0; i < n; i++) { var q = p[(i + 1) % n]; c.arcTo(p[i][0], p[i][1], (p[i][0] + q[0]) / 2, (p[i][1] + q[1]) / 2, r); }
+      c.closePath();
+    });
   }
   function box(c, list, s, ink, lit) {
-    var has = outline(c, list, s, 0.5, s * 0.1), e = Math.max(1.5, s * 0.08);
-    c.fillStyle = ink; c.fill(); c.fillStyle = 'rgba(6,10,22,0.6)'; c.fill();           /* dark edge */
-    outline(c, list, s, e, s * 0.06); c.fillStyle = ink; c.fill();
+    var ls = loops(list), P = paint(ink), ys = list.map(function (q) { return q[1]; }), y0 = Math.min.apply(null, ys) * s, y1 = (Math.max.apply(null, ys) + 1) * s;
+    var has = {}; list.forEach(function (q) { has[q[0] + ',' + q[1]] = 1; });
+    trace(c, ls, s, s * 0.025, s * 0.25); c.fillStyle = P.edge; c.fill();
+    var body = c.createLinearGradient(0, y0, 0, y1); body.addColorStop(0, P.top); body.addColorStop(0.5, ink); body.addColorStop(1, P.low);
+    trace(c, ls, s, s * 0.07, s * 0.21); c.fillStyle = body; c.fill();
     c.save(); c.clip();
-    list.forEach(function (q) {
-      var X = q[0] * s, Y = q[1] * s, i;
-      for (i = 0; i < 4; i++) {          /* ribs */
-        c.fillStyle = 'rgba(0,0,0,0.17)'; c.fillRect(X + (i + 0.5) * s / 4, Y, s / 11, s);
-        c.fillStyle = 'rgba(255,255,255,0.13)'; c.fillRect(X + (i + 0.5) * s / 4 + s / 11, Y, s / 24, s);
+    c.lineCap = 'round';
+    list.forEach(function (q) {          /* soft ribs, short of the edges */
+      var X = q[0] * s, Y = q[1] * s, up = has[q[0] + ',' + (q[1] - 1)], dn = has[q[0] + ',' + (q[1] + 1)], a = Y + (up ? 0 : s * 0.33), b = Y + s - (dn ? 0 : s * 0.25);
+      for (var i = 0; i < 3; i++) {
+        var x = X + (i + 0.5) * s / 3;
+        c.lineWidth = s * 0.085; c.strokeStyle = P.rib; c.globalAlpha = 0.5; c.beginPath(); c.moveTo(x, a); c.lineTo(x, b); c.stroke();
+        c.lineWidth = s * 0.035; c.strokeStyle = P.rim; c.globalAlpha = 0.55; c.beginPath(); c.moveTo(x + s * 0.065, a); c.lineTo(x + s * 0.065, b); c.stroke();
       }
-      if (!has(q[0], q[1] - 1)) { c.fillStyle = 'rgba(255,255,255,0.34)'; c.fillRect(X, Y + e, s, s * 0.1); }
-      if (!has(q[0], q[1] + 1)) { c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(X, Y + s - e - s * 0.13, s, s * 0.14); }
+      c.globalAlpha = 1;
+      if (!up) {                         /* gloss along the top */
+        var l = has[(q[0] - 1) + ',' + q[1]] && !has[(q[0] - 1) + ',' + (q[1] - 1)] ? 0 : s * 0.24, rr = has[(q[0] + 1) + ',' + q[1]] && !has[(q[0] + 1) + ',' + (q[1] - 1)] ? 0 : s * 0.24;
+        c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(X + l, Y + s * 0.13, s - l - rr, s * 0.085);
+      }
     });
-    if (lit) { c.fillStyle = 'rgba(255,255,255,' + lit * 0.45 + ')'; list.forEach(function (q) { c.fillRect(q[0] * s, q[1] * s, s, s); }); }
     c.restore();
+    trace(c, ls, s, s * 0.085, s * 0.2); c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = Math.max(1, s * 0.035); c.stroke();
+    if (lit) { trace(c, ls, s, s * 0.07, s * 0.21); c.fillStyle = 'rgba(255,255,255,' + lit * 0.45 + ')'; c.fill(); }
   }
   function turned(c, n) { return c.map(function (q) { return [n - 1 - q[1], q[0]]; }); }
   function row() { var r = []; for (var i = 0; i < W; i++) r.push(null); return r; }
@@ -278,11 +316,14 @@
     });
     return dead > 0;
   }
-  function beam(x, y, w, h, color) { g.fillStyle = color; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x, y, w, Math.max(1, h * 0.12)); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + h * 0.85, w, h * 0.15); }
+function beam(x, y, w, h, color) {
+      var m = g.createLinearGradient(0, y, 0, y + h); m.addColorStop(0, tone(color, 255, 0.45)); m.addColorStop(0.4, color); m.addColorStop(1, tone(color, 0, 0.25));
+      g.fillStyle = m; g.beginPath(); g.roundRect(x, y, w, h, [h * 0.45, h * 0.45, 0, 0]); g.fill();
+    }
 
     function head(full, base) {          /* name, wins, score and next piece above the crane in a match */
       var s = size, h = s * 1.9, y = base - h;
-      g.fillStyle = 'rgba(16,24,44,0.94)'; g.beginPath(); g.roundRect(0, y, full, h, s * 0.25); g.fill();
+      g.fillStyle = 'rgba(24,33,66,0.88)'; g.beginPath(); g.roundRect(0, y, full, h, s * 0.25); g.fill();
       g.fillStyle = tint; g.beginPath(); g.roundRect(s * 0.25, y + s * 0.3, s * 1.75, s * 1.3, s * 0.2); g.fill();
       g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#121a2c'; g.font = '400 ' + s * 0.95 + 'px "Blocks Display", "Arial Black", sans-serif'; g.fillText(o.name, s * 1.125, y + h / 2 + s * 0.04);
       g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(b.shown, s * 2.3, y + h / 2 + s * 0.04, s * 3.4);
@@ -296,8 +337,9 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, full, bh + mt + mb);
 
     /* hold */
-    g.fillStyle = 'rgba(13,19,36,0.9)'; g.fillRect(mx, mt, bw, bh);
-    g.fillStyle = 'rgba(255,255,255,0.05)'; for (i = 1; i < W; i++) g.fillRect(mx + i * s - 0.5, mt, 1, bh);
+    var deep = g.createLinearGradient(0, mt, 0, mt + bh); deep.addColorStop(0, 'rgba(14,20,46,0.9)'); deep.addColorStop(1, 'rgba(30,40,80,0.88)');
+    g.fillStyle = deep; g.fillRect(mx, mt, bw, bh);
+    g.fillStyle = 'rgba(190,210,255,0.16)'; for (i = 1; i < W; i++) for (var j = 1; j < H; j++) g.fillRect(mx + i * s - 1, mt + j * s - 1, 2, 2);
     if (danger) { var red = g.createLinearGradient(0, mt, 0, mt + bh * 0.4); red.addColorStop(0, 'rgba(235,60,40,' + (0.26 + 0.12 * Math.sin(now / 170)) + ')'); red.addColorStop(1, 'rgba(235,60,40,0)'); g.fillStyle = red; g.fillRect(mx, mt, bw, bh * 0.4); }
 
     g.save(); g.beginPath(); g.rect(mx, mt, bw, bh); g.clip(); g.translate(mx, mt);
@@ -338,11 +380,11 @@
 
     /* crane: legs, girder with its trolley, and the deck edge */
     [0, mx + bw].forEach(function (x) {
-      g.fillStyle = tint; g.fillRect(x, mt, mx, bh); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(x, mt, mx * 0.14, bh); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + mx * 0.86, mt, mx * 0.14, bh);
+      var m = g.createLinearGradient(x, 0, x + mx, 0); m.addColorStop(0, tone(tint, 255, 0.35)); m.addColorStop(0.35, tint); m.addColorStop(1, tone(tint, 0, 0.28));
+      g.fillStyle = m; g.fillRect(x, mt, mx, bh);
     });
-    g.strokeStyle = 'rgba(70,40,0,0.35)'; g.lineWidth = Math.max(1, s * 0.07); g.beginPath();
-    for (i = 0; i < H; i++) [0, mx + bw].forEach(function (x) { var a = i % 2; g.moveTo(x + (a ? mx : 0), mt + i * s); g.lineTo(x + (a ? 0 : mx), mt + (i + 1) * s); });
-    g.stroke();
+    g.fillStyle = tone(tint, 0, 0.42);                /* round holes instead of a heavy lattice */
+    for (i = 0; i < H; i++) [mx / 2, mx * 1.5 + bw].forEach(function (x) { g.beginPath(); g.arc(x, mt + (i + 0.5) * s, mx * 0.2, 0, 7); g.fill(); });
     var gh = s * 0.5, gy = mt - gh; beam(0, gy, full, gh, tint);
     for (i = 0; i < 2; i++) {            /* warning lamps */
       var lx = i ? full - mx * 0.5 : mx * 0.5, on = danger && Math.floor(now / 220) % 2 === i;
@@ -350,12 +392,13 @@
       if (on) { g.fillStyle = 'rgba(255,74,48,0.35)'; g.beginPath(); g.arc(lx, gy - s * 0.14, s * 0.42, 0, 7); g.fill(); }
     }
     var tx = mx + (cx === null ? trolley : cx); if (cx !== null) trolley = cx; tx = Math.max(s * 0.8, Math.min(full - s * 0.8, tx));
-    g.fillStyle = '#232c42'; g.fillRect(tx - s * 0.62, gy - s * 0.5, s * 1.24, s * 0.5); g.fillStyle = '#e4eaf5'; g.fillRect(tx - s * 0.42, gy - s * 0.38, s * 0.84, s * 0.2);
-    g.fillStyle = '#d94b32'; g.fillRect(tx - s * 0.5, gy + gh * 0.55, s, gh * 0.45);
-    var dy = mt + bh; g.fillStyle = '#20283b'; g.fillRect(0, dy, full, mb); g.save(); g.beginPath(); g.rect(0, dy, full, mb * 0.55); g.clip();
-    g.fillStyle = '#f4b92b'; g.fillRect(0, dy, full, mb); g.fillStyle = '#20283b';
-    for (i = -1; i < full / (s * 0.5); i += 1) { var hx = i * s * 0.6; g.beginPath(); g.moveTo(hx, dy + mb * 0.55); g.lineTo(hx + s * 0.3, dy + mb * 0.55); g.lineTo(hx + s * 0.55, dy); g.lineTo(hx + s * 0.25, dy); g.fill(); }
-    g.restore();
+    g.fillStyle = '#f3f6fd'; g.beginPath(); g.roundRect(tx - s * 0.6, gy - s * 0.5, s * 1.2, s * 0.56, s * 0.16); g.fill();         /* cabin */
+    g.fillStyle = '#3c5f9c'; g.beginPath(); g.roundRect(tx - s * 0.46, gy - s * 0.39, s * 0.92, s * 0.25, s * 0.07); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(tx - s * 0.36, gy - s * 0.39, s * 0.14, s * 0.25);
+    g.fillStyle = '#f2705e'; g.beginPath(); g.roundRect(tx - s * 0.5, gy + gh * 0.5, s, gh * 0.5, s * 0.08); g.fill();
+    var dy = mt + bh, plank = g.createLinearGradient(0, dy, 0, dy + mb); plank.addColorStop(0, '#eef2fb'); plank.addColorStop(1, '#b4c0da');
+    g.fillStyle = plank; g.beginPath(); g.roundRect(0, dy, full, mb, [0, 0, mb * 0.4, mb * 0.4]); g.fill();
+    g.fillStyle = tint; g.fillRect(0, dy + mb * 0.36, full, mb * 0.22);
 
     if (battle) {
       if (owed) {                        /* freight on its way: fills the left leg from the bottom */

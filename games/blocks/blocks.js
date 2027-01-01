@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var TINTS = ['#eeb022', '#4aa8ea', '#45bf82', '#ee7058'], MAX = 4, COVER_AFTER = 1000;
+  var TINTS = ['#f7bd45', '#5ab2f2', '#52cc98', '#f58a7a'], MAX = 4, COVER_AFTER = 1000;
 
   /* ---- words ---- */
   var T = {
@@ -84,12 +84,12 @@
   }
   function ended(b) {
     if (!battle) {
-      if (b.score > best) { best = b.score; record = true; try { localStorage.setItem('blocks-best', best); } catch (e) { /* storage off */ } }
+      if (b.score > best) { best = b.score; record = true; if (!Board.calm.matches) Scene.celebrate(6000); try { localStorage.setItem('blocks-best', best); } catch (e) { /* storage off */ } }
     } else {
       var left = alive();
       if (left.length > 1) return;
       winner = left[0] || b;
-      var i = games.indexOf(winner); seats[i].wins++; winner.wins = seats[i].wins; winner.halt();
+      var i = games.indexOf(winner); seats[i].wins++; winner.wins = seats[i].wins; winner.halt(); if (!Board.calm.matches) Scene.celebrate(7000);
       setTimeout(function () { Sound.play('clear', 4, 3); }, 700);
     }
     state = 'over'; overAt = performance.now(); paintInfo(); paintCover();

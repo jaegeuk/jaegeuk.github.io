@@ -2,10 +2,10 @@
 /* The game has one look, day or night: the scene behind it supplies the time of day. */
 :root {
   color-scheme: dark;
-  --bg: #151d30; --fg: #f1f4fa; --muted: #aab6cc; --rule: #3a4969; --link: #ffc53a; --link-hover: #ffd876;
-  --well: #202b45; --edge: #0b1120; --display: "Blocks Display", "Arial Black", Impact, sans-serif;
+  --bg: #222f5c; --fg: #f6f8ff; --muted: #b9c6e8; --rule: #4a5b92; --link: #ffc94d; --link-hover: #ffdb85;
+  --well: #31417a; --edge: #141d40; --display: "Blocks Display", "Arial Black", Impact, sans-serif;
 }
-html { background: #141a30; }
+html { background: #3a4a94; }
 body.blocks {
   height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -14,11 +14,11 @@ body.blocks {
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .blocks [hidden] { display: none !important; }
 
-.blocks button { font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 6px 14px; min-height: 38px; transition: transform 0.05s; }
+.blocks button { font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; border-radius: 12px; padding: 6px 14px; min-height: 38px; transition: transform 0.05s; }
 .quiet { background: var(--well); border: 1px solid var(--rule); color: var(--fg); box-shadow: 0 3px 0 var(--edge); }
-.quiet:hover { background: #2a3757; }
-.solid { background: var(--link); border: 0; color: #241a00; box-shadow: 0 4px 0 #a86f00; }
-.solid:hover { background: var(--link-hover); }
+.quiet:hover { background: #3d4f8e; }
+.solid { background: linear-gradient(#ffdc7c, #ffb93a); border: 0; color: #241a00; box-shadow: 0 4px 0 #a86f00; }
+.solid:hover { background: linear-gradient(#ffe69d, #ffc658); }
 .blocks button:active, .touch button.on { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
 .blocks button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .blocks svg.i { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -29,15 +29,15 @@ body.blocks {
 }
 .side-l, .side-r { width: 176px; display: flex; flex-direction: column; gap: 12px; }
 .side-l { justify-self: end; } .side-r { justify-self: start; }
-.box { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px 12px; box-shadow: 0 4px 0 var(--edge); }
+.box { background: linear-gradient(rgba(46, 62, 118, 0.84), rgba(27, 38, 80, 0.86)); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 16px; padding: 11px 16px 13px; box-shadow: 0 8px 22px rgba(10, 16, 48, 0.28); }
 .box span { display: block; color: var(--muted); font-size: 0.82rem; }
 .box b { display: block; font: 400 1.7rem/1.15 var(--display); font-variant-numeric: tabular-nums; }
 .box .big { font-size: 2.3rem; color: var(--link); }
-.meter { height: 8px; margin-top: 8px; border-radius: 4px; background: var(--edge); overflow: hidden; }
-.meter i { display: block; height: 100%; width: 0; background: var(--link); transition: width 0.25s; }
+.meter { height: 9px; margin-top: 8px; border-radius: 4px; background: var(--edge); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, #ff9f7a, #ffd35c); transition: width 0.25s; }
 .tools { display: flex; gap: 8px; }
 .tools .quiet { flex: 1; padding: 6px 0; display: grid; place-items: center; }
-.home { align-self: flex-start; font-size: 0.85rem; color: #fff; background: rgba(12, 18, 34, 0.72); padding: 5px 12px; border-radius: 8px; white-space: nowrap; }
+.home { align-self: flex-start; font-size: 0.85rem; color: #fff; background: rgba(27, 38, 80, 0.8); padding: 6px 14px; border-radius: 12px; white-space: nowrap; }
 .home:hover { color: var(--link); }
 .how { font-size: 0.85rem; color: var(--fg); line-height: 1.6; }
 .how p { margin: 0 0 8px; white-space: pre-line; }
@@ -51,16 +51,16 @@ body.blocks {
 .cover {
   position: absolute; padding: 12px; text-align: center;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  background: rgba(10, 15, 30, 0.5); animation: in 0.18s ease-out;
+  background: linear-gradient(rgba(20, 28, 66, 0.3), rgba(20, 28, 66, 0.72) 40%, rgba(20, 28, 66, 0.3)); animation: in 0.18s ease-out;
 }
 @keyframes in { from { opacity: 0; } }
-.cover strong { font: 400 2.9rem/1 var(--display); color: var(--link); text-shadow: 0 4px 0 #7a4c00, 0 7px 0 rgba(0, 0, 0, 0.45); }
-.cover p { text-shadow: 0 1px 3px #000, 0 0 10px #000; margin: 0 0 6px; color: #fff; font-size: 0.95rem; line-height: 1.6; white-space: pre-line; }
+.cover strong { font: 400 2.9rem/1 var(--display); color: #f2654f; text-shadow: 3px 0px 0 #fff, -3px 0px 0 #fff, 0px 3px 0 #fff, 0px -3px 0 #fff, 2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff, 0 8px 0 #2a3670; }
+.cover p { text-shadow: 0 1px 4px #10183c, 0 0 12px #10183c; margin: 0 0 6px; color: #fff; font-size: 0.95rem; line-height: 1.6; white-space: pre-line; }
 .cover .solid { font-size: 1.15rem; padding: 10px 30px; }
 
 .touch { display: none; gap: 10px; padding: 0 14px 14px; }
-.touch button { flex: 1; height: 66px; padding: 0; display: grid; place-items: center; background: var(--well); border: 1px solid var(--rule); color: var(--fg); box-shadow: 0 4px 0 var(--edge); touch-action: none; -webkit-touch-callout: none; }
-.touch button[data-act="rotate"] { background: var(--link); border-color: var(--link); color: #241a00; box-shadow: 0 4px 0 #a86f00; }
+.touch button { flex: 1; height: 66px; padding: 0; border-radius: 18px; display: grid; place-items: center; background: var(--well); border: 1px solid var(--rule); color: var(--fg); box-shadow: 0 4px 0 var(--edge); touch-action: none; -webkit-touch-callout: none; }
+.touch button[data-act="rotate"] { background: linear-gradient(#ffdc7c, #ffb93a); border-color: var(--link); color: #241a00; box-shadow: 0 4px 0 #a86f00; }
 .touch svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 @media (pointer: coarse) { .touch { display: flex; } .blocks main.stage { padding-bottom: 14px; } }
 
@@ -72,7 +72,7 @@ body.blocks {
   .how, .box.lines, .box.best { display: none; }
   .home { align-self: stretch; display: grid; place-items: center; font-size: 0; padding: 0 12px; }
   .home::before { content: "←"; font-size: 1.1rem; }
-  .box { padding: 5px 10px 6px; border-radius: 8px; box-shadow: 0 3px 0 var(--edge); }
+  .box { padding: 5px 11px 6px; border-radius: 12px; box-shadow: none; }
   .box span { font-size: 0.72rem; line-height: 1.3; }
   .box b, .box .big { font-size: 1.2rem; }
   .meter { height: 4px; margin-top: 3px; }
@@ -90,7 +90,7 @@ body.blocks {
 /* ---- gamepad setup ---- */
 #setup {
   width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
-  padding: 24px; border: 1px solid var(--rule); border-radius: 14px; background: var(--bg); color: var(--fg); box-shadow: 0 6px 0 var(--edge);
+  padding: 24px; border: 1px solid var(--rule); border-radius: 20px; background: var(--bg); color: var(--fg); box-shadow: 0 6px 0 var(--edge);
 }
 #setup h2 { font-size: 1.4rem; }
 #setup::backdrop { background: rgba(5, 8, 18, 0.6); }
@@ -122,13 +122,13 @@ body.blocks {
 .battle .board-wrap { grid-column: 1 / -1; grid-row: 2; }
 .battle .box, .battle .touch { display: none; }
 .battle .tools .quiet { width: 46px; }
-.battle .cover { background: rgba(10, 15, 30, 0.62); border-radius: 10px; }
+.battle .cover { background: rgba(20, 28, 66, 0.55); border-radius: 10px; }
 .battle .cover strong { font-size: 3.6rem; }
 
 .lobby {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; margin: 0;
   width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px;
-  background: var(--bg); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 6px 0 var(--edge);
+  background: var(--bg); border: 1px solid var(--rule); border-radius: 20px; box-shadow: 0 6px 0 var(--edge);
 }
 .lobby h2 { font: 400 2rem/1.1 var(--display); color: var(--link); margin-bottom: 10px; }
 .lobby p { margin: 0 0 6px; font-size: 0.95rem; white-space: pre-line; }
