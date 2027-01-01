@@ -26,7 +26,8 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function link(text, href) { var a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
-  function far(m) { return m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m < 1e5 ? (m / 1000).toFixed(1) : Math.round(m / 1000)) + 'km'; }
+  // distances are shown in miles; very short ones in feet
+  function far(m) { var mi = m / 1609.344; return mi < 0.1 ? Math.round(m / 0.3048 / 10) * 10 + '피트' : (mi < 99.95 ? mi.toFixed(1) : Math.round(mi)) + '마일'; }
 
   /* ---- map look: pastel; plain OpenStreetMap tiles only as the fallback ---- */
   var drawn = [], glReady = null, noGL = !hasGL();
