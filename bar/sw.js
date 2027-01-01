@@ -1,7 +1,7 @@
 /* Oh Bar service worker: makes the page installable. Network first, so updates show
    at once; falls back to the last copy when offline (menu and recipes keep working). */
-var CACHE = 'ohbar-v3';
-var SHELL = ['./', 'bar.css', 'bar.js', 'order.js', 'relay.js', 'drinks.js', '../style.css', '../tv/qr.js', 'icon-192.png'];
+var CACHE = 'ohbar-v4';
+var SHELL = ['./', 'bar.css', 'bar.js', 'order.js', 'relay.js', 'drinks.js', '../style.css', '../tv/qr.js', 'icon-192.png', 'led.html'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return c.addAll(SHELL).then(function () { return fetch('drinks.js'); }).then(function (r) { return r.text(); }).then(function (s) {

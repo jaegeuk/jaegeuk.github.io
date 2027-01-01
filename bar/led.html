@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Oh Bar LED</title>
+  <meta name="theme-color" content="#0b0908">
+  <link rel="icon" href="icon-192.png">
+  <style>
+    /* An LED sign for a tablet, TV or projector: the logo as light tubes, and a strip around the edge. */
+    :root { --a: #ffb347; --b: #ff5fa2; --c: #35d6e6; --power: 1; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #0b0908; overflow: hidden; }
+    body { font: 16px/1.4 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #f3ece4; }
+    #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+    #wall, #strip { position: absolute; inset: 0; opacity: var(--power); }
+    #wall::before, #wall::after { content: ""; position: absolute; inset: 0; transition: background-color 4s; }
+    #wall::before { background-color: var(--a); -webkit-mask: radial-gradient(60% 55% at 50% 48%, rgba(0,0,0,.26), transparent); mask: radial-gradient(60% 55% at 50% 48%, rgba(0,0,0,.26), transparent); }
+    #wall::after { background-color: var(--b); -webkit-mask: linear-gradient(to top, rgba(0,0,0,.26), transparent 34%); mask: linear-gradient(to top, rgba(0,0,0,.26), transparent 34%); }
+    #strip { inset: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); border: 4px solid #fff8ef; border-radius: 30px; color: var(--b); transition: color 4s;
+      box-shadow: 0 0 6px currentColor, 0 0 18px currentColor, 0 0 46px currentColor, inset 0 0 6px currentColor, inset 0 0 18px currentColor, inset 0 0 46px currentColor; }
+    svg { position: relative; width: min(78vw, 150vh); height: auto; overflow: visible; opacity: var(--power); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .t { stroke: var(--a); transition: stroke 4s; }
+    .drink { stroke: var(--b); }
+    .straw { stroke: var(--c); }
+    .far { filter: url(#far); stroke-width: 26; opacity: .75; }
+    .near { filter: url(#near); stroke-width: 15; }
+    .tube { stroke-width: 11; }
+    .core { stroke-width: 5; }
+    .core .t { stroke: #fffaf2; }
+
+    /* switching on, one tube after the other */
+    .t { animation: on .9s ease-out both; }
+    .t2 { animation-delay: .5s; } .t3 { animation-delay: .8s; } .t4 { animation-delay: 1.1s; } .t5 { animation-delay: 1.4s; } .t6 { animation-delay: 1.7s; } .t7 { animation-delay: 2s; }
+    @keyframes on { from { opacity: 0; } }
+    /* slow on purpose: nothing here flashes */
+    .breathe .far, .breathe #strip, .breathe #wall { animation: breathe 5s ease-in-out infinite; }
+    @keyframes breathe { 50% { opacity: calc(var(--power) * .35); } }
+    .flow .t { animation: flow 7s ease-in-out infinite; }
+    .flow .t2 { animation-delay: .6s; } .flow .t3 { animation-delay: 1.2s; } .flow .t4 { animation-delay: 1.8s; } .flow .t5 { animation-delay: 2.4s; } .flow .t6 { animation-delay: 3s; } .flow .t7 { animation-delay: 3.6s; }
+    @keyframes flow { 0%, 60%, 100% { opacity: 1; } 30% { opacity: .22; } }
+    @media (prefers-reduced-motion: reduce) { .t, .far, #strip, #wall { animation: none !important; } }
+
+    #panel { position: fixed; z-index: 2; left: 50%; bottom: max(34px, calc(env(safe-area-inset-bottom) + 20px)); transform: translateX(-50%); width: min(560px, calc(100vw - 60px)); padding: 14px 16px; border-radius: 16px; background: rgba(28, 23, 20, .94); display: grid; gap: 10px; transition: opacity .3s, visibility .3s; }
+    .quiet #panel { opacity: 0; visibility: hidden; }
+    .quiet { cursor: none; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, #back { font: inherit; color: inherit; background: none; border: 1px solid #6d6259; border-radius: 10px; min-height: 44px; padding: 8px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+    button[aria-pressed="true"] { border-color: #fff8ef; background: #453b34; }
+    :focus-visible { outline: 2px solid #fff8ef; outline-offset: 2px; }
+    i { width: 14px; height: 14px; border-radius: 50%; }
+    label { display: flex; align-items: center; gap: 12px; width: 100%; }
+    input { flex: 1; accent-color: #ffb347; height: 32px; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="wall"></div>
+    <div id="strip"></div>
+    <svg viewBox="16 4 618 212" role="img" aria-label="Oh Bar">
+      <defs>
+        <filter id="far" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+        <filter id="near" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <g class="far"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M46 128C64 116 82 116 100 128S136 140 154 128"/><circle cx="78" cy="172" r="8"/><circle cx="104" cy="180" r="8"/><circle cx="126" cy="166" r="8"/></g><g class="t t3 straw"><path d="M112 150L146 26L176 17"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="near"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M46 128C64 116 82 116 100 128S136 140 154 128"/><circle cx="78" cy="172" r="8"/><circle cx="104" cy="180" r="8"/><circle cx="126" cy="166" r="8"/></g><g class="t t3 straw"><path d="M112 150L146 26L176 17"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="tube"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M46 128C64 116 82 116 100 128S136 140 154 128"/><circle cx="78" cy="172" r="8"/><circle cx="104" cy="180" r="8"/><circle cx="126" cy="166" r="8"/></g><g class="t t3 straw"><path d="M112 150L146 26L176 17"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g><g class="core"><g class="t t1"><path d="M100 60a70 70 0 1 0 0.01 0Z"/></g><g class="t t2 drink"><path d="M46 128C64 116 82 116 100 128S136 140 154 128"/><circle cx="78" cy="172" r="8"/><circle cx="104" cy="180" r="8"/><circle cx="126" cy="166" r="8"/></g><g class="t t3 straw"><path d="M112 150L146 26L176 17"/></g><g class="t t4"><path d="M208 48V200M208 152C208 124 224 108 245 108C267 108 278 123 278 148V200"/></g><g class="t t5"><path d="M344 60V200H388A37.5 37.5 0 0 0 388 125H344M344 60H380A32.5 32.5 0 0 1 380 125"/></g><g class="t t6"><path d="M528 108V200M528 154A46 46 0 1 1 436 154A46 46 0 1 1 528 154"/></g><g class="t t7"><path d="M574 108V200M574 150C574 122 592 107 618 110"/></g></g>
+    </svg>
+  </div>
+  <div id="panel">
+    <div class="row" id="colors" role="group"></div>
+    <div class="row" id="modes" role="group"></div>
+    <label><span id="dimT"></span><input type="range" id="dim" min="25" max="100" step="5"></label>
+    <div class="row"><button type="button" id="full"></button><a id="back" href="./#orders"></a></div>
+  </div>
+  <script>
+    (function () {
+      'use strict';
+      var ko = true;
+      try { ko = localStorage.getItem('ohbar-lang') !== 'en'; } catch (e) { /* storage off */ }
+      function t(k, e) { return ko ? k : e; }
+      document.documentElement.lang = ko ? 'ko' : 'en';
+      var COLORS = [
+        ['amber', t('골든', 'Golden'), '#ffb347', '#ff5fa2', '#35d6e6'],
+        ['ocean', t('오션', 'Ocean'), '#3fc8ff', '#4f7bff', '#ffd166'],
+        ['mojito', t('모히또', 'Mojito'), '#7dff8a', '#22d3a6', '#fff3a6'],
+        ['berry', t('베리', 'Berry'), '#ff5a6e', '#b36bff', '#ffc26b'],
+        ['mix', t('돌아가며', 'Cycle')]
+      ];
+      var MODES = [['still', t('켜 두기', 'Steady')], ['breathe', t('숨쉬기', 'Breathe')], ['flow', t('흐르기', 'Flow')]];
+      var set = { color: 'amber', mode: 'still', dim: 100 };
+      try { Object.assign(set, JSON.parse(localStorage.getItem('ohbar-led')) || {}); } catch (e) { /* storage off */ }
+      var root = document.documentElement, body = document.body, turn = 0, timer = 0, hide = 0;
+      function paint(c) { root.style.setProperty('--a', c[2]); root.style.setProperty('--b', c[3]); root.style.setProperty('--c', c[4]); }
+      function apply() {
+        clearInterval(timer);
+        var c = COLORS.filter(function (x) { return x[0] === set.color; })[0] || COLORS[0];
+        if (c[0] === 'mix') {
+          paint(COLORS[turn % 4]);
+          timer = setInterval(function () { paint(COLORS[++turn % 4]); }, 12000);
+        } else paint(c);
+        body.classList.toggle('breathe', set.mode === 'breathe'); body.classList.toggle('flow', set.mode === 'flow');
+        root.style.setProperty('--power', Math.max(25, Math.min(100, +set.dim || 100)) / 100);
+        document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', set[b.dataset.k] === b.dataset.v ? 'true' : 'false'); });
+        try { localStorage.setItem('ohbar-led', JSON.stringify(set)); } catch (e) { /* storage off */ }
+      }
+      function choice(box, k, v, text, dot) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.dataset.k = k; b.dataset.v = v;
+        if (dot) { var i = document.createElement('i'); i.style.background = dot; b.appendChild(i); }
+        b.appendChild(document.createTextNode(text));
+        b.onclick = function () { set[k] = v; apply(); };
+        document.getElementById(box).appendChild(b);
+      }
+      COLORS.forEach(function (c) { choice('colors', 'color', c[0], c[1], c[2] || 'conic-gradient(#ffb347, #7dff8a, #3fc8ff, #ff5a6e, #ffb347)'); });
+      MODES.forEach(function (m) { choice('modes', 'mode', m[0], m[1]); });
+      document.getElementById('colors').setAttribute('aria-label', t('색', 'Color'));
+      document.getElementById('modes').setAttribute('aria-label', t('움직임', 'Motion'));
+      document.getElementById('dimT').textContent = t('밝기', 'Brightness');
+      document.getElementById('back').textContent = t('Oh Bar로 돌아가기', 'Back to Oh Bar');
+      var dim = document.getElementById('dim'), full = document.getElementById('full');
+      dim.value = set.dim;
+      dim.oninput = function () { set.dim = +dim.value; apply(); };
+      full.textContent = t('전체 화면', 'Full screen');
+      full.hidden = !root.requestFullscreen; if (full.hidden) full.style.display = 'none';
+      full.onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); };
+      function show() { body.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(function () { body.classList.add('quiet'); }, 6000); }
+      ['pointerdown', 'pointermove', 'keydown', 'input'].forEach(function (e) { addEventListener(e, show); });
+      var lock = null;
+      function awake() {
+        if (lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+        navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
+      }
+      document.addEventListener('visibilitychange', awake);
+      apply(); show(); awake();
+    })();
+  </script>
+</body>
+</html>

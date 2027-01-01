@@ -164,3 +164,11 @@
 .b-toast[hidden] { display: none; }
 .b-toast.b-good { background: #1a7a53; }
 .b-bell { color: var(--olive) !important; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+
+/* logo: one line weight, so the same drawing works as an LED sign (led.html) */
+.b-logo svg { display: block; width: min(74vw, 340px); height: auto; margin-left: -4px; }
+.b-qrname svg { display: block; height: 1.25em; width: auto; max-width: 100%; margin: 0 auto 0.1em; }
+.guest .b-led { display: none; }
+.b-led { margin-top: 14px; }
+.b-led a { display: inline-block; padding: 8px 0; color: var(--olive); text-decoration: underline; text-underline-offset: 3px; }
+.b-led + .b-install { margin-top: 0; }
