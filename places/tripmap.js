@@ -76,11 +76,11 @@
       return false;
     }
     [3, 2, 1].forEach(function (level) {                   // level 1 is the longest form
-      if (level === 1 && room < 22000) return;             // addresses only when the map is not crowded
+      if (level === 1 && room < 22000 && !now.stops[0].open) return;             // addresses only when the map is not crowded
       pool.forEach(function (s) { var f = s.f[level - 1 - (s.where ? 0 : 1)] || (level === 3 && s.f[s.f.length - 1]); if (f) fit(s, f); });
     });
     spots.forEach(function (s) {
-      var g = K.kind(s.kind)[2]; if (s.kind === 'stay') g = '🏨'; if (s.kind === 'move') g = '🚆';
+      var g = K.kind(s.kind)[2]; if (s.icon) g = s.icon; else if (s.kind === 'stay') g = '🏨'; else if (s.kind === 'move') g = '🚆';
       var html = '<div class="m-dot" style="--k:' + COLOR[s.kind] + '">' + g + (s.n ? '<em>' + s.n + '</em>' : '') + '</div>';
       L.marker([s.lat, s.lng], { icon: icon(html, 36, 36, 18, 18), title: s.name, alt: s.name, zIndexOffset: 300 }).addTo(layer).on('click', function () { pop(s); });
       if (s.at) L.marker([s.lat, s.lng], { icon: icon(s.at.h, s.at.b[2] - s.at.b[0], s.at.b[3] - s.at.b[1], s.c.x - s.at.b[0], s.c.y - s.at.b[1]), keyboard: false, zIndexOffset: 200 }).addTo(layer).on('click', function () { pop(s); });
@@ -124,6 +124,7 @@
     out = along(0.5); return L.point(out.x, out.y);
   }
   function pop(s) {
+    if (s.open) return s.open();                           // a whole trip, in the list of trips
     var b = el('div'), l = el('div', 'p-links');
     b.appendChild(el('strong', 'p-pop-name', s.name));
     b.appendChild(el('p', 'p-meta', [s.time, s.book === 'done' ? '예약함' : s.book === 'need' ? '예약 필요' : ''].filter(Boolean).join(' · ')));
@@ -146,7 +147,7 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
     },
     clear: function () { job++; now = null; if (layer) layer.clearLayers(); },
-    // stops: { name, time, where, kind, lat, lng, n, book, map, show }; pts: the way in order; told(legs) when streets are known
+    // stops: { name, (icon, open: a tap does this instead of a small card) time, where, kind, lat, lng, n, book, map, show }; pts: the way in order; told(legs) when streets are known
     draw: function (stops, pts, told) {
       var my = ++job; now = { stops: stops, pts: pts, legs: [], mid: [] }; paint();
       legs(pts, function (l) { if (my !== job) return; now.legs = l; paint(); told(l); });

@@ -343,24 +343,31 @@
      a start can be right and the next one, after going to another page, wrong. So the page takes the smallest of what is known to be in sight:
      the height it is told, the smallest height any page here was told on this screen, and what a touch shows (its place on the glass minus
      its place in the page is where the page begins). --lift is how much shorter than 100dvh that is. A little more or less by hand: settings. */
-  var MORE = 'places-lift-more', SEEN = 'places-lift-seen', FIT = 'places-fit', NAV = 52, top1 = null;      // NAV: the bar at the bottom with a little room, in page pixels
+  var MORE = 'places-lift-more', SEEN = 'places-lift-seen', FIT = 'places-fit', top1 = null, side1 = '';
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* this visit only */ } }
-  function read(k) { try { var o = JSON.parse(get(k)); return o && o.s === screen.height && o.w === screen.width ? o : null; } catch (e) { return null; } }
-  function write(k, o) { o.s = screen.height; o.w = screen.width; put(k, JSON.stringify(o)); }
-  function droid() { return /Android/i.test(navigator.userAgent) && !!window.matchMedia && !matchMedia('(display-mode: browser)').matches && innerWidth < innerHeight; }
+  // one value for each way the device is held: { '440x979': 877 }
+  function held() { return screen.width + 'x' + screen.height; }
+  function read(k) { try { return +JSON.parse(get(k))[held()] || null; } catch (e) { return null; } }
+  function write(k, v) { var o = null; try { o = JSON.parse(get(k)); } catch (e) { /* new */ } if (!o || typeof o !== 'object' || 's' in o) o = {}; o[held()] = v; put(k, JSON.stringify(o)); }
+  // page pixels in one of the screen's: 1, or more when a tablet shows the page as on a computer
+  function zoom() { var z = innerWidth / screen.width; return z > 1.02 ? z : 1; }
+  function droid() { return !!window.isDroid && !!window.matchMedia && !matchMedia('(display-mode: browser)').matches && innerWidth / screen.width > 0.85; }      // narrower: half of a shared screen
+  // the bar at the bottom with a little room: tablets have a taller one, a phone on its side a lower one
+  function nav() { return Math.min(screen.width, screen.height) >= 600 ? 72 : screen.width > screen.height ? 32 : 52; }
   function typing() { return !!document.querySelector('input:focus, textarea:focus'); }
   function full() {                                        // what the style sheet calls 100dvh
     var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100dvh;visibility:hidden;pointer-events:none';
     document.documentElement.appendChild(d); var h = d.getBoundingClientRect().height; d.remove(); return h || innerHeight;
   }
   function room() {                                        // the height that is surely in sight
-    var h = innerHeight, k = read(FIT), t = read(SEEN), top = top1 != null ? top1 : t && t.top, r = h;
-    if (!typing() && screen.height - h >= 38 && screen.height - h <= 170 && !(k && k.h <= h)) write(FIT, k = { h: h });
-    if (k && h - k.h <= 170) r = Math.min(r, k.h);         // much taller: another kind of window
-    if (top != null) { if (top + h > screen.height - 12) r = Math.min(r, screen.height - top - NAV); }
-    else if (screen.height - h < 38) r = Math.min(r, screen.height - 104);      // no page can have all of the screen but for a sliver
-    return r;
+    if (side1 !== held()) { side1 = held(); top1 = null; }      // turned: what a touch showed no longer holds
+    var z = zoom(), h = innerHeight / z, S = screen.height, k = read(FIT), top = top1 != null ? top1 : read(SEEN), r = h;
+    if (!typing() && S - h >= 38 && S - h <= 170 && !(k && k <= h)) write(FIT, k = h);
+    if (k && h - k <= 170) r = Math.min(r, k);         // much taller: another kind of window
+    if (top != null) { if (top + h > S - 12) r = Math.min(r, S - top - nav()); }
+    else if (S - h < 38) r = Math.min(r, S - 52 - nav());      // no page can have all of the screen but for a sliver
+    return r * z;
   }
   function liftBy(v) {                                     // v: pixels more than by itself, null = none; without v: what is set
     if (v === null) { [MORE, SEEN, FIT].forEach(function (k) { put(k); }); top1 = null; } else if (v !== undefined) put(MORE, String(Math.max(-60, Math.min(200, v))));
@@ -369,9 +376,9 @@
     return { now: now, more: more, text: [on ? '앱' : '브라우저', innerWidth + '×' + innerHeight, '화면 ' + screen.width + '×' + screen.height, '전체 ' + Math.round(f), '보임 ' + Math.round(r), '위쪽 ' + (top1 == null ? '?' : Math.round(top1))].join(' · ') };
   }
   function measure(e) {
-    var t = e.changedTouches && e.changedTouches[0], v = window.visualViewport; if (!t || !droid() || (v && Math.abs(v.scale - 1) > 0.01) || typing()) return;
-    var top = t.screenY - t.clientY + (v ? v.offsetTop : 0); if (!(top >= 12 && top <= 130) || (top1 != null && Math.abs(top - top1) < 2)) return;
-    top1 = top; write(SEEN, { top: top }); liftBy();
+    var t = e.changedTouches && e.changedTouches[0], v = window.visualViewport; if (!t || !droid() || (v && v.width < innerWidth * 0.98) || typing()) return;      // zoomed in with two fingers: nothing to learn
+    room(); var top = t.screenY - (t.clientY - (v ? v.offsetTop : 0)) / zoom(); if (!(top >= 12 && top <= 130) || (top1 != null && Math.abs(top - top1) < 2)) return;
+    top1 = top; write(SEEN, top); liftBy();
     window.dispatchEvent(new Event('resize'));             // the map fits itself to the new room
   }
   document.addEventListener('touchend', measure, { passive: true, capture: true });

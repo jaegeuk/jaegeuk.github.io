@@ -103,13 +103,34 @@
   function gmap(s) {
     return s.link || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + (s.addr ? ' ' + s.addr : cur.place ? ' ' + cur.place : ''));
   }
+  /* the list of trips, in short on the map: where, when, how long. Past trips only while their list is open, or when there are no others */
+  function overview() {
+    function span(t) {
+      if (!t.start) return '날짜 미정'; var p = t.start.split('-'), a = new Date(+p[0], p[1] - 1, +p[2]), z = new Date(+p[0], p[1] - 1, +p[2] + t.days.length - 1), y = a.getFullYear() === new Date().getFullYear() ? '' : a.getFullYear() + '.';
+      return y + (a.getMonth() + 1) + '.' + a.getDate() + (t.days.length > 1 ? '~' + (z.getMonth() === a.getMonth() ? '' : (z.getMonth() + 1) + '.') + z.getDate() : '');
+    }
+    var next = trips.filter(function (t) { return !over(t); }), l = (next.length && !$('past').open ? next : trips.slice()).sort(byStart), out = [];
+    l.forEach(function (t) {
+      var all = [].concat.apply([], t.days), known = all.filter(function (s) { return !priv(s); }), p = t.lat != null ? t : placed(known)[0] || placed(t.info || [])[0]; if (!p) return;
+      var some = known.filter(function (s) { return s.kind !== 'move' && s.kind !== 'stay'; }).map(function (s) { return s.name; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
+      out.push({ name: t.place, time: span(t), where: t.days.length + '일 · ' + all.length + '곳' + (some.length ? ' · ' + some.slice(0, 2).join(', ') + (some.length > 2 ? ' 등' : '') : ''), kind: over(t) ? 'move' : 'food', icon: '🧳', lat: p.lat, lng: p.lng, n: 0, open: function () { showTrip(t); } });
+    });
+    // the short way around: Seoul and California are neighbors across the Pacific
+    var w = out.map(function (o) { return o.lng; }), far = function (l) { return Math.max.apply(null, l) - Math.min.apply(null, l); }, e = w.map(function (x) { return x < 0 ? x + 360 : x; });
+    if (out.length && far(e) < far(w)) out.forEach(function (o, i) { o.lng = e[i]; });
+    inView = out.map(at); if (!out.length) return;
+    var z = map.getSize(), pad = [Math.min(110, z.x / 6), Math.min(80, z.y / 6)], fit = inView, soon = out.filter(function (o) { return o.kind === 'food'; });
+    if (map.getBoundsZoom(L.latLngBounds(fit), false, L.point(pad).multiplyBy(2)) < 2) fit = (soon.length ? soon : out.slice(-1)).map(at);      // too far apart for a small map: the ones to come
+    map.fitBounds(fit, { padding: pad, maxZoom: 10, animate: false }); window.TripMap.draw(out, [], function () {});
+  }
+  $('past').addEventListener('toggle', function () { if (!cur) { window.TripMap.clear(); overview(); } });
   function render() {
     $('trip').hidden = $('trip-bar').hidden = !cur; $('guest').hidden = !guest; $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none';
     $('chat-form').style.display = guest ? 'none' : ''; $('chat-in').placeholder = cur ? '예: 점심은 라멘, 오후에 온천' : '예: 교토 2박 3일 일정 짜줘';      // always there, also on the list of trips
     $('chat').parentNode.classList.toggle('solo', !cur || guest);
     layer.clearLayers(); window.TripMap.clear(); renderPast();
     if (cur && !guest) shut(false);
-    if (!cur) { inView = []; if (shut() && !$('mine').hidden) return; msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
+    if (!cur) { overview(); if (shut() && !$('mine').hidden) return; msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
     day = Math.min(day, cur.days.length - 1);
     var sel = $('trips'); sel.textContent = '';
     (guest ? [cur] : trips.filter(function (t) { return !over(t) || t === cur; }).sort(byStart)).forEach(function (t) { var o = el('option', '', t.place + (t.start ? ' · ' + t.start.replace(/-/g, '.') : '') + (over(t) ? ' (지난 여행)' : '')); o.value = t.id; sel.appendChild(o); });
@@ -1922,7 +1943,7 @@
     if (!m) {
       if (cur) cur.days.forEach(function (d, i) { if (isToday(i)) day = i; });      // during a trip, open on today
       render();
-      if (!cur || isToday(day)) me.open();
+      if (cur ? isToday(day) : !inView.length) me.open();       // the list of trips has a map of its own
       return;
     }
     unpack(m[1]).then(function (t) { cur = t; guest = true; render(); }).catch(function () { render(); msg('공유 링크를 읽을 수 없어요. 링크가 잘렸는지 확인해 주세요.'); });
