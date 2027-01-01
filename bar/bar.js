@@ -1,6 +1,6 @@
 // Oh Bar: guest menu (#menu), bartender recipes (#bartender, #<drink id>) and a
 // QR code for guests (#qr). The QR opens ?guest=<bar code>: the menu only, with
-// ordering. Orders arrive on the bartender's #orders screen (see order.js).
+// ordering. Orders arrive on the bartender's #orders screen (see order.js, relay.js).
 (function () {
   'use strict';
   var D = window.OHBAR, view = document.getElementById('view');
@@ -25,8 +25,8 @@
     ko: { orders: '주문', story: '손님에게 들려줄 이야기', install: '앱으로 설치', iosG: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요.', ios: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요. 설치한 뒤에는 앱에서 주문 받기를 시작하고, 손님 QR도 앱에서 새로 띄우세요.', other: '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르세요.', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
       add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
-      hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '바텐더 기기와 연결이 안 돼요. 집 와이파이에 연결해 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '지금은 주문 화면이 꺼져 있어요. 직접 말씀해 주세요.',
-      my: '내 주문', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
+      hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '인터넷 연결이 막혀 있어요. 와이파이와 데이터를 바꿔 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '바텐더 화면이 꺼져 있어요. 주문하면 화면이 켜질 때 전달돼요.',
+      my: '내 주문', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
       move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
@@ -36,8 +36,8 @@
     en: { orders: 'Orders', story: 'Stories to tell guests', install: 'Install as an app', iosG: 'Tap Share in Safari, then "Add to Home Screen".', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
       add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
-      hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not reach the bartender\'s device. Try the home Wi-Fi, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The order screen is off right now. Please tell your host.',
-      my: 'My orders', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
+      hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not connect. Switch between Wi-Fi and mobile data, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The bartender\'s screen is off. Order anyway and it will arrive when it is back on.',
+      my: 'My orders', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
       move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
