@@ -98,7 +98,8 @@
   });
   function placed(list) { return list.filter(function (s) { return s.lat != null; }); }
   function at(s) { return [s.lat, s.lng]; }
-  function priv(s) { return s.want === '출발' && /^(집|지금 위치)( |$)/.test(s.name); }      // home and the present spot stay out of shared links
+  function atHome(p) { var h = home(); return !!h && map.distance(p, [h.lat, h.lng]) < 200; }
+  function priv(s) { return /^(출발|도착)$/.test(s.want) && /^(집|귀가|지금 위치)( |$)/.test(s.name) || (s.lat != null && s.id[0] !== 'c' && atHome(at(s))); }      // home and the present spot stay out of shared links
   function gmap(s) {
     return s.link || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + (s.addr ? ' ' + s.addr : cur.place ? ' ' + cur.place : ''));
   }
@@ -372,7 +373,7 @@
   /* ---- settings: the Google connection and the backup in one place ---- */
   function openSet() { if (!$('set-dlg').open) $('set-dlg').showModal(); $('set-dlg').scrollTop = 0; showSet(true); }
   function showSet(check) {
-    showBak(); showHome(); if (check && calUrl) window.Sync.now();
+    showBak(); showHome(); showLift(); if (check && calUrl) window.Sync.now();
     var on = !!calUrl, say = function (t) { $('set-msg').textContent = t; };
     $('set-cal').textContent = on ? '연결됨' : '연결 안 됨'; $('set-ai').textContent = ai ? '켜짐 (' + window.Brain.who() + ')' : on ? '꺼짐 (스크립트에 키 필요)' : '연결 안 됨';
     $('set-on').style.display = on ? 'none' : ''; $('set-off').style.display = $('set-check').style.display = on ? '' : 'none';
@@ -395,6 +396,10 @@
     if ($('cal-dlg').open) loadCal();
     if ($('set-dlg').open) { showSet(false); $('set-msg').textContent = '연결을 끊었어요. 구글 쪽까지 완전히 막으려면 Apps Script의 배포 관리에서 보관처리하세요.'; }
   }
+  function showLift(v) { var l = K.lift(v); $('lift-now').textContent = '지금 ' + l.now + (l.auto ? ' (자동)' : '') + ' · ' + l.text; if (map) map.invalidateSize(); }
+  $('lift-up').addEventListener('click', function () { showLift(K.lift().now + 20); });
+  $('lift-down').addEventListener('click', function () { showLift(K.lift().now - 20); });
+  $('lift-auto').addEventListener('click', function () { showLift(null); });
   $('gear').addEventListener('click', openSet);
   $('home-del').addEventListener('click', function () { setHome(null); });
   $('home-form').addEventListener('submit', function (e) {
@@ -1340,6 +1345,15 @@
   function wall(w, b, p) { return b.tz ? new Date(shift(w, b.tz, p[1])).toISOString().slice(11, 16) : w.slice(11); }
   function up5(m) { m = Math.min(1435, Math.ceil(m / 5) * 5); return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
 
+  // a place already in the plan, named or by its address: that day first
+  function inDay(q, i) {
+    if (!q || flat(q).length < 2) return null; var us = flat(K.usAddress(q)), n = flat(q), best1 = null;
+    cur.days.forEach(function (d, k) { d.forEach(function (s) {
+      if (s.lat == null || priv(s)) return; var x = flat(s.name.replace(/ 출발$/, '')), p = us && flat(K.usAddress(s.addr)) === us ? 3 : x === n ? 3 : !us && (x.indexOf(n) >= 0 || (x.length > 3 && n.indexOf(x) >= 0)) ? 2 : 0;
+      if (p && k === i) p += 2; if (p && (!best1 || p > best1.p)) best1 = { p: p, s: s };
+    }); });
+    return best1 && best1.s;
+  }
   function goThere(text, w, note) {
     if (talking) return Promise.resolve();
     var trip = cur, was = JSON.stringify(trip.days), i = w.day != null ? w.day : window.Wish.day(text, trip.days.length), on = window.Wish.trip(text).date;
@@ -1349,12 +1363,17 @@
     var h = hotel(i - 1) || hotel(i), from = w.from === 'home' ? home() : null;
     if (w.from === 'home' && !from) { return new Promise(function (done) { askHome(li, function () { li.remove(); $('chat-log').lastChild.remove(); goThere(text, w, note).then(done); }); }); }
     talking = true; $('chat-go').disabled = true;
-    var origin = from ? Promise.resolve({ name: '집', p: [from.lat, from.lng] }) : w.from === 'hotel' && h ? Promise.resolve({ name: h.name, p: at(h) }) : w.from === 'me' || w.from === 'hotel' ? whereAmI().then(function (p) { return { name: '지금 위치', p: p }; }, function () { return null; }) : AIRPORT.test(w.from) ? airport(w.from, i, false) : booked(w.from, i) ? Promise.resolve({ name: booked(w.from, i).name, p: at(booked(w.from, i)) }) : locate(w.from, trip.lat != null ? [trip.lat, trip.lng] : null).then(function (f) { return f ? { name: w.from, p: f.p } : null; });
+    var origin = from ? Promise.resolve({ name: '집', p: [from.lat, from.lng] }) : w.from === 'hotel' && h ? Promise.resolve({ name: h.name, p: at(h) }) : w.from === 'me' || w.from === 'hotel' ? whereAmI().then(function (p) { return { name: '지금 위치', p: p }; }, function () { return null; }) : AIRPORT.test(w.from) ? airport(w.from, i, false) : booked(w.from, i) ? Promise.resolve({ name: booked(w.from, i).name, p: at(booked(w.from, i)) }) : inDay(w.from, i) ? Promise.resolve({ name: inDay(w.from, i).name, p: at(inDay(w.from, i)) }) : locate(w.from, trip.lat != null ? [trip.lat, trip.lng] : null).then(function (f) { return f ? { name: w.from, p: f.p } : null; });
     return origin.then(function (a) {
       if (!a) { li.textContent = w.from === 'me' || w.from === 'hotel' ? '출발하는 곳을 몰라요. 위치를 켜거나 "집에서 출발"처럼 써 주세요.' : (AIRPORT.test(w.from) ? '어느 공항인지 모르겠어요. "San Diego International Airport에서"처럼 공항 이름을 써 주세요.' : '출발하는 곳을 못 찾았어요: ' + w.from); return; }
       var hb = booked(w.to, i) || booked(w.venue, i); if (hb && hb.lat != null) { if (!w.label) w.label = hb.name; w.venue = ''; w.to = hb.addr || hb.name; }
-      var toAir = !hb && AIRPORT.test(w.to);
-      return (hb && hb.lat != null ? Promise.resolve({ p: at(hb), text: hb.addr || hb.spot || hb.name }) : toAir ? airport(w.to, i, true) : locate(w.to, a.p, w.venue)).then(function (b) {
+      var toAir = !hb && AIRPORT.test(w.to), hh = home(), toHome = !hb && (/^(우리 ?)?(집|home)$/i.test(w.to.trim()) || !!hh && flat(w.to) === flat(hh.addr));
+      if (toHome && !hh) { li.textContent = '집 주소가 아직 없어요. 설정(톱니바퀴)의 "집"에 넣고 다시 말해 주세요.'; return; }
+      var st2 = hb || toAir || toHome ? null : inDay(w.to, i) || inDay(w.venue, i);
+      return (hb && hb.lat != null ? Promise.resolve({ p: at(hb), text: hb.addr || hb.spot || hb.name }) : toAir ? airport(w.to, i, true) : toHome ? Promise.resolve({ p: [hh.lat, hh.lng], text: '' }) : st2 ? Promise.resolve({ p: at(st2), text: st2.addr || st2.name }) : locate(w.to, a.p, w.venue)).then(function (b) {
+        if (b && !toHome && atHome(b.p)) toHome = true;
+        if (toHome) { w.label = '집 도착'; w.venue = ''; w.to = '집'; }
+        if (b && st2) { w.label = w.label || st2.name.replace(/ 출발$/, ''); w.venue = ''; }
         if (b && toAir) { w.to = w.label = b.name; w.venue = ''; b.text = ''; }
         if (!b || !b.p) {
           li.textContent = locate.down ? '지도 검색이 지금 응답하지 않아요. 잠시 뒤 다시 말해 주세요.' : '말은 알아들었는데, 지도에서 이 주소를 못 찾았어요: ' + w.to + '\n건물 이름이나 가까운 큰길로 다시 써 보세요.';
@@ -1362,7 +1381,7 @@
         }
         return window.TripMap.ride(a.p, b.p).then(function (c) {
           if (cur !== trip) return;
-          var venue = w.venue || (w.to.match(/^([^\d,]{3,}?)\s+\d/) || [])[1] || '', name = [w.label, venue].filter(Boolean).join(' · ') || w.to.split(',')[0], street = venue && w.to.indexOf(venue) === 0 ? w.to.slice(venue.length).replace(/^[,\s]+/, '') : /\d/.test(w.to) ? w.to : str(b.text, 200);
+          var venue = w.venue || (w.to.match(/^([^\d,]{3,}?)\s+\d/) || [])[1] || '', name = [w.label, venue].filter(Boolean).join(' · ') || w.to.split(',')[0], street = toHome ? '' : st2 ? st2.addr : venue && w.to.indexOf(venue) === 0 ? w.to.slice(venue.length).replace(/^[,\s]+/, '') : /\d/.test(w.to) ? w.to : str(b.text, 200);
           /* no time given: the flight says it, or the check-in hour; failing that a guess that is named as one. The start always goes in. */
           var early = 20, start = w.start, leave = w.leave, drive = c ? c.s / 60 : 60, why = '', memoA = '', memoB = '', fl = a.flight, land = '';
           if (fl && fl.end) { land = wall(fl.end, fl, a.p); memoA = '비행기 ' + land + ' 도착. 나오는 데 45분으로 잡았어요.'; }
@@ -1382,7 +1401,7 @@
           li.textContent = (note ? note + '\n' : '') + dayName(i) + '\n' + leave + ' ' + a.name + ' 출발 → ' + (arrive ? arrive + ' ' : '') + name
             + (c ? '\n차로 ' + window.TripMap.mins(c.s) + ', ' + K.far(c.m) + (w.start && !w.leave ? '. 시작 20분 전에 도착하는 시간이에요.' : '.') + ' 막히는 시간은 빠져 있으니 떠나기 전에 구글 맵으로 확인하세요.' : '\n걸리는 시간을 지금 못 가져왔어요. 시간은 어림이니 구글 맵으로 확인해 주세요.') + (why ? '\n' + why : '')
             + (w.leave && w.start && c && mins(w.leave) + c.s / 60 > mins(w.start) ? '\n⚠️ 이 시간에 떠나면 늦어요.' : '') + (out.length ? '\n이동 시간과 겹친 추천은 뺐어요: ' + out.join(', ') : '');
-          var g = link('구글 맵으로 가는 길', 'https://www.google.com/maps/dir/?api=1&origin=' + a.p.join(',') + '&destination=' + encodeURIComponent(w.to) + '&travelmode=driving'); g.className = 't-go'; li.appendChild(g);
+          var g = link('구글 맵으로 가는 길', 'https://www.google.com/maps/dir/?api=1&origin=' + a.p.join(',') + '&destination=' + (toHome || st2 ? b.p.join(',') : encodeURIComponent(w.to)) + '&travelmode=driving'); g.className = 't-go'; li.appendChild(g);
           remember(trip, text, li.firstChild.nodeValue); undoable(li, trip, was); return true;
         });
       });
@@ -1849,7 +1868,7 @@
   function pack(t, codes) {
     var c = JSON.parse(JSON.stringify(t)); delete c.chat; delete c.shown; delete c.digest;      // the conversation is never shared
     c.days.forEach(function (d) { d.forEach(function (s) {
-      if (priv(s)) { delete s.lat; delete s.lng; delete s.addr; }      // home
+      if (priv(s)) { delete s.lat; delete s.lng; delete s.addr; delete s.near; delete s.link; if (home() && s.name.indexOf(home().addr) >= 0) s.name = '집'; }      // home
       if (!codes) { delete s.code; if (!s.auto) delete s.memo; }
       Object.keys(s).forEach(function (k) { if (s[k] === '' || s[k] === 0 && (k === 'auto' || k === 'must') || s[k] == null) delete s[k]; });
       ['lat', 'lng'].forEach(function (k) { if (s[k] != null) s[k] = +s[k].toFixed(5); });

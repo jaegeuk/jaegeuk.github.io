@@ -340,6 +340,17 @@
   }
 
   /* ---- updates: each release changes the version in sw.js, and an open page then reloads itself ---- */
+  /* Some Android phones tell an installed app that it has the whole screen although the bars cover part of it: the bottom is then cut off.
+     When the page claims (nearly) all of the screen there, leave the height of the two bars free. By hand: settings, kept on this device. */
+  var LIFT = 'places-lift';
+  function liftBy(v) {                                     // v: pixels, null = by itself; without v: what is set
+    try { if (v === null) localStorage.removeItem(LIFT); else if (v !== undefined) localStorage.setItem(LIFT, String(Math.max(0, Math.min(240, v)))); } catch (e) { /* this visit only */ }
+    var hand = null; try { hand = localStorage.getItem(LIFT); } catch (e) { /* storage off */ }
+    var app1 = window.matchMedia && matchMedia('(display-mode: standalone)').matches, auto = app1 && /Android/i.test(navigator.userAgent) && innerWidth < innerHeight && screen.height - innerHeight < 38 ? 104 - Math.max(0, screen.height - innerHeight) : 0, now = hand != null && hand !== '' ? +hand || 0 : auto;
+    document.documentElement.style.setProperty('--lift', now + 'px');
+    return { now: now, auto: hand == null, text: [app1 ? '앱' : '브라우저', innerWidth + '×' + innerHeight, '화면 ' + screen.width + '×' + screen.height, '보이는 높이 ' + Math.round(window.visualViewport ? visualViewport.height : 0)].join(' · ') };
+  }
+  liftBy(); window.addEventListener('resize', function () { liftBy(); });
   function app() {
     var v = (document.querySelector('script[src^="mapkit.js?v="]') || { src: '' }).src.split('v=')[1];
     // iOS leaves the page shifted up after the keyboard closes
@@ -355,5 +366,5 @@
     }).catch(function () { /* the page works without it */ });
     document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(reload, 1500); }); });
   }
-  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, nameAt: nameAt, follow: follow, osm: osm, osmRaw: osmRaw, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup, usAddress: usAddress, census: census, nomi: nomiFull, tongue: tongue };
+  window.PlacesKit = { guess: guess, search: search, typeName: function (t) { return TYPES[t] || ''; }, finder: finder, split: split, app: app, lift: liftBy, nameAt: nameAt, follow: follow, osm: osm, osmRaw: osmRaw, shops: shops, KINDS: KINDS, kind: kind, http: http, newId: newId, okPos: okPos, readMap: readMap, el: el, btn: btn, link: link, far: far, tiles: tiles, pin: pin, lookup: lookup, usAddress: usAddress, census: census, nomi: nomiFull, tongue: tongue };
 })();

@@ -86,13 +86,18 @@
   // "집에서 출발해서 12:30 시작하는 경기 (주소) 까지": one way to one place, not a day plan.
   // -> { from: 'home'|'hotel'|'me'|name, to, label, start: arrive by, leave: set departure } or null
   function route(t) {
-    if (!/까지|가는 ?(길|법|방법)|출발|도착/.test(t) || /출발 ?(시간|편)|도착 ?(시간|편)/.test(t) && !/까지/.test(t)) return null;
+    if (!/까지|가는 ?(길|법|방법)|출발|도착|에서 .+로 (가는|가기|이동)/.test(t) || /출발 ?(시간|편)|도착 ?(시간|편)/.test(t) && !/까지/.test(t)) return null;
     var par = t.match(/[(（]([^()（）]{4,})[)）]/), out = par ? t.replace(par[0], ' @ ') : t, r = { from: 'me', to: '', label: '', start: '', leave: '' }, m, c;
     out = out.replace(/\d+\s*월\s*\d+\s*일(에)?|\d+\s*일\s*[차째](에|날)?|오늘|내일|모레/g, ' ');
     if ((m = out.match(/^(.*?)\s*에서\s*(.*?)(출발|나가|나와|떠나|시작해)\S*/))) {
       var f = m[1].replace(/^.*[,.]/, '').trim(); c = clock(m[2]); if (c) r.leave = c.time; else if ((c = clock(f))) { r.leave = c.time; f = f.replace(c.text, '').replace(/^\s*에\s*/, '').trim(); }
       r.from = /^(우리 ?)?집$/.test(f) ? 'home' : /호텔|숙소/.test(f) ? 'hotel' : !f || /여기|현재 ?위치|지금/.test(f) ? 'me' : f; out = out.slice(m[0].length);
     } else if ((m = out.match(/^\s*(집|우리 ?집|호텔|숙소|여기|현재 ?위치)\s*에?서/))) { r.from = /집/.test(m[1]) ? 'home' : /호텔|숙소/.test(m[1]) ? 'hotel' : 'me'; out = out.slice(m[0].length); }
+    // "4시반 양궁장에서 집으로 가는 일정": the hour before the first place is when they leave
+    else if ((m = out.match(/^(.+?)\s*에서\s+(.+?)\s*(으로|로|까지)\s*(가는|가기|이동)/))) {
+      var a1 = m[1], t1 = clock(a1); if (t1) { r.leave = t1.time; a1 = a1.replace(t1.text, '').replace(/^\s*에\s*/, '').trim(); }
+      if (a1) { r.from = a1; r.to = m[2].trim(); return r.to.length ? r : null; }
+    }
     c = clock(out); if (c) { r.start = c.time; out = out.replace(c.text, ' '); }
     m = out.match(/^(.*?)(까지|가는 ?(길|법|방법)|(에|으로|로)?\s*도착)/); var mid = (m ? m[1] : out.replace(/(일정|동선|넣어|만들|짜).*$/, ''));
     if (!par && mid.replace(/@/g, '').trim().length < 2 && (c = out.match(/까지\s+(.+?)(에|으로|로)?\s*도착/))) mid = c[1];

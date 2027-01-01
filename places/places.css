@@ -13,7 +13,7 @@ html[data-sun="night"] .papp { --accent: #e58068; --on-accent: #1d1d1b; --danger
 
 /* the page fills the screen: map, a bar to drag, and a list that scrolls by itself */
 html:has(> body.papp) { overflow: hidden; height: 100%; }
-body.papp { display: flex; flex-direction: column; height: 100vh; height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
+body.papp { display: flex; flex-direction: column; height: calc(100vh - var(--lift, 0px)); height: calc(100dvh - var(--lift, 0px)); margin: 0; padding: 0; overflow: hidden; }
 .p-top { flex: none; }
 .p-main { max-width: none; width: 100%; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template: minmax(0, var(--map, 42%)) 26px minmax(0, 1fr) auto / minmax(0, 1fr); }
 /* the box to type in stays at the very bottom, under the list or the big map */
@@ -88,7 +88,7 @@ body.papp { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 .p-data summary { cursor: pointer; padding: 8px 0; }
 
 .p-dialog {
-  width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 20px;
+  width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px - 2 * var(--lift, 0px)); padding: 20px;
   color: var(--fg); background: var(--bg); border: 1px solid var(--rule); border-radius: 16px; overflow-y: auto;
 }
 .p-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }

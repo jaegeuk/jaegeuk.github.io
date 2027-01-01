@@ -2,15 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>여행 · 여행/맛집</title>
   <meta name="description" content="하루 동선과 맛집, 예약을 정리하고 가족과 링크로 나누는 여행 페이지.">
-  <script src="sun.js?v=43"></script>
+  <script src="sun.js?v=44"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=43">
+  <link rel="stylesheet" href="places.css?v=44">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -193,6 +193,9 @@
     <h3>대화 기억</h3>
     <p class="p-hint">AI가 이 여행, 다른 여행, 첫 화면에서 나눈 대화를 함께 기억해요. 긴 대화의 앞부분은 요약해 둡니다.</p>
     <button type="button" id="forget" class="t-undo">모든 대화 지우기</button> <span id="forget-msg" class="p-hint" role="status"></span>
+    <h3>입력란이 가려질 때</h3>
+    <p class="p-hint">채팅 입력란이 화면 아래로 잘리면 "올리기"를 다 보일 때까지 누르세요. 이 기기에만 저장돼요. <span id="lift-now" role="status"></span></p>
+    <div class="p-row"><button type="button" id="lift-up" class="p-btn">올리기</button><button type="button" id="lift-down" class="p-btn">내리기</button><button type="button" id="lift-auto" class="p-btn">자동</button></div>
     <h3>자동 백업</h3>
     <p id="set-bak" class="p-hint" role="status"></p>
     <div class="p-row p-end"><button type="button" id="set-close" class="p-btn">닫기</button></div>
@@ -279,15 +282,15 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=43"></script>
-  <script src="mapkit.js?v=43"></script>
-  <script src="match.js?v=43"></script>
-  <script src="onway.js?v=43"></script>
-  <script src="brain.js?v=43"></script>
-  <script src="wish.js?v=43"></script>
-  <script src="booking.js?v=43"></script>
-  <script src="sync.js?v=43"></script>
-  <script src="tripmap.js?v=43"></script>
-  <script src="trip.js?v=43"></script>
+  <script src="mapstyle.js?v=44"></script>
+  <script src="mapkit.js?v=44"></script>
+  <script src="match.js?v=44"></script>
+  <script src="onway.js?v=44"></script>
+  <script src="brain.js?v=44"></script>
+  <script src="wish.js?v=44"></script>
+  <script src="booking.js?v=44"></script>
+  <script src="sync.js?v=44"></script>
+  <script src="tripmap.js?v=44"></script>
+  <script src="trip.js?v=44"></script>
 </body>
 </html>
