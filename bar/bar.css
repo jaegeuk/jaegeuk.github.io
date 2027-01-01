@@ -308,3 +308,36 @@ header:has(.m-folded:not([hidden])) .b-tools { order: 2; margin-left: auto; }
 @media (max-width: 699px) { body:not(.b-signed) .m-folded .m-screen { width: 80px; height: 45px; } [data-screen="menu"] header:has(.m-folded:not([hidden])) .m-box { margin-top: 10px; } }
 @media (max-width: 429px), (min-width: 700px) and (max-width: 899px) { body:not(.b-signed) .m-folded .m-now button:not([aria-expanded]) { display: none; } }
 .b-logo.lit .t { animation: none; }
+
+/* ---- the line with the tabs stays put while the page scrolls (not for guests, who have no tabs).
+   The header dissolves into the page's own flex box, so that only this one line is pinned and an
+   unfolded music box scrolls away with the rest ---- */
+body.bar:not(.guest)[data-screen] { --line: max(52px, 3.3rem); }
+body.bar:not(.guest)[data-screen] main { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 0 10px; }
+body.bar:not(.guest)[data-screen] main > * { flex: 0 0 100%; min-width: 0; order: 10; }
+body.bar:not(.guest)[data-screen] main > .b-top { order: -1; }
+body.bar:not(.guest)[data-screen] header { display: contents; }
+body.bar:not(.guest)[data-screen] header::before { content: ""; order: 0; position: sticky; top: 0; z-index: 2; flex: 0 0 100%; height: calc(var(--line) + 16px); margin: -8px 0 calc(-8px - var(--line)); background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+body.bar:not(.guest)[data-screen] :is(.b-mode, .b-tools) { position: sticky; top: 8px; z-index: 3; height: var(--line); }
+body.bar:not(.guest)[data-screen] .b-mode { order: 1; margin: 0; }
+body.bar:not(.guest)[data-screen] .b-mode > * { min-height: 0; }
+body.bar:not(.guest)[data-screen] .b-tools { order: 2; margin-left: auto; display: flex; align-items: center; gap: 4px 14px; }
+body.bar:not(.guest)[data-screen] .b-install { margin: 0; }
+body.bar:not(.guest)[data-screen] .tagline { order: 3; flex: 0 0 100%; margin: 12px 0 0; }
+body.bar:not(.guest)[data-screen] .m-box { margin-top: 14px; }
+body.bar:not(.guest)[data-screen] #view { margin-top: 1.25rem; }
+body.bar:not(.guest)[data-screen]:not([data-screen="menu"]) .b-logo { order: 1; position: sticky; top: 8px; z-index: 3; height: var(--line); display: flex; align-items: center; }
+body.bar:not(.guest)[data-screen][data-screen="menu"] .b-logo { order: -1; flex: 0 0 100%; }
+body.bar:not(.guest)[data-screen][data-screen="menu"] .tagline { order: -1; margin: 12px 0 22px; }
+body.bar:not(.guest)[data-screen]:not(.b-signed) .m-folded { position: sticky; top: 8px; z-index: 3; height: var(--line); margin: 0; }
+body.bar:not(.guest)[data-screen] .b-recipe { scroll-margin-top: calc(var(--line) + 20px); }
+@media (min-width: 700px) {
+  body.bar:not(.guest)[data-screen] .b-left { top: calc(var(--line) + 16px); max-height: calc(100dvh - var(--line) - 16px); }
+}
+@media (max-width: 699px) {
+  body.bar:not(.guest)[data-screen] { --line: 46px; }
+  body.bar:not(.guest)[data-screen] main { column-gap: 8px; }
+  /* a phone has no room to spare: the second line scrolls away */
+  body.bar:not(.guest)[data-screen] .b-tools, body.bar:not(.guest)[data-screen]:not(.b-signed) .m-folded { position: static; height: auto; margin-top: 12px; }
+  body.bar:not(.guest)[data-screen][data-screen="menu"] .b-mode { flex: 1 0 100%; max-width: none; }
+}
