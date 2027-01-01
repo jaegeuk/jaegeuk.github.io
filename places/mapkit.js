@@ -79,7 +79,7 @@
     return us ? census(us).catch(function () { return []; }).then(function (l) { return l.length ? l : nomi(q, box); }) : nomi(q, box);
   }
   var ST = '(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]|California)', US1 = new RegExp('\\b\\d{1,6}[A-Za-z]?\\s+[^\\d\\s].*?\\b' + ST + '\\.?,?\\s+\\d{5}\\b'), US2 = new RegExp('\\b\\d{1,6}[A-Za-z]?\\s+[^,]+,\\s*[^,]+,\\s*' + ST + '\\b');
-  function usAddress(q) { var m = US1.exec(q) || US2.exec(q); return m && m[0].length < 150 ? m[0] : ''; }
+  function usAddress(q) { if (window.Match) q = window.Match.usForm(q); var m = US1.exec(q) || US2.exec(q); return m && m[0].length < 150 ? m[0] : ''; }
   // The Census service answers only as a script. It runs in a sealed frame that cannot see this page, and only plain numbers come back.
   function census(a) {
     return new Promise(function (ok, no) {

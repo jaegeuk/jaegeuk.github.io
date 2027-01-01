@@ -20,7 +20,9 @@
     var i, s;
     for (i = 0; i < l.length; i++) if (covers(name, l[i]) >= 0.7) {
       if (us(l[i])) return { addr: own(l[i]), tel: tel(i) };
-      for (var n = 1; n <= 3; n++) { s = l.slice(i + 1, i + 1 + n).join(', '); if (us(s)) return { addr: own(s), tel: tel(i + 1) }; }
+      var hit = null;                                        // down to the postcode when there is one
+      for (var n = 1; n <= 5; n++) { s = l.slice(i + 1, i + 1 + n).join(', '); var u = us(s); if (u && (!hit || (/\d{5}$/.test(u) && !hit.z))) hit = { s: s, n: n, z: /\d{5}$/.test(u) }; if (hit && hit.z) break; }
+      if (hit) return { addr: own(hit.s), tel: tel(i + hit.n) };
       s = l[i + 1] || ''; if (/\d/.test(s) && /\p{L}{3}/u.test(s) && s.length > 9 && !/[:@]|https?|check|night|guest|confirm|예약|체크|박\b/i.test(s) && s.replace(PHONE, '').trim().length > 9) return { addr: own(/\d{3}|,/.test(s) && l[i + 2] && /^[^:@]{3,60}$/.test(l[i + 2]) && !PHONE.test(l[i + 2]) && /\b\d{4,6}\b|\d{3}-\d{4}/.test(l[i + 2]) ? s + ', ' + l[i + 2] : s), tel: tel(i + 1) };
     }
     for (i = 0; i < l.length; i++) { s = /^(?:hotel |property |restaurant )?(?:address|location|주소)\s*[:：]\s*(.*)$/i.exec(l[i]); if (s) { s = s[1] || l[i + 1] || ''; if (/\d/.test(s)) return { addr: own(s), tel: tel(i) }; } }
@@ -35,8 +37,10 @@
     return t.filter(function (w) { return (' ' + have + ' ').indexOf(' ' + w + ' ') >= 0 || (w.length > 4 || /[^a-z0-9]/.test(w) && w.length > 1) && glued.indexOf(w) >= 0; }).length / t.length;
   }
   function usForm(a) {                                     // "…, Chula Vista, California, USA, 91914" -> "…, Chula Vista, CA 91914"
-    var s = a.replace(/\s*\n\s*/g, ', ');
-    Object.keys(STATES).sort(function (x, y) { return y.length - x.length; }).some(function (n) { var r = new RegExp(',\\s*' + n + '\\b(?=\\s*(?:,|\\d|$))', 'i'); if (r.test(s)) { s = s.replace(r, ', ' + STATES[n]); return true; } return false; });
+    var s = a.replace(/\s*\n\s*/g, ', ').replace(/\s+/g, ' ');
+    // the state may stand with or without a comma, before or after the postcode, in full or in short
+    Object.keys(STATES).sort(function (x, y) { return y.length - x.length; }).some(function (n) { var r = new RegExp('(?:,\\s*|\\s)' + n + '(?=,?\\s*(?:(?:USA|US|United States(?: of America)?)?\\s*,?\\s*\\d{5}\\b|USA\\b|US\\b|United States|$))', 'i'); if (r.test(s)) { s = s.replace(r, ', ' + STATES[n]); return true; } r = new RegExp('(\\d{5})\\s*,?\\s*' + n + '\\b', 'i'); if (r.test(s)) { s = s.replace(r, STATES[n] + ' $1'); return true; } return false; });
+    s = s.replace(/\b(\d{5}),?\s+([A-Z]{2})\b(?=\s*(?:,|USA|US\b|United States|$))/, function (m, z, st) { return Object.keys(STATES).some(function (k) { return STATES[k] === st; }) ? st + ' ' + z : m; });
     return s.replace(/\b([A-Z]{2}),?\s*(?:USA|United States(?: of America)?|US),?\s*(\d{5})\b/, '$1 $2').replace(/,?\s*\b(?:Suite|Ste|Unit|Apt|Floor|Fl|#)\.?\s*#?[\w-]+(?=,)/i, '');
   }
   function zips(a) { return (a.match(/\b\d{5}(?:-\d{4})?\b|\b\d{3}-\d{4}\b|\b[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}\b|\b\d{4}\s?[A-Z]{2}\b|\b\d{4}\b/g) || []).map(function (z) { return z.replace(/\s/g, ''); }); }

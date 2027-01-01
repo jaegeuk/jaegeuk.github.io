@@ -291,3 +291,4 @@ html[data-sun="night"] .m-label i.ok { color: #4fc797; }
 .e-card .e-time { white-space: pre-line; } .e-menu { font-size: 0.95rem; }
 .t-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .t-mine h2 { margin: 8px 0; font-size: 1.1rem; }
+#cal-msg, #g-calmsg { white-space: pre-line; }

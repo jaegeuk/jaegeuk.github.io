@@ -36,6 +36,7 @@ function doGet() {
   CalendarApp.getAllCalendars().forEach(function (c) {
     if (/#holiday@|#contacts@|#weather@/.test(c.getId())) return;
     cals.push({ id: c.getId(), name: c.getName(), main: c.getId() === main.getId() });
+    if (quick_(c.getId(), new Date(now - 7 * day), new Date(now + 365 * day), tz, out)) return;
     c.getEvents(new Date(now - 7 * day), new Date(now + 365 * day)).forEach(function (e) {
       if (!TRAVEL.test(e.getTitle()) && !DINING.test(e.getTitle()) && !DINEAPP.test(e.getDescription())) return;
       var all = e.isAllDayEvent(), f = all ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm";
@@ -50,6 +51,28 @@ function doGet() {
     });
   });
   return ContentService.createTextOutput(JSON.stringify({ tz: tz, calendars: cals, events: out, maps: !!mapsKey_(), ai: !!(key_() || claudeKey_()), who: claudeKey_() ? 'claude' : key_() ? 'gemini' : '' })).setMimeType(ContentService.MimeType.JSON);
+}
+
+// With the optional Calendar API service ([서비스 +] → Google Calendar API) a calendar is read in one go, which is much faster.
+// false: not there, or it did not work; the ordinary way is used then.
+function quick_(calId, from, to, tz, out) {
+  if (typeof Calendar === 'undefined') return false;
+  var rows = [], page = null, sz = Session.getScriptTimeZone();
+  try {
+    do {
+      var r = Calendar.Events.list(calId, { timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: true, maxResults: 2500, pageToken: page || undefined, fields: 'nextPageToken,items(iCalUID,status,summary,location,description,start,end)' });
+      (r.items || []).forEach(function (x) {
+        var t = x.summary || '', note = x.description || ''; if (x.status === 'cancelled' || !x.start || !x.end || (!TRAVEL.test(t) && !DINING.test(t) && !DINEAPP.test(note))) return;
+        var all = !!x.start.date, a = all ? Utilities.parseDate(x.start.date, sz, 'yyyy-MM-dd') : new Date(x.start.dateTime), b = all ? null : new Date(x.end.dateTime), f = "yyyy-MM-dd'T'HH:mm", two = !all && x.start.timeZone && x.end.timeZone;
+        var row = { cal: calId, id: x.iCalUID + '/' + a.getTime(), title: t, where: x.location || '', note: note.slice(0, 6000), allDay: all,
+          start: all ? x.start.date : Utilities.formatDate(a, two ? x.start.timeZone : tz, f), end: all ? x.end.date : Utilities.formatDate(b, two ? x.end.timeZone : tz, f) };
+        if (two) { row.zoned = true; row.local = x.start.timeZone !== x.end.timeZone; }
+        rows.push(row);
+      });
+      page = r.nextPageToken;
+    } while (page);
+  } catch (err) { return false; }
+  rows.forEach(function (x) { out.push(x); }); return true;
 }
 
 // with the optional Calendar API service: show each end of a flight in that airport's own time zone
@@ -72,7 +95,7 @@ var MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-
 var DAILY = 200;                                           // most messages a day, in case the URL leaks
 function key_() { return PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'); }
 
-var VERSION = 26;
+var VERSION = 27;
 
 // Run this once from the editor (pick "setup", then Run) if Google has not asked for permission yet.
 function setup() {
