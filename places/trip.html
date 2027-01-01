@@ -6,11 +6,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>여행 · 여행/맛집</title>
   <meta name="description" content="하루 동선과 맛집, 예약을 정리하고 가족과 링크로 나누는 여행 페이지.">
-  <script src="sun.js?v=38"></script>
+  <script src="sun.js?v=39"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="maplibre/maplibre-gl.css">
-  <link rel="stylesheet" href="places.css?v=38">
+  <link rel="stylesheet" href="places.css?v=39">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#c2492f">
   <link rel="icon" href="icon-192.png">
@@ -40,7 +40,7 @@
       </div>
       <p id="msg" class="p-msg" role="status"></p>
       <div id="trip" hidden>
-        <select id="trips" aria-label="여행 고르기"></select>
+        <div class="t-pick"><select id="trips" aria-label="여행 고르기"></select><button type="button" id="close" class="p-btn">닫기</button></div>
         <p id="t-info" class="p-meta"></p>
         <div class="p-links t-tripbar">
           <button type="button" id="share">가족과 공유</button>
@@ -72,6 +72,10 @@
           <ul id="book-list" class="p-found"></ul>
         </section>
       </div>
+      <section id="mine" class="t-mine" hidden>
+        <h2>내 여행</h2>
+        <ul id="mine-list" class="p-found"></ul>
+      </section>
       <details id="past" class="t-past" hidden>
         <summary id="past-sum">지난 여행</summary>
         <ul id="past-list" class="p-found"></ul>
@@ -275,14 +279,14 @@
   </dialog>
 
   <script src="leaflet/leaflet.js"></script>
-  <script src="mapstyle.js?v=38"></script>
-  <script src="mapkit.js?v=38"></script>
-  <script src="onway.js?v=38"></script>
-  <script src="brain.js?v=38"></script>
-  <script src="wish.js?v=38"></script>
-  <script src="booking.js?v=38"></script>
-  <script src="sync.js?v=38"></script>
-  <script src="tripmap.js?v=38"></script>
-  <script src="trip.js?v=38"></script>
+  <script src="mapstyle.js?v=39"></script>
+  <script src="mapkit.js?v=39"></script>
+  <script src="onway.js?v=39"></script>
+  <script src="brain.js?v=39"></script>
+  <script src="wish.js?v=39"></script>
+  <script src="booking.js?v=39"></script>
+  <script src="sync.js?v=39"></script>
+  <script src="tripmap.js?v=39"></script>
+  <script src="trip.js?v=39"></script>
 </body>
 </html>

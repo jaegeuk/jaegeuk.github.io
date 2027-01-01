@@ -63,15 +63,24 @@
   function over(t) { if (!t.start) return false; var p = t.start.split('-'), n = new Date(); return new Date(+p[0], p[1] - 1, +p[2] + t.days.length) <= new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
   function byStart(a, b) { return (a.start || '9999') < (b.start || '9999') ? -1 : (a.start || '9999') > (b.start || '9999') ? 1 : 0; }
   function firstTrip() { return trips.filter(function (t) { return !over(t); }).sort(byStart)[0] || null; }       // the one under way, or the next
-  function renderPast() {
-    var l = guest ? [] : trips.filter(over).sort(byStart).reverse(), ul = $('past-list');
-    $('past').hidden = !l.length; $('past-sum').textContent = '지난 여행 (' + l.length + ')'; ul.textContent = '';
+  // closing a trip only puts it away: the page then shows the list, also the next time it is opened
+  var SHUT = 'places-trip-closed';
+  function shut(v) { try { if (v === undefined) return localStorage.getItem(SHUT) === '1'; if (v) localStorage.setItem(SHUT, '1'); else localStorage.removeItem(SHUT); } catch (e) { /* this visit only */ } return !!v; }
+  function opening() { return shut() ? null : firstTrip(); }
+  function showTrip(t) { cur = t; day = 0; cur.days.forEach(function (d, i) { if (isToday(i)) day = i; }); msg(''); render(); document.querySelector('.p-side').scrollTop = 0; }
+  function tripRows(ul, l) {
+    ul.textContent = '';
     l.forEach(function (t) {
-      var b = btn('p-hit', '', function () { cur = t; day = 0; msg(''); render(); document.querySelector('.p-side').scrollTop = 0; });
-      b.appendChild(el('strong', '', t.place)); b.appendChild(el('span', 'p-meta', t.start.replace(/-/g, '.') + ' · ' + t.days.length + '일 · ' + t.days.reduce(function (n, d) { return n + d.length; }, 0) + '곳'));
+      var b = btn('p-hit', '', function () { showTrip(t); });
+      b.appendChild(el('strong', '', t.place)); b.appendChild(el('span', 'p-meta', (t.start ? t.start.replace(/-/g, '.') + ' · ' : '') + t.days.length + '일 · ' + t.days.reduce(function (n, d) { return n + d.length; }, 0) + '곳'));
       if (t === cur) b.setAttribute('aria-current', 'true');
       ul.appendChild(el('li')).appendChild(b);
     });
+  }
+  function renderPast() {
+    var l = guest ? [] : trips.filter(over).sort(byStart).reverse(), next = cur || guest ? [] : trips.filter(function (t) { return !over(t); }).sort(byStart);
+    $('past').hidden = !l.length; $('past-sum').textContent = '지난 여행 (' + l.length + ')'; tripRows($('past-list'), l);
+    $('mine').hidden = !next.length; tripRows($('mine-list'), next);
   }
   function dayName(i) { var d = dayDate(i); return (i + 1) + '일차' + (d ? ' ' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + DAYS[d.getDay()] + ')' : ''); }
 
@@ -91,7 +100,8 @@
   function render() {
     $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat-form').style.display = $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none'; $('chat').parentNode.classList.toggle('solo', !cur || guest);
     layer.clearLayers(); window.TripMap.clear(); renderPast();
-    if (!cur) { msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
+    if (cur && !guest) shut(false);
+    if (!cur) { inView = []; if (shut() && !$('mine').hidden) return; msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
     day = Math.min(day, cur.days.length - 1);
     var sel = $('trips'); sel.textContent = '';
     (guest ? [cur] : trips.filter(function (t) { return !over(t) || t === cur; }).sort(byStart)).forEach(function (t) { var o = el('option', '', t.place + (t.start ? ' · ' + t.start.replace(/-/g, '.') : '') + (over(t) ? ' (지난 여행)' : '')); o.value = t.id; sel.appendChild(o); });
@@ -606,6 +616,12 @@
     }).catch(function () { msg('저장했어요. 호텔 위치는 지금 못 찾았어요.'); });
   });
 
+  $('close').addEventListener('click', function () {
+    if (talking || working > 0) { msg('답이 나온 뒤에 닫아 주세요.'); return; }
+    var was = cur, mine1 = !guest; if (guest) { guest = false; history.replaceState(null, '', location.pathname); }
+    shut(true); cur = null; day = 0; offered = null; render(); document.querySelector('.p-side').scrollTop = 0;
+    if (mine1) msg('"' + was.place + '" 여행을 닫았어요. 저장돼 있으니 아래에서 누르면 다시 열려요.');
+  });
   $('trips').addEventListener('change', function () { var id = this.value; cur = trips.filter(function (t) { return t.id === id; })[0] || cur; day = 0; msg(''); render(); });
 
   /* ---- suggestions from OpenStreetMap (Overpass) ---- */
@@ -1736,7 +1752,7 @@
   function start() {
     var m = location.hash.match(/^#t=(.+)$/);
     if (location.hash === '#plan') { guest = false; cur = null; if (takeOver()) return; }
-    guest = false; cur = firstTrip(); day = 0; msg('');
+    guest = false; cur = opening(); day = 0; msg('');
     if (!m) {
       if (cur) cur.days.forEach(function (d, i) { if (isToday(i)) day = i; });      // during a trip, open on today
       render();
@@ -1764,7 +1780,7 @@
     reload: function () {
       var id = cur && cur.id; loadTrips(); loadMine([]);
       if (guest) return;
-      cur = trips.filter(function (t) { return t.id === id; })[0] || firstTrip(); if (!cur || cur.id !== id) day = 0;
+      cur = trips.filter(function (t) { return t.id === id; })[0] || opening(); if (!cur || cur.id !== id) day = 0;
       render();
     },
     status: showBak
