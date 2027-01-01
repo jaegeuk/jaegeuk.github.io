@@ -359,7 +359,8 @@
     }, Promise.resolve());
   }
   function findAirport(text, i, leaving, there) {
-    var code = (/\b([A-Z]{3})\b/.exec(text || '') || [])[1], by = code ? K.osm('nwr["aeroway"="aerodrome"]["iata"="' + code + '"]', 3).then(function (l) {
+    var known1 = window.Airports.find(text, null); if (known1.length === 1) return Promise.resolve(known1[0]);      // a city with several is not a sure thing
+    var code = window.Airports.code(text), by = code ? K.osm('nwr["aeroway"="aerodrome"]["iata"="' + code + '"]', 3).then(function (l) {
       var e = l[0], c = e && (e.center || e), p = c && K.okPos(c.lat, c.lon); return p && e.tags && e.tags.name ? { name: e.tags.name, p: p } : null;
     }).catch(function () { return null; }) : Promise.resolve(null);
     return by.then(function (r) { return r || !there ? r : airport(text || '공항', i, leaving); });
@@ -1483,7 +1484,14 @@
   }
   function airport(q, i, leaving) {
     var f = flightOn(i, leaving), h = hotel(i) || hotel(i - 1) || cur.info.filter(function (b) { return b.type === 'stay' && b.lat != null; })[0], near = h ? at(h) : cur.lat != null ? [cur.lat, cur.lng] : null;
-    var own = q.replace(/국제|공항|international|airport|에서|까지/gi, ' ').trim(), city = f ? leaving ? f.from : f.to : '', code = (/\b([A-Z]{3})\b/.exec(own) || /\b([A-Z]{3})\b/.exec(city || '') || [])[1] || '', us = !!h && !!K.usAddress(h.addr || h.spot || '');
+    var own = window.Airports.words(q).join(' '), city = f ? leaving ? f.from : f.to : '', code = window.Airports.code(q) || (own ? '' : window.Airports.code(city)), us = !!h && !!K.usAddress(h.addr || h.spot || '');
+    // named outright: it may well be far from the trip, such as the one at home
+    if (own || code) {
+      var mine1 = [].concat.apply([], cur.days).filter(function (s) { return s.lat != null && own && AIRPORT.test(s.name) && window.Match.covers(own, s.name) >= 0.9; })[0], sure = window.Airports.find(code && !own ? code : q, near)[0];
+      if (mine1 || sure) return Promise.resolve({ name: mine1 ? mine1.name.replace(ENDING, '') : sure.name, p: mine1 ? at(mine1) : sure.p, flight: f });
+    }
+    // just "the airport": the well-known one close by
+    var by1 = !own && !code && !city && near && (us || !h) ? window.Airports.near(near) : null; if (by1) return Promise.resolve({ name: by1.name, p: by1.p, flight: f });
     var ask1 = near ? K.osm('nwr["aeroway"="aerodrome"]["iata"](around:120000,' + near[0].toFixed(4) + ',' + near[1].toFixed(4) + ')', 60) : Promise.resolve([]);
     return ask1.catch(function () { return []; }).then(function (l) {
       l = l.map(function (e) { var t = e.tags || {}, c = e.center || e, p = K.okPos(c.lat, c.lon), name = t.name || ''; return p && name ? { name: name, iata: t.iata, icao: t.icao || '', p: p, all: [name, t['name:en'], t['name:ko'], t.official_name, t.city_served, t.iata].filter(Boolean).join(' '), big: /international|국제|国際/i.test([name, t['name:en'], t['aerodrome:type'], t.official_name].join(' ')) ? 1 : 0, far: map.distance(p, near) } : null; }).filter(Boolean);
@@ -1491,8 +1499,20 @@
       var hit = l.filter(function (x) { return code && x.iata === code; })[0] || fit(own).sort(order)[0] || fit(city).sort(order)[0];
       if (!hit && !own) hit = l.filter(function (x) { return !us || /^[KP]/.test(x.icao); }).sort(order)[0];      // not the one across the border
       if (hit) return { name: hit.name, p: hit.p, flight: f };
+      if (own) return farAirport(q, own).then(function (x) { return x || slow(); }).then(function (x) { return x && { name: x.name, p: x.p, flight: f }; });
+      return slow();
+      function slow() {
       var t = own ? q : city ? city + ' airport' : ''; if (!t) return null;
       return locate(/공항|airport/i.test(t) ? t : t + ' airport', near).then(function (x) { return x && (!near || map.distance(x.p, near) < 200000) ? { name: own || city + ' Airport', p: x.p, flight: f } : null; });
+      }
+    });
+  }
+  // an airport that is not in the list: only something that is an airport and has that name
+  function farAirport(q, own) {
+    var name = q.split(/[,(]/)[0].trim(), fits = function (n, kind) { return /aerodrome|airport|aeroway/i.test(kind) && window.Match.covers(own, n) >= 0.6; };
+    return K.lookup(name).catch(function () { return []; }).then(function (l) {
+      var x = l.filter(function (r) { return fits([r.name, r.display_name].join(' '), [r.category, r.type].join(' ')); })[0], p = x && K.okPos(x.lat, x.lon); if (p) return { name: x.name || name, p: p };
+      return K.search(name, null, false).catch(function () { return []; }).then(function (m) { var y = m.filter(function (r) { return fits(r.name, r.type); })[0]; return y ? { name: y.name, p: [y.lat, y.lng] } : null; });
     });
   }
   // a booking's time as the clock on the wall there
