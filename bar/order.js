@@ -29,7 +29,7 @@
   /* ---- bartender side ---- */
   var host = {
     on: load('ohbar-host-on', false), active: false, why: '', state: 'off',   /* off | wait | ready | busy */
-    orders: load('ohbar-orders', []), change: function () {}, fresh: function () {}
+    orders: load('ohbar-orders', []), change: function () {}, fresh: function () {}, cancelled: function () {}
   };
   var hp = null, conns = [], timer = 0, lock = null;
   host.code = function () {
@@ -38,7 +38,7 @@
     return c;
   };
   host.adopt = function (c) { save('ohbar-code', c); };
-  var peerState = 'off', mail = null, taken = load('ohbar-taken', []);
+  var peerState = 'off', mail = null, taken = load('ohbar-taken', []), gone = load('ohbar-gone', []);   /* gone: no longer listed here, but the guest may still ask how it ended */
   function hstate(s) { if (s) peerState = s; var was = host.state; host.state = !host.on ? 'off' : mail && mail.ok() ? 'ready' : peerState; if (was !== host.state || s) host.change(); }
   function listen() {
     if (mail || !window.OHBOX || !window.crypto || !crypto.subtle) return;
@@ -46,7 +46,7 @@
       up: function () {}, stored: function () {}, change: function () { hstate(); },
       got: function (name, m) {
         if (name === 'h') { receive({ send: function () {} }, { t: 'hello', gid: m.gid }); tell(text(m.gid, 20), true); return; }
-        if (m.t !== 'order' || name !== 'o/' + m.id) return;
+        if ((m.t !== 'order' && m.t !== 'cancel') || name !== 'o/' + m.id) return;
         mail.drop(name);
         if (!(Date.now() - m.at < 12 * 3600e3)) return;
         receive({ send: function () {} }, m);
@@ -55,7 +55,7 @@
     });
   }
   function mine(gid) {
-    return { t: 'state', v: Date.now(), orders: host.orders.filter(function (o) { return o.gid === gid; }).map(function (o) { return { id: o.id, status: o.status }; }) };
+    return { t: 'state', v: Date.now(), orders: host.orders.filter(function (o) { return o.gid === gid; }).map(function (o) { return { id: o.id, status: o.status }; }).concat(gone.filter(function (o) { return o.gid === gid; }).map(function (o) { return { id: o.id, status: o.status }; })) };
   }
   var due = {};
   function post_(gid) {                       /* several brokers bring the same message: answer once */
@@ -71,12 +71,27 @@
   function fresh() { host.orders = load('ohbar-orders', host.orders); }
   function keep() { save('ohbar-orders', host.orders); host.change(); }
   function text(v, n) { return typeof v === 'string' ? v.trim().slice(0, n) : ''; }
+  function bury(l) { gone = gone.concat(l.map(function (o) { return { id: o.id, gid: o.gid, status: o.status }; })).slice(-100); save('ohbar-gone', gone); }
+  /* a guest may take an order back until the bartender starts on it */
+  function cancel(gid, id) {
+    if (!id) return;
+    var o = host.orders.filter(function (x) { return x.id === id; })[0];
+    if (o) {
+      if (o.gid !== gid || o.status !== 'new') return;
+      o.status = 'cancelled'; o.byGuest = true;
+      keep(); host.cancelled(o);
+    } else if (taken.indexOf(id) < 0) {
+      taken.push(id); save('ohbar-taken', taken);
+      bury([{ id: id, gid: gid, status: 'cancelled' }]);
+    }
+  }
   function receive(c, m) {
     if (!m || typeof m !== 'object') return;
     fresh();
     var gid = text(m.gid, 20);
     if (!gid) return;
     c.gid = gid;
+    if (m.t === 'cancel') cancel(gid, text(m.id, 20));
     if (m.t === 'order' && Array.isArray(m.items)) {
       var id = text(m.id, 20), items = [];
       m.items.slice(0, 40).forEach(function (i) {
@@ -168,13 +183,14 @@
   };
   host.clear = function () {
     fresh();
+    bury(host.orders.filter(function (o) { return o.status === 'done' || o.status === 'cancelled'; }));
     host.orders = host.orders.filter(function (o) { return o.status === 'new' || o.status === 'making'; });
     keep();
   };
   host.waiting = function () { return host.orders.filter(function (o) { return o.status === 'new'; }).length; };
 
   /* ---- guest side ---- */
-  var me = { state: 'wait', why: '', change: function () {},    /* wait | ready | closed | blocked */
+  var me = { state: 'wait', why: '', change: function () {}, done: function () {},    /* wait | ready | closed | blocked */
     orders: load('ohbar-my-orders', []).filter(function (o) { return Date.now() - o.at < 12 * 3600e3; }) };
   var gp = null, link = null, to = '', gt = 0, gid = load('ohbar-gid', null), pending = null;
   if (!gid) { gid = random(12); save('ohbar-gid', gid); }
@@ -190,11 +206,11 @@
   }
   function hello() { if (post && post.ok()) { if (now_() - answered > 75000 || !asked) asked = now_(); post.put('h', { gid: gid }, false); } }
   function now_() { return Date.now(); }
-  function letter(o) { return { t: 'order', gid: gid, id: o.id, items: o.items, name: o.name, note: o.note, at: o.at }; }
+  function letter(o) { return o.cancel ? { t: 'cancel', gid: gid, id: o.id, at: now_() } : { t: 'order', gid: gid, id: o.id, items: o.items, name: o.name, note: o.note, at: o.at }; }
   function resend() {
     if (!post) return;
     if (last && pending) post.put('o/' + last.id, letter(last), true);
-    me.orders.forEach(function (o) { if (o.status === 'sent') post.put('o/' + o.id, letter(o), true); });
+    me.orders.forEach(function (o) { if (o.status === 'sent' || o.cancel) post.put('o/' + o.id, letter(o), true); });
   }
   function mailbox() {
     if (post || !window.OHBOX || !window.crypto || !crypto.subtle) return;
@@ -222,18 +238,25 @@
     if (!old) answered = Date.now();
     if (m.v < version) { gstate(); return; }
     version = m.v || version;
+    var ready = [];
     m.orders.forEach(function (s) {
       if (last && s.id === last.id) { file(s.status); finish(true); }
-      me.orders.forEach(function (o) { if (o.id === s.id) o.status = s.status; });
+      me.orders.forEach(function (o) {
+        if (o.id !== s.id) return;
+        if (s.status === 'done' && o.status !== 'done') ready.push(o);
+        o.status = s.status;
+        if (o.cancel && s.status !== 'new') { o.cancel = false; o.late = s.status !== 'cancelled'; }
+      });
     });
     save('ohbar-my-orders', me.orders);
     gstate(); me.change();
+    if (ready.length) me.done(ready);
   }
   var last = null;                            /* the order not confirmed yet */
   function direct() {
     if (!link || !link.open) return;
     if (last && pending) link.send(letter(last));
-    me.orders.forEach(function (o) { if (o.status === 'sent') link.send(letter(o)); });
+    me.orders.forEach(function (o) { if (o.status === 'sent' || o.cancel) link.send(letter(o)); });
   }
   /* the bar's own browser: hand the order over without any network */
   function local() { return !to || (to === load('ohbar-code', null) && load('ohbar-host-on', false)); }
@@ -268,6 +291,17 @@
     c.on('data', function (m) { c.answered = true; heard(m); });
     c.on('close', function () { if (c === link) { link = null; answered = 0; hello(); gstate(); retry(3000); } });
   }
+  me.cancel = function (id) {
+    var o = me.orders.filter(function (x) { return x.id === id; })[0];
+    if (!o || (o.status !== 'sent' && o.status !== 'new')) return;
+    o.cancel = true; save('ohbar-my-orders', me.orders);
+    if (local()) receive({ send: heard }, letter(o));
+    else {
+      if (post) post.put('o/' + id, letter(o), true);      /* takes the place of an order still waiting there */
+      direct();
+    }
+    me.change();
+  };
   /* only this phone's list; the bar keeps its own. No id: everything finished */
   me.forget = function (id) {
     me.orders = me.orders.filter(function (o) { return id ? o.id !== id : o.status !== 'done' && o.status !== 'cancelled'; });

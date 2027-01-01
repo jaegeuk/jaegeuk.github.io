@@ -1,6 +1,6 @@
 /* Oh Bar service worker: makes the page installable. Network first, so updates show
    at once; falls back to the last copy when offline (menu and recipes keep working). */
-var CACHE = 'ohbar-v2';
+var CACHE = 'ohbar-v3';
 var SHELL = ['./', 'bar.css', 'bar.js', 'order.js', 'relay.js', 'drinks.js', '../style.css', '../tv/qr.js', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
@@ -26,5 +26,13 @@ self.addEventListener('fetch', function (e) {
     return caches.open(CACHE).then(function (c) {
       return c.match(key).then(function (m) { return m || (e.request.mode === 'navigate' ? c.match('./') : null) || Response.error(); });
     });
+  }));
+});
+/* "your drink is ready": back to the page that ordered it */
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (l) {
+    var c = l.filter(function (w) { return w.url === e.notification.data; })[0];
+    return c ? c.focus() : self.clients.openWindow(e.notification.data);
   }));
 });
