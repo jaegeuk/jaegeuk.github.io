@@ -1,7 +1,7 @@
 /* 블록 쌓기 service worker: makes the game installable. Network first, so updates show
    at once; falls back to the last copy when offline, where the whole game still works. */
 var CACHE = 'blocks-v1';
-var SHELL = ['./', 'blocks.css', 'board.js', 'blocks.js', 'scene.js', 'sound.js', 'display.woff2', 'manifest.webmanifest', 'icon-192.png', '../pad.js', '../../style.css'];
+var SHELL = ['./', 'blocks.css', 'board.js', 'blocks.js', 'net.js', 'scene.js', 'sound.js', 'display.woff2', 'manifest.webmanifest', 'icon-192.png', '../pad.js', '../../tv/qr.js', '../../style.css'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
   self.skipWaiting();

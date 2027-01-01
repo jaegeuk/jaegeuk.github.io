@@ -1,0 +1,201 @@
+/* Rooms: every player on their own phone or computer. One device hosts, the others connect to it
+   directly over WebRTC (PeerJS, as in bar/ and karaoke/). Nothing is stored on a server.
+   Each device runs its own board (board.js); this file carries small pictures of the boards,
+   the rows sent to rivals, who is out, and who won. The host decides the last three. */
+(function () {
+  'use strict';
+  var PREFIX = 'jaegeuk-blocks-', LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+  var SRI = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
+  var MAX = 6, TICK = 150, SILENT = 15000, GRACE = 8000;
+  var R = { state: 'off', why: '', host: false, code: '', me: -1, players: [], playing: false, max: MAX };   /* state: off, wait, ready, lost */
+  var on = {}, peer = null, link = null, links = [], round = 0, loop = 0, timer = 0, gid = '', tries = 0, lock = null, heard = 0, pinged = 0, board = null;
+
+  function num(v, lo, hi) { return typeof v === 'number' && v % 1 === 0 && v >= lo && v <= hi ? v : null; }
+  function grid(v) { return typeof v === 'string' && v.length === Board.W * Board.H && /^[0-7]*$/.test(v) ? v : ''; }
+  function change() { if (on.change) on.change(); }
+  function set(s, why) { R.state = s; R.why = why || ''; change(); }
+  function lib(ok, fail) {
+    if (window.Peer) { ok(); return; }
+    var s = document.createElement('script');
+    s.src = LIB; s.integrity = SRI; s.crossOrigin = 'anonymous';
+    s.onload = ok; s.onerror = function () { s.remove(); fail(); };
+    document.head.appendChild(s);
+  }
+  function awake() {                     /* keep the screen on while in a room */
+    if (R.state === 'off' || lock || !navigator.wakeLock || document.hidden) return;
+    navigator.wakeLock.request('screen').then(function (l) { if (R.state === 'off') { l.release(); return; } lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
+  }
+  function player(no) { return R.players.filter(function (p) { return p.no === no; })[0]; }
+  function add(no, id) { var p = { no: no, id: id, wins: 0, alive: false, grid: '', score: 0, top: Board.H, owed: 0, seen: Date.now(), link: null, gone: 0 }; R.players.push(p); R.players.sort(function (a, b) { return a.no - b.no; }); return p; }
+
+  /* ---- host ---- */
+  function tell(p, m) { if (p.link && p.link.open) p.link.send(m); }
+  function all(m) { R.players.forEach(function (p) { tell(p, m); }); }
+  function room() {
+    var l = R.players.map(function (p) { return [p.no, p.wins]; });
+    R.players.forEach(function (p) { tell(p, { t: 'room', you: p.no, r: round, playing: R.playing, l: l }); });
+    change();
+  }
+  function drop(p) { p.alive = false; R.players = R.players.filter(function (q) { return q !== p; }); if (p.link) p.link.close(); room(); judge(); }
+  function judge() {
+    if (!R.playing) return;
+    var left = R.players.filter(function (p) { return p.alive; });
+    if (left.length > 1) return;
+    R.playing = false;
+    var w = left[0] || R.last; if (w) w.wins++;
+    all({ t: 'all', r: round, l: R.players.map(pack) });
+    all({ t: 'end', r: round, win: w ? w.no : -1 }); room();
+    if (on.end) on.end(w ? w.no : -1);
+  }
+  function out(p) { if (p.alive) { p.alive = false; R.last = p; judge(); } }
+  /* rows go to the rival who is doing best: the lowest pile, counting what is already on its way */
+  function pass(from, n) {
+    var to = R.players.filter(function (p) { return p.alive && p !== from; }).sort(function (a, b) { return (b.top - b.owed) - (a.top - a.owed); })[0];
+    if (!to) return;
+    to.owed += n;
+    if (to.no === R.me) on.take(n); else tell(to, { t: 'take', r: round, n: n });
+  }
+  function pack(p) { return [p.no, p.grid, p.score, p.alive ? 1 : 0]; }
+  function welcome(c) {
+    if (links.length > 20) { c.close(); return; }
+    links.push(c);
+    c.on('close', function () { links = links.filter(function (x) { return x !== c; }); var p = R.players.filter(function (p) { return p.link === c; })[0]; if (p) { p.link = null; p.gone = Date.now(); } });
+    c.on('data', function (m) {
+      if (!m || typeof m !== 'object') return;
+      var p = R.players.filter(function (p) { return p.link === c; })[0];
+      if (m.t === 'hi' && !p) {
+        var id = typeof m.id === 'string' ? m.id.slice(0, 20) : ''; if (!id) return;
+        p = R.players.filter(function (q) { return q.id === id && q.no !== R.me; })[0];
+        if (!p) {
+          var no = 0; while (player(no)) no++;
+          if (no >= MAX) { c.send({ t: 'full' }); setTimeout(function () { c.close(); }, 500); return; }
+          p = add(no, id);
+        } else if (p.link) { var old = p.link; p.link = null; old.close(); }
+        p.link = c; p.gone = 0; p.seen = Date.now(); room(); return;
+      }
+      if (!p) return;
+      p.seen = Date.now();
+      if (m.t === 'bye') { drop(p); return; }
+      if (m.r !== round || !R.playing || !p.alive) return;
+      if (m.t === 's') { p.grid = grid(m.g) || p.grid; p.score = num(m.p, 0, 1e9) || 0; p.top = num(m.top, 0, Board.H) || 0; p.owed = num(m.owed, 0, 999) || 0; if (m.o) out(p); }
+      else if (m.t === 'x' && num(m.n, 1, 6)) pass(p, m.n);
+    });
+  }
+  function open() {
+    lib(function () {
+      if (!R.host || R.state === 'off' || peer) return;
+      var p = peer = new Peer(PREFIX + R.code);
+      p.on('open', function () { if (p === peer) set('ready'); });
+      p.on('connection', function (c) { if (p === peer) welcome(c); });
+      p.on('disconnected', function () { if (p === peer) setTimeout(function () { if (p === peer && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); });
+      p.on('error', function (e) {
+        if (p !== peer) return;
+        if (e.type === 'unavailable-id' && R.state === 'wait') { peer = null; p.destroy(); R.code = code(); open(); }
+        else if (p.destroyed || R.state === 'wait') { peer = null; p.destroy(); if (R.players.length < 2) { stop(); set('lost', 'network'); } }
+      });
+    }, function () { stop(); set('lost', 'network'); });
+  }
+  function code() { var a = new Uint32Array(1); crypto.getRandomValues(a); return String(10000 + a[0] % 90000); }
+
+  /* ---- guest ---- */
+  function dial() {
+    clearTimeout(timer);
+    lib(function () {
+      if (R.host || R.state === 'off' || R.state === 'lost') return;
+      if (peer) { var q = peer; peer = null; q.destroy(); }
+      var p = peer = new Peer();
+      timer = setTimeout(function () { if (p === peer) retry('network'); }, 9000);
+      p.on('open', function () {
+        if (p !== peer) return;
+        var c = link = p.connect(PREFIX + R.code, { reliable: true });
+        c.on('open', function () { c.send({ t: 'hi', id: gid }); });
+        c.on('data', function (m) { if (c === link) listen(m); });
+        c.on('close', function () { if (c === link) retry('closed'); });
+      });
+      p.on('error', function (e) { if (p === peer) retry(e.type === 'peer-unavailable' ? 'noroom' : 'network'); });
+    }, function () { retry('network'); });
+  }
+  function retry(why) {
+    clearTimeout(timer); link = null;
+    if (R.state === 'off' || R.state === 'lost') return;
+    if (++tries > (why === 'noroom' && R.me < 0 ? 1 : 4)) { stop(); set('lost', why); return; }
+    R.state = 'wait'; change(); timer = setTimeout(dial, 1200);
+  }
+  function listen(m) {
+    if (!m || typeof m !== 'object') return;
+    heard = Date.now();
+    if (m.t === 'full') { stop(); set('lost', 'full'); return; }
+    if (m.t === 'closed') { stop(); set('lost', 'closed'); return; }
+    if (m.t === 'room' && Array.isArray(m.l)) {
+      clearTimeout(timer); tries = 0; R.me = num(m.you, 0, MAX - 1); R.playing = !!m.playing;
+      var was = R.players; R.players = [];
+      m.l.slice(0, MAX).forEach(function (q) {
+        var no = Array.isArray(q) ? num(q[0], 0, MAX - 1) : null; if (no === null || player(no)) return;
+        var old = was.filter(function (p) { return p.no === no; })[0], p = add(no, ''); if (old) { p.grid = old.grid; p.score = old.score; p.alive = old.alive; }
+        p.wins = num(q[1], 0, 9999) || 0;
+      });
+      set('ready');
+    } else if (m.t === 'start' && num(m.seed, 1, 2147483646)) { begin(m.r, m.seed); }
+    else if (m.r !== round) return;
+    else if (m.t === 'all' && Array.isArray(m.l)) {
+      m.l.slice(0, MAX).forEach(function (q) { var p = Array.isArray(q) && player(q[0]); if (p) { p.grid = grid(q[1]); p.score = num(q[2], 0, 1e9) || 0; p.alive = !!q[3]; } });
+      if (on.boards) on.boards();
+    } else if (m.t === 'take' && num(m.n, 1, 6)) { if (on.take) on.take(m.n); }
+    else if (m.t === 'end') { R.playing = false; if (on.end) on.end(num(m.win, 0, MAX - 1)); }
+  }
+
+  /* ---- both ---- */
+  function begin(r, seed) {
+    round = r; R.playing = true;
+    R.players.forEach(function (p) { p.alive = true; p.grid = ''; p.score = 0; p.top = Board.H; p.owed = 0; p.seen = Date.now(); });
+    on.start(seed);
+  }
+  function beat() {
+    var b = board && board(), now = Date.now(), s = b && { t: 's', r: round, g: b.snap(), p: b.score, top: b.top(), owed: b.owed(), o: b.isOver() ? 1 : 0 };
+    if (!R.host) {
+      if (link && link.open) { if (R.playing && s) link.send(s); else if (now - pinged > 3000) { pinged = now; link.send({ t: 'ping' }); } }
+      if (R.state === 'ready' && heard && now - heard > SILENT) { heard = now; if (link) { var l = link; link = null; l.close(); } retry('closed'); }
+      return;
+    }
+    R.players.slice().forEach(function (p) {
+      if (p.no === R.me) return;
+      if ((p.gone && now - p.gone > GRACE) || now - p.seen > SILENT) drop(p);
+    });
+    if (R.playing && s) {
+      var me = player(R.me); me.grid = s.g; me.score = s.p; me.top = s.top; me.owed = s.owed;
+      all({ t: 'all', r: round, l: R.players.map(pack) }); if (on.boards) on.boards();
+      if (s.o) out(me);
+    } else if (now - heard > 3000) { heard = now; all({ t: 'ping' }); }
+  }
+  function stop() {
+    clearInterval(loop); clearTimeout(timer); loop = 0;
+    var p = peer, l = link; peer = link = null; links = [];
+    R.players = []; R.me = -1; R.playing = false; R.host = false; R.state = 'off';
+    if (lock) { lock.release(); lock = null; }
+    if (p) setTimeout(function () { if (l) l.close(); p.destroy(); }, 300);      /* let the goodbye leave first */
+  }
+  function enter(events, get) { leave(); on = events; board = get; round = 0; tries = 0; heard = Date.now(); loop = setInterval(beat, TICK); R.state = 'wait'; R.why = ''; awake(); }
+  function leave() {
+    if (R.state === 'off' || R.state === 'lost') return;
+    if (R.host) all({ t: 'closed' }); else if (link && link.open) link.send({ t: 'bye' });
+    stop();
+  }
+  R.create = function (events, get) { enter(events, get); R.host = true; R.code = code(); R.me = 0; add(0, 'host'); change(); open(); };
+  R.join = function (c, events, get) {
+    enter(events, get); R.code = c;
+    try { gid = sessionStorage.getItem('blocks-id') || ''; } catch (e) { /* storage off */ }
+    if (!gid) { gid = code() + code(); try { sessionStorage.setItem('blocks-id', gid); } catch (e) { /* storage off */ } }
+    change(); dial();
+  };
+  R.leave = leave;
+  R.forget = function () { if (R.state === 'lost') R.state = 'off'; };
+  R.start = function () {
+    if (!R.host || R.playing || R.players.length < 2) return;
+    var seed = 1 + Math.floor(Math.random() * 2147483000); round++;
+    all({ t: 'start', r: round, seed: seed }); begin(round, seed); room();
+  };
+  R.send = function (n) { if (!R.playing) return; if (R.host) pass(player(R.me), n); else if (link && link.open) link.send({ t: 'x', r: round, n: n }); };
+  document.addEventListener('visibilitychange', awake);
+  window.addEventListener('pagehide', function (e) { if (!e.persisted) leave(); });
+  window.Room = R;
+})();

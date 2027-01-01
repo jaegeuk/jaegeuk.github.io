@@ -2,12 +2,13 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var TINTS = ['#f7bd45', '#5ab2f2', '#52cc98', '#f58a7a'], MAX = 4, COVER_AFTER = 1000;
+  var TINTS = ['#f7bd45', '#5ab2f2', '#52cc98', '#f58a7a', '#b394f0', '#f7a3c8'], MAX = 4, COVER_AFTER = 1000;
 
   /* ---- words ---- */
   var T = {
     ko: {
-      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', sent: '{n}줄 보냄!', together: '함께 하기', quit: '처음으로', back: '뒤로', seat: '회전 버튼으로 참가', kb1: '키보드 화살표', kb2: '키보드 A D W S', pad: '게임패드', win: '{p} 승리!', draw: '무승부', again2: '한 번 더', lead: '참가할 기기에서 회전 버튼을 누르세요. 최대 4명, 빠지려면 내리기 버튼.', devices: '키보드 1: ← → ↑ ↓, 바로 내리기 스페이스   ·   키보드 2: A D W S, 바로 내리기 F\n게임패드는 연결된 수만큼 함께 할 수 있습니다.', rule: '두 줄 이상 한꺼번에 채우면 상대에게 줄을 보냅니다. 마지막까지 남으면 승리.', install: '앱으로 설치', instIos: 'Safari의 공유 버튼을 누르고\n"홈 화면에 추가"를 고르세요.', instMac: '메뉴 막대에서 파일 →\n"Dock에 추가"를 고르세요.', instAny: '주소창 오른쪽의 설치 아이콘이나\n브라우저 메뉴의 "앱 설치"를 누르세요.\nChrome이나 Edge에서 됩니다.', begin: '일시정지 버튼(엔터)으로 시작', solohint: '혼자: {a}  ·  함께: {b}', overhint: '한 번 더: {a}  ·  처음으로: {b}', level: '단계', pause: '일시정지', resume: '계속하기',
+      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', sent: '{n}줄 보냄!', together: '함께 하기', quit: '처음으로', back: '뒤로', seat: '회전 버튼으로 참가', kb1: '키보드 화살표', kb2: '키보드 A D W S', pad: '게임패드', win: '{p} 승리!', draw: '무승부', again2: '한 번 더', lead: '참가할 기기에서 회전 버튼을 누르세요. 최대 4명, 빠지려면 내리기 버튼.', devices: '키보드 1: ← → ↑ ↓, 바로 내리기 스페이스   ·   키보드 2: A D W S, 바로 내리기 F\n게임패드는 연결된 수만큼 함께 할 수 있습니다.', rule: '두 줄 이상 한꺼번에 채우면 상대에게 줄을 보냅니다. 마지막까지 남으면 승리.', install: '앱으로 설치', tabNet: '각자 폰으로', tabLocal: '한 화면에서', netLead: '각자 자기 폰이나 컴퓨터로 겨룹니다. 최대 6명.', make: '방 만들기', or: '친구가 만든 방이 있으면 코드를 넣으세요', join: '참가', codeL: '방 코드', scan: '친구 폰의 카메라로 찍으면 들어옵니다', share: '링크 보내기', copied: '링크를 복사했습니다', shareText: '블록 쌓기 같이 하자! 방 코드 {c}', waitNet: '연결하는 중…', hostWait: '다 모이면 시작을 누르세요.', guestWait: '{c}번 방에 들어왔습니다. 방을 만든 사람이 시작하면 바로 시작합니다.', guestBusy: '지금 게임 중입니다. 다음 판부터 함께 합니다.', meTag: '나', seatFree: '비어 있음', seatIn: '참가', leave: '나가기', outText: '남은 사람들이 겨루는 중입니다.', guestAgain: '방을 만든 사람이 다시 시작하면 이어집니다.', menu: '게임은 계속 진행 중입니다.', loneWin: '상대가 모두 나갔습니다.',
+      why: { noroom: '그 번호의 방이 없습니다. 코드를 확인해 주세요.', full: '방이 꽉 찼습니다.', closed: '방이 닫혔습니다.', network: '연결하지 못했습니다. 모두 같은 와이파이에 연결한 뒤 다시 해 보세요.' }, instIos: 'Safari의 공유 버튼을 누르고\n"홈 화면에 추가"를 고르세요.', instMac: '메뉴 막대에서 파일 →\n"Dock에 추가"를 고르세요.', instAny: '주소창 오른쪽의 설치 아이콘이나\n브라우저 메뉴의 "앱 설치"를 누르세요.\nChrome이나 Edge에서 됩니다.', begin: '일시정지 버튼(엔터)으로 시작', solohint: '혼자: {a}  ·  함께: {b}', overhint: '한 번 더: {a}  ·  처음으로: {b}', level: '단계', pause: '일시정지', resume: '계속하기',
       play: '시작', replay: '다시 하기', over: '끝', paused: '일시정지', newbest: '최고 기록!',
       intro: '한 줄을 빈틈없이 채우면\n배로 실어 보냅니다.', left: '왼쪽', right: '오른쪽', rotate: '회전', drop: '바로 내리기', down: '한 칸 내리기',
       keys: '← → 이동\n↑ 회전\n↓ 한 칸씩 내리기\n스페이스 바로 내리기\nP 일시정지 · M 소리',
@@ -19,7 +20,8 @@
       moveraw: '왼쪽 스틱은 바로 쓸 수 있습니다. 방향 버튼이 없으면 왼쪽·오른쪽은 건너뛰세요.', press: '시작: {b}', button: '버튼', axis: '축', lang: 'EN'
     },
     en: {
-      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', sent: '{n} sent!', together: 'Play together', quit: 'Title', back: 'Back', seat: 'Press rotate to join', kb1: 'Keyboard arrows', kb2: 'Keyboard A D W S', pad: 'Gamepad', win: '{p} wins!', draw: 'Draw', again2: 'Rematch', lead: 'Press rotate on each device that is playing. Up to 4 players; press drop to leave.', devices: 'Keyboard 1: ← → ↑ ↓, drop Space   ·   Keyboard 2: A D W S, drop F\nEvery connected gamepad can join.', rule: 'Clear two or more rows at once to send rows to a rival. The last one standing wins.', install: 'Install as an app', instIos: 'Tap Share in Safari,\nthen "Add to Home Screen".', instMac: 'In the menu bar choose File →\n"Add to Dock".', instAny: 'Use the install icon in the address bar\nor "Install app" in the browser menu.\nWorks in Chrome and Edge.', begin: 'Press pause (or Enter) to start', solohint: 'Alone: {a}  ·  Together: {b}', overhint: 'Rematch: {a}  ·  Title: {b}', level: 'Level', pause: 'Pause', resume: 'Resume',
+      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', sent: '{n} sent!', together: 'Play together', quit: 'Title', back: 'Back', seat: 'Press rotate to join', kb1: 'Keyboard arrows', kb2: 'Keyboard A D W S', pad: 'Gamepad', win: '{p} wins!', draw: 'Draw', again2: 'Rematch', lead: 'Press rotate on each device that is playing. Up to 4 players; press drop to leave.', devices: 'Keyboard 1: ← → ↑ ↓, drop Space   ·   Keyboard 2: A D W S, drop F\nEvery connected gamepad can join.', rule: 'Clear two or more rows at once to send rows to a rival. The last one standing wins.', install: 'Install as an app', tabNet: 'Own phones', tabLocal: 'One screen', netLead: 'Everyone plays on their own phone or computer. Up to 6.', make: 'Make a room', or: 'If a friend made a room, type its code', join: 'Join', codeL: 'Room code', scan: 'Scan with a friend\'s phone camera to come in', share: 'Send the link', copied: 'Link copied', shareText: 'Play Block Stack with me! Room {c}', waitNet: 'Connecting…', hostWait: 'Press Start when everybody is in.', guestWait: 'You are in room {c}. The game begins when its maker starts it.', guestBusy: 'A game is on. You join from the next one.', meTag: 'you', seatFree: 'free', seatIn: 'in', leave: 'Leave', outText: 'The others are still playing.', guestAgain: 'The next game begins when the room\'s maker starts it.', menu: 'The game goes on.', loneWin: 'Everybody else has left.',
+      why: { noroom: 'There is no room with that code.', full: 'The room is full.', closed: 'The room was closed.', network: 'Could not connect. Put everybody on the same Wi-Fi and try again.' }, instIos: 'Tap Share in Safari,\nthen "Add to Home Screen".', instMac: 'In the menu bar choose File →\n"Add to Dock".', instAny: 'Use the install icon in the address bar\nor "Install app" in the browser menu.\nWorks in Chrome and Edge.', begin: 'Press pause (or Enter) to start', solohint: 'Alone: {a}  ·  Together: {b}', overhint: 'Rematch: {a}  ·  Title: {b}', level: 'Level', pause: 'Pause', resume: 'Resume',
       play: 'Start', replay: 'Play again', over: 'Game over', paused: 'Paused', newbest: 'New best!',
       intro: 'Fill a row with no gaps\nto ship it out.', left: 'Left', right: 'Right', rotate: 'Rotate', drop: 'Drop', down: 'Down one',
       keys: '← → move\n↑ rotate\n↓ down one\nSpace drop\nP pause · M sound',
@@ -39,16 +41,18 @@
 
   /* ---- who is playing ---- */
   var state = 'ready';                   /* ready (title), lobby, playing, paused, over */
+  var online = false, mode = 'local', menu = false, holdTill = 0, counted = 0;      /* online: in a room (net.js) */
   var battle = false, seats = [], games = [], best = 0, record = false, note = '', overAt = 0, winner = null;
   try { best = +localStorage.getItem('blocks-best') || 0; } catch (e) { /* storage off */ }
 
+  var coarse = matchMedia('(pointer: coarse)').matches;
   function makeBoard(i) {
     var c = document.createElement('canvas'); c.id = i ? 'board' + (i + 1) : 'board'; c.setAttribute('role', 'img'); $('boards').appendChild(c);
     return Board.create({
       canvas: c, tint: TINTS[i], name: (i + 1) + 'P', words: function () { return T[lang]; },
       on: {
         sound: Sound.play,
-        rumble: function (ms, k) { var p = battle ? padOf(seats[i]) : -1; if (p !== null) Pads.rumble(ms, k, p); },
+        rumble: function (ms, k) { if (coarse && navigator.vibrate) navigator.vibrate(Math.min(ms, 120)); var p = battle ? padOf(seats[i]) : -1; if (p !== null) Pads.rumble(ms, k, p); },
         over: ended, send: send
       }
     });
@@ -56,25 +60,60 @@
   function boards(n) {
     while (games.length > n) $('boards').removeChild(games.pop().canvas);
     while (games.length < n) games.push(makeBoard(games.length));
-    document.body.classList.toggle('battle', battle);
+    document.body.classList.toggle('battle', battle); document.body.classList.toggle('online', online); $('rivals').hidden = !online;
+    games[0].paint(TINTS[online ? Math.max(0, Room.me) : 0]);
   }
   function padOf(seat) { return seat && seat.src[0] === 'p' ? +seat.src.slice(1) : null; }
   function alive() { return games.filter(function (b) { return !b.isOver(); }); }
   /* Rows go to the rival who is doing best: the lowest pile, counting what is already on its way. */
   function send(from, n) {
+    if (online) { Room.send(n); return; }
     var to = alive().filter(function (b) { return b !== from; }).sort(function (a, b) { return (b.top() - b.owed()) - (a.top() - a.owed()); })[0];
     if (to) to.receive(n);
   }
 
   function title() {
-    state = 'ready'; battle = false; seats = []; note = ''; $('lobby').hidden = true;
+    Room.leave(); online = menu = false; state = 'ready'; battle = false; seats = []; note = ''; $('lobby').hidden = true;
     boards(1); games[0].attract(); time(true); fit(); paintInfo(); paintCover();
   }
   function solo() {
     hint = '';
     battle = false; record = false; note = ''; state = 'playing'; boards(1); games[0].start(); time(true); fit(); paintInfo(); paintCover(); Sound.play('start');
   }
-  function lobby() { state = 'lobby'; seats = []; $('cover').hidden = true; $('lobby').hidden = false; paintLobby(); }
+  function lobby(m, keep) {
+    if (!keep) Room.forget();            /* an old message about a room that is gone */
+    mode = m; state = 'lobby'; seats = []; $('cover').hidden = true; $('lobby').hidden = false; paintLobby(); }
+
+  /* ---- a room with everybody on their own device ---- */
+  var EVENTS = {
+    change: function () {
+      if (Room.state === 'lost' && (online || state === 'lobby')) { if (online) { title(); lobby('net', true); } }
+      if (state === 'lobby') paintLobby(); else if (online) { paintCover(); paintRivals(); }
+    },
+    start: function (seed) {
+      online = true; battle = menu = false; note = ''; winner = null; state = 'playing'; $('lobby').hidden = true;
+      boards(1); games[0].start(seed); time(true); fit(); paintInfo(); paintCover(); paintRivals();
+      holdTill = performance.now() + 2400; counted = 4;
+    },
+    take: function (n) { games[0].receive(n); },
+    boards: paintRivals,
+    end: function (no) {
+      if (!online) return;
+      winner = no; menu = false; if (!games[0].isOver()) games[0].halt();
+      if (no === Room.me) { if (!Board.calm.matches) Scene.celebrate(7000); setTimeout(function () { Sound.play('clear', 4, 3); }, 500); }
+      state = 'over'; overAt = performance.now(); paintCover(); paintRivals();
+    }
+  };
+  function mine() { return online ? games[0] : null; }
+  function makeRoom() { Room.create(EVENTS, mine); paintLobby(); }
+  function joinRoom(c) { c = String(c).replace(/\D/g, ''); if (c.length !== 5) { $('n-code').focus(); return; } Room.join(c, EVENTS, mine); paintLobby(); }
+  function begin() { if (mode === 'net') Room.start(); else match(); }
+  function roomLink() { return location.origin + location.pathname + '?room=' + Room.code; }
+  function share() {
+    var d = { title: t('title'), text: t('shareText').replace('{c}', Room.code), url: roomLink() };
+    if (navigator.share && coarse) { navigator.share(d).catch(function () {}); return; }
+    navigator.clipboard.writeText(d.url).then(function () { $('n-share').textContent = t('copied'); setTimeout(function () { $('n-share').textContent = t('share'); }, 1800); }, function () {});
+  }
   function match() {
     if (seats.length < 2) return;
     var seed = 1 + Math.floor(Math.random() * 2147483000);
@@ -84,6 +123,7 @@
     time(true); paintInfo(); paintCover(); Sound.play('start');
   }
   function ended(b) {
+    if (online) { state = 'out'; overAt = performance.now(); paintCover(); return; }      /* the host says who won */
     if (!battle) {
       if (b.score > best) { best = b.score; record = true; if (!Board.calm.matches) Scene.celebrate(6000); try { localStorage.setItem('blocks-best', best); } catch (e) { /* storage off */ } }
     } else {
@@ -96,6 +136,7 @@
     state = 'over'; overAt = performance.now(); paintInfo(); paintCover();
   }
   function setPaused(p, why) {
+    if (online) return;                  /* the others play on */
     if (p && state === 'playing') state = 'paused';
     else if (!p && state === 'paused') state = 'playing';
     else return;
@@ -104,12 +145,13 @@
   }
   function ready4more() { return performance.now() - overAt > COVER_AFTER; }
   function main() {                      /* the big button */
+    if (online) { if (menu) { menu = false; paintCover(); } else if (state === 'over' && ready4more()) Room.start(); return; }
     if (state === 'paused') setPaused(false);
     else if (state === 'ready') solo();
     else if (state === 'over' && ready4more()) { if (battle) match(); else solo(); }
   }
   function other() {                     /* the second button */
-    if (state === 'ready') lobby(); else if (state === 'paused' || (state === 'over' && ready4more())) title();
+    if (online) title(); else if (state === 'ready') lobby(coarse ? 'net' : 'local'); else if (state === 'paused' || (state === 'over' && ready4more())) title();
   }
   function time(now) { Scene.time(games.reduce(function (m, b) { return Math.max(m, b.isDemo() ? 1 : b.level); }, 1), now); }
 
@@ -118,6 +160,13 @@
   function press(src, a) {
     if (a === 'down' && src[0] === 'k' && state !== 'playing') a = 'drop';      /* in the menus the down key stands for the drop button */
     Sound.wake();
+    if (online) {
+      if (a === 'pause' && (state === 'playing' || state === 'out')) { menu = !menu; paintCover(); }
+      else if (state === 'playing' && !menu && performance.now() >= holdTill) games[0].press(a);
+      else if (state === 'over' && (a === 'rotate' || a === 'pause')) main();
+      return;
+    }
+    if (state === 'lobby' && mode === 'net') { if (a === 'pause') begin(); return; }
     if (state === 'playing') {
       if (a === 'pause') { setPaused(true); return; }
       var i = battle ? seats.indexOf(seatOf(src)) : 0; if (games[i]) games[i].press(a);
@@ -127,7 +176,8 @@
       else if (a === 'rotate' && !s && seats.length < MAX) { seats.push({ src: src, id: idOf(src), wins: 0 }); Sound.play('land', true); paintLobby(); }
       else if (a === 'drop') { if (s) { seats.splice(seats.indexOf(s), 1); paintLobby(); } else if (!seats.length) title(); }
     } else if (a === 'rotate' || a === 'pause') main();
-    else if (a === 'drop' && (state === 'ready' || (state === 'over' && performance.now() - overAt > 2 * COVER_AFTER))) other();
+    else if (a === 'drop' && state === 'ready') lobby('local');
+    else if (a === 'drop' && state === 'over' && performance.now() - overAt > 2 * COVER_AFTER) other();
   }
   function release(src, a) { var i = battle ? seats.indexOf(seatOf(src)) : 0; if (games[i]) games[i].release(a); }
 
@@ -136,10 +186,11 @@
     KeyA: ['k2', 'left'], KeyD: ['k2', 'right'], KeyS: ['k2', 'down'], KeyF: ['k2', 'drop'], KeyW: ['k2', 'rotate']
   };
   document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') joinRoom($('n-code').value); if (e.code !== 'Escape') return; }
     if ($('setup').open || e.ctrlKey || e.metaKey || e.altKey) return;
     var onButton = e.target.closest && e.target.closest('button, a'), k = KEYS[e.code], enter = e.code === 'Enter' || e.code === 'Space';
     if (enter && onButton) return;
-    if (enter && state !== 'playing') { e.preventDefault(); if (!e.repeat) { Sound.wake(); if (state === 'lobby') { if (e.code === 'Enter') match(); } else main(); } return; }
+    if (enter && state !== 'playing') { e.preventDefault(); if (!e.repeat) { Sound.wake(); if (state === 'lobby') { if (e.code === 'Enter') begin(); } else main(); } return; }
     if (e.code === 'KeyM') { if (!e.repeat) mute(); return; }
     if (e.code === 'Escape' && state === 'lobby') { title(); return; }
     if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat && state !== 'lobby' && !(e.code === 'Escape' && state === 'ready')) press('k1', 'pause'); return; }
@@ -161,8 +212,9 @@
     b.addEventListener('click', function (e) { if (e.detail === 0) { down(); release('touch', a); } });   /* screen readers and keys */
   });
   function click(id, f) { $(id).addEventListener('click', function () { this.blur(); Sound.wake(); f(); }); }
-  click('go', main); click('alt', other); click('l-go', match); click('l-back', title); click('sound', mute);
-  click('pause', function () { setPaused(true); });
+  click('go', main); click('alt', other); click('l-go', begin); click('l-back', title); click('n-make', makeRoom); click('n-join', function () { joinRoom($('n-code').value); }); click('n-share', share);
+  click('tab-net', function () { if (mode !== 'net') lobby('net'); }); click('tab-local', function () { if (mode !== 'local') { Room.leave(); lobby('local'); } }); click('sound', mute);
+  click('pause', function () { if (online) press('touch', 'pause'); else setPaused(true); });
   click('lang', function () { lang = lang === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('lang', lang); } catch (e) { /* storage off */ } words(); });
   function mute() { Sound.toggle(); paintSound(); }
   function paintSound() { $('wave').style.display = Sound.on() ? '' : 'none'; $('mute').style.display = Sound.on() ? 'none' : ''; $('sound').setAttribute('aria-pressed', Sound.on()); }
@@ -286,6 +338,7 @@
 
   /* ---- laying out and painting the page ---- */
   function fit() {
+    if (online) paintRivals();           /* sets its size, which the bar on top depends on */
     var st = $('stage'), s = getComputedStyle(st), topbar = battle || matchMedia('(max-width: 700px)').matches, L = $('side-l'), R = $('side-r'), nx = $('next'), n = games.length;
     var d = window.devicePixelRatio || 1, q = topbar || innerHeight < 520 ? 10 : 24, gap = innerWidth < 700 ? 6 : 20;
     nx.width = q * 4 * d; nx.height = q * 2.4 * d; nx.style.width = q * 4 + 'px'; nx.style.height = q * 2.4 + 'px'; nx.q = q; nx.d = d; nx.name = null;
@@ -298,6 +351,26 @@
     ['left', 'top', 'width', 'height'].forEach(function (k) { c[k] = battle ? { left: 0, top: 0, width: '100%', height: '100%' }[k] : well[k] + 'px'; });
     Scene.resize(games[0].canvas.getBoundingClientRect().bottom, well.full * n + gap * (n - 1));
     paintNext();
+  }
+  /* ---- small pictures of the other boards ---- */
+  function paintRivals() {
+    if (!online) return;
+    var cv = $('rivals'), l = Room.players.filter(function (p) { return p.no !== Room.me; }), d = window.devicePixelRatio || 1, strip = matchMedia('(max-width: 700px), (max-height: 520px)').matches;
+    var cols = strip ? Math.max(1, l.length) : l.length > 1 ? 2 : 1, rows = Math.ceil(l.length / cols) || 1, gap = strip ? 4 : 10, W = Board.W, H = Board.H;
+    var c = strip ? 2.5 : Math.min(l.length > 4 ? 4.6 : 6, (176 - gap * (cols - 1)) / cols / W), lab = strip ? 0 : 20, w = W * c, h = H * c, full = cols * w + gap * (cols - 1), tall = rows * (h + lab) + gap * (rows - 1);
+    if (cv.width !== Math.round(full * d) || cv.height !== Math.round(tall * d)) { cv.width = Math.round(full * d); cv.height = Math.round(tall * d); cv.style.width = full + 'px'; cv.style.height = tall + 'px'; }
+    var g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, full, tall);
+    l.forEach(function (p, i) {
+      var x = (i % cols) * (w + gap), y = Math.floor(i / cols) * (h + lab + gap), dead = !p.alive, k, v;
+      if (lab) { g.font = '400 15px "Blocks Display", sans-serif'; g.textBaseline = 'middle'; g.fillStyle = TINTS[p.no]; g.fillText((p.no + 1) + 'P', x + 1, y + 9); g.fillStyle = '#fff'; g.font = '600 12px sans-serif'; g.fillText(p.score, x + 26, y + 10, w - 26); y += lab; }
+      g.fillStyle = 'rgba(18,26,58,0.92)'; g.fillRect(x, y, w, h);
+      if (dead) g.globalAlpha = 0.45;
+      for (k = 0; k < p.grid.length; k++) { v = +p.grid[k]; if (v) { g.fillStyle = Board.INK[dead ? 6 : v - 1]; g.fillRect(x + (k % W) * c, y + Math.floor(k / W) * c, c - 0.4, c - 0.4); } }
+      g.globalAlpha = 1; g.strokeStyle = dead ? '#76839f' : TINTS[p.no]; g.lineWidth = strip ? 1.5 : 2; g.strokeRect(x + g.lineWidth / 2, y + g.lineWidth / 2, w - g.lineWidth, h - g.lineWidth);
+      if (strip && !dead) { g.fillStyle = TINTS[p.no]; g.font = '400 10px "Blocks Display", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (p.top === undefined || !/[1-7]/.test(p.grid.slice(0, W * 5))) g.fillText((p.no + 1) + 'P', x + w / 2, y + 9); }
+      if (dead && p.grid) { g.fillStyle = '#fff'; g.font = '400 ' + (strip ? 11 : 20) + 'px "Blocks Display", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KO', x + w / 2, y + h / 2); }
+      g.textAlign = 'left';
+    });
   }
   function paintNext() {
     var nx = $('next'), g = nx.getContext('2d'), name = battle || state === 'ready' || state === 'lobby' ? '' : games[0].next();
@@ -312,7 +385,17 @@
     var m = (off ? 0 : b.progress() * 100) + '%'; if ($('meter').style.width !== m) $('meter').style.width = m;
     paintNext();
   }
+  function paintRoomCover() {
+    var end = state === 'over', show = menu || state === 'out' || end;
+    $('cover').hidden = !show || ((end || (state === 'out' && !menu)) && !ready4more());
+    $('pause').disabled = end; $('pause').style.opacity = 1; $('inst').hidden = true;
+    $('cover-title').textContent = end ? (winner === null || winner < 0 ? t('over') : t('win').replace('{p}', (winner + 1) + 'P')) : state === 'out' ? t('over') : t('title');
+    $('cover-text').textContent = end ? Room.players.map(function (p) { return (p.no + 1) + 'P' + (p.no === Room.me ? ' (' + t('meTag') + ')' : '') + ' ' + (p.no === Room.me ? games[0].score : p.score) + ' · ' + p.wins + (lang === 'ko' ? '승' : p.wins === 1 ? ' win' : ' wins'); }).join('\n') + (Room.players.length < 2 ? '\n' + t('loneWin') : Room.host ? '' : '\n' + t('guestAgain')) : state === 'out' ? t('outText') : t('menu');
+    $('go').hidden = state === 'out' || (end && (!Room.host || Room.players.length < 2)); $('go').textContent = end ? t('again2') : t('resume'); $('alt').textContent = t('leave');
+  }
   function paintCover() {
+    if (online) { paintRoomCover(); return; }
+    $('go').hidden = false;
     var p = battle ? null : firstPad(), quick = Pads.list()[0], b = games[0], text = '', on = state === 'playing';
     $('cover').hidden = on || state === 'lobby' || (state === 'over' && !ready4more());
     $('pause').disabled = !on; $('pause').style.opacity = on ? 1 : 0.45;
@@ -328,15 +411,28 @@
     $('go').textContent = state === 'ready' ? t('play') : state === 'over' ? t(battle ? 'again2' : 'replay') : t('resume');
     $('alt').textContent = state === 'ready' ? t('together') : t('quit');
   }
+  function paintRoom() {
+    var inside = Room.state === 'ready' || Room.state === 'wait', ready = Room.state === 'ready', host = Room.host;
+    $('n-idle').hidden = inside; $('n-room').hidden = !(ready && host); $('l-seats').hidden = !ready;
+    $('n-say').textContent = Room.state === 'wait' ? t('waitNet') : Room.state === 'lost' ? t('why')[Room.why] || '' : !ready ? t('netLead') : host ? t('hostWait') : t(Room.playing ? 'guestBusy' : 'guestWait').replace('{c}', Room.code);
+    $('n-say').classList.toggle('bad', Room.state === 'lost');
+    if (ready && host && $('n-qr').name !== Room.code) { $('n-qr').name = Room.code; $('n-qr').textContent = ''; window.TVQR.renderSvg($('n-qr'), roomLink(), { ecc: 'M', margin: 3 }); $('n-num').textContent = Room.code; }
+    $('l-go').hidden = !(ready && host); $('l-go').disabled = Room.players.length < 2;
+  }
   function paintLobby() {
+    var net = mode === 'net';
+    $('tab-net').setAttribute('aria-pressed', net); $('tab-local').setAttribute('aria-pressed', !net); $('l-net').hidden = !net; $('l-local').hidden = net; $('l-hint').hidden = net;
+    $('l-go').hidden = false; $('l-seats').hidden = false; if (net) paintRoom();
     var ol = $('l-seats'); ol.textContent = '';
-    for (var i = 0; i < MAX; i++) {
+    for (var i = 0; i < (net ? Room.max : MAX); i++) {
       var li = document.createElement('li'), n = document.createElement('b'), d = document.createElement('span'), s = seats[i];
       n.textContent = (i + 1) + 'P';
-      d.textContent = !s ? t('seat') : s.src === 'k1' ? t('kb1') : s.src === 'k2' ? t('kb2') : t('pad') + ' ' + (+s.src.slice(1) + 1);
+      if (net) s = Room.players.filter(function (p) { return p.no === i; })[0];
+      d.textContent = net ? t(!s ? 'seatFree' : s.no === Room.me ? 'meTag' : 'seatIn') : !s ? t('seat') : s.src === 'k1' ? t('kb1') : s.src === 'k2' ? t('kb2') : t('pad') + ' ' + (+s.src.slice(1) + 1);
       li.className = s ? 'in' : ''; li.style.setProperty('--tint', TINTS[i]); li.appendChild(n); li.appendChild(d); ol.appendChild(li);
     }
-    $('l-go').disabled = seats.length < 2;
+    if (!net) $('l-go').disabled = seats.length < 2;
+    ol.className = net ? 'six' : '';
   }
   function words() {
     document.documentElement.lang = lang;
@@ -354,18 +450,27 @@
     padInput();
     if ($('setup').open) setupFrame();
     games.forEach(function (b) {
-      if (state === 'playing' || b.isDemo()) b.step(dt);
+      if (b.isDemo() || (state === 'playing' && !(online && now < holdTill))) b.step(dt);
       if (state !== 'paused') { b.effects(dt); b.draw(); }
     });
+    if (online && counted > 0 && state === 'playing') {                    /* 3, 2, 1 */
+      var left = Math.ceil((holdTill - now) / 800);
+      if (left < counted) { counted = Math.max(0, left); if (counted > 0) { games[0].cheer(String(counted), 750); Sound.play('move'); } else Sound.play('start'); }
+    }
     if (state !== 'paused') { time(false); paintInfo(); }
-    if (state === 'over' && $('cover').hidden && ready4more()) paintCover();
+    if ((state === 'over' || state === 'out') && $('cover').hidden && ready4more()) paintCover();
     Scene.draw(now, Board.calm.matches);
     requestAnimationFrame(frame);
   }
   window.addEventListener('resize', fit);
   document.addEventListener('pointerdown', Sound.wake);
   title(); words(); paintSound();
-  if (/[?&]together\b/.test(location.search)) lobby();
+  if (/[?&]together\b/.test(location.search)) lobby(coarse ? 'net' : 'local');
+  var invited = /[?&]room=(\d{5})\b/.exec(location.search);
+  if (invited) {
+    history.replaceState(null, '', location.pathname);      /* so a reload later does not look for an old room */
+    lobby('net'); joinRoom(invited[1]);
+  }
   if (document.fonts) document.fonts.load('20px "Blocks Display"').then(function () { games.forEach(function (b) { b.redraw(); }); fit(); }, function () {});
   requestAnimationFrame(function (n) { last = n; frame(n); });
 })();

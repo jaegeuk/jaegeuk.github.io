@@ -110,7 +110,7 @@
     var grid, piece, queue, uid, fall, lockT, lockMoves, clearing, combo, owed, clock, ended = true, overAt = 0, battle = false, demo = false, plan = null;
     var parts = [], pops = [], falling = null, jolt = 0, dirty = true, trolley = 0, rand = Math.random;
     var held = { left: false, right: false, down: false }, downT = 0, stepping = false, trail = null, early = [], dir = 0, dirT = 0, repeating = false;
-    var cv = o.canvas, g = cv.getContext('2d'), pile = document.createElement('canvas'), pg = pile.getContext('2d'), size = 10, dpr = 1, mx = 0, mt = 0, mb = 0, tint = o.tint;
+    var cv = o.canvas, g = cv.getContext('2d'), pile = document.createElement('canvas'), pg = pile.getContext('2d'), size = 10, dpr = 1, mx = 0, mt = 0, mb = 0, tint = o.tint, headed = false;
     function play(n, x, y) { if (!demo) o.on.sound(n, x, y); }
 
     function reset() {
@@ -401,10 +401,10 @@ function beam(x, y, w, h, color) {
     g.fillStyle = tint; g.fillRect(0, dy + mb * 0.36, full, mb * 0.22);
 
     if (battle) {
-      if (owed) {                        /* freight on its way: fills the left leg from the bottom */
+      if (owed > 0) {                        /* freight on its way: fills the left leg from the bottom */
         var up = Math.min(H, owed) * s; g.fillStyle = Math.floor(now / 200) % 2 ? '#ff5a3c' : '#c93320'; g.fillRect(mx * 0.12, mt + bh - up, mx * 0.76, up);
       }
-      head(full, gy - s * 0.75);
+      if (headed) head(full, gy - s * 0.75);
     }
 
     /* words that jump out */
@@ -440,7 +440,7 @@ function beam(x, y, w, h, color) {
       tick(dt);
     };
     b.fit = function (px, big) {         /* px: size of one cell; big: leave room for the match header */
-      size = px; dpr = window.devicePixelRatio || 1;
+      size = px; headed = big; dpr = window.devicePixelRatio || 1;
       mx = Math.round(size * 0.45); mt = Math.round(size * (big ? 3.25 : 1.2)); mb = Math.round(size * 0.55);
       var bw = W * size + 2 * mx, bh = H * size + mt + mb;
       cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + 'px'; cv.style.height = bh + 'px';
@@ -455,10 +455,17 @@ function beam(x, y, w, h, color) {
     b.owed = function () { return owed; };
     b.top = function () { for (var i = 0; i < H; i++) if (grid[i].some(Boolean)) return i; return H; };
     b.isOver = function () { return ended; }; b.isDemo = function () { return demo; };
-    b.cheer = function (text) { pop(text, H / 2, 2, '#ffc53a', 2600); };
+    b.cheer = function (text, life) { pop(text, H / 2, 2.4, '#ffc53a', life || 2600); };
+    b.paint = function (c) { tint = c; };
+    /* the whole field as one digit per cell: 0 empty, else colour + 1 */
+    b.snap = function () {
+      var s = '', now = {}; if (piece) piece.c.forEach(function (q) { now[(q[0] + piece.x) + ',' + (q[1] + piece.y)] = piece.color + 1; });
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) s += now[x + ',' + y] || (grid[y][x] ? (ended ? 7 : grid[y][x].color + 1) : 0);
+      return s;
+    };
     b.halt = function () { piece = null; b.clear(); };
     b.progress = function () { return (b.lines % PER_LEVEL) / PER_LEVEL; };
     return b;
   }
-  window.Board = { W: W, H: H, create: create, preview: preview, calm: calm };
+  window.Board = { W: W, H: H, INK: INK, create: create, preview: preview, calm: calm };
 })();

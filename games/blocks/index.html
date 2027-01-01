@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="apple-mobile-web-app-title" content="블록 쌓기">
   <link rel="preload" href="display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="blocks.css?v=8">
+  <link rel="stylesheet" href="blocks.css?v=9">
 </head>
 <body class="blocks">
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -21,6 +21,7 @@
       <a class="home" href="../../#games">&larr; Jaegeuk Kim</a>
       <div class="box"><span data-t="score">점수</span><b class="big" id="score">0</b></div>
       <div class="box best"><span data-t="best">최고</span><b id="best">0</b></div>
+      <canvas id="rivals" aria-hidden="true" hidden></canvas>
       <div class="box how">
         <p id="keys"></p>
         <p id="padline" role="status"></p>
@@ -41,7 +42,7 @@
 
     <aside class="side-r" id="side-r">
       <div class="box"><span data-t="next">다음</span><canvas id="next" aria-hidden="true"></canvas></div>
-      <div class="box"><span data-t="level">단계</span><b id="level">1</b><div class="meter"><i id="meter"></i></div></div>
+      <div class="box lv"><span data-t="level">단계</span><b id="level">1</b><div class="meter"><i id="meter"></i></div></div>
       <div class="box lines"><span data-t="lines">실어 보낸 줄</span><b id="lines">0</b></div>
       <div class="tools">
         <button type="button" class="quiet" id="pause" data-l="pause"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -53,12 +54,28 @@
 
   <section class="lobby" id="lobby" aria-labelledby="l-title" hidden>
     <h2 id="l-title" data-t="together">함께 하기</h2>
-    <p data-t="lead"></p>
+    <div class="l-tabs" role="group">
+      <button type="button" id="tab-net" data-t="tabNet">각자 폰으로</button>
+      <button type="button" id="tab-local" data-t="tabLocal">한 화면에서</button>
+    </div>
+    <div id="l-net" hidden>
+      <p id="n-say" role="status"></p>
+      <div id="n-idle">
+        <button type="button" class="solid" id="n-make" data-t="make">방 만들기</button>
+        <p class="l-dev" data-t="or"></p>
+        <div class="n-join"><input id="n-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" data-l="codeL" placeholder="12345"><button type="button" class="quiet" id="n-join" data-t="join">참가</button></div>
+      </div>
+      <div id="n-room" hidden>
+        <div id="n-qr"></div>
+        <div><p class="l-dev" data-t="scan"></p><p class="l-dev" data-t="codeL"></p><b id="n-num"></b><button type="button" class="quiet" id="n-share" data-t="share">링크 보내기</button></div>
+      </div>
+    </div>
+    <p id="l-local" data-t="lead"></p>
     <ol id="l-seats" aria-live="polite"></ol>
-    <p class="l-dev" data-t="devices"></p>
+    <p class="l-dev" id="l-hint" data-t="devices"></p>
     <p data-t="rule"></p>
     <div class="s-row">
-      <span data-t="begin"></span>
+      <span></span>
       <button type="button" class="quiet" id="l-back" data-t="back">뒤로</button>
       <button type="button" class="solid" id="l-go" data-t="play">시작</button>
     </div>
@@ -89,11 +106,13 @@
   </dialog>
 
   <noscript>게임을 하려면 JavaScript를 켜 주세요. JavaScript is needed to play.</noscript>
-  <script src="../pad.js?v=8"></script>
-  <script src="scene.js?v=8"></script>
-  <script src="sound.js?v=8"></script>
-  <script src="board.js?v=8"></script>
-  <script src="blocks.js?v=8"></script>
+  <script src="../pad.js?v=9"></script>
+  <script src="scene.js?v=9"></script>
+  <script src="sound.js?v=9"></script>
+  <script src="board.js?v=9"></script>
+  <script src="net.js?v=9"></script>
+  <script src="../../tv/qr.js"></script>
+  <script src="blocks.js?v=9"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});</script>
 </body>
 </html>

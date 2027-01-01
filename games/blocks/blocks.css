@@ -78,6 +78,7 @@ body.blocks {
   .meter { height: 4px; margin-top: 3px; }
   .tools { gap: 6px; } .tools .quiet { width: 40px; }
   #lang { display: none; }
+  .online .box.lv, .online #sound { display: none; }
 }
 @media (max-width: 350px) { .home { display: none; } }
 /* phone on its side */
@@ -141,6 +142,22 @@ body.blocks {
 #l-seats li.in { border: 2px solid var(--tint); background: var(--tint); color: #121a2c; font-weight: 600; }
 .lobby .s-row { align-items: center; } .lobby .s-row span { flex: 1; min-width: 180px; color: var(--muted); font-size: 0.85rem; }
 .blocks button:disabled { cursor: default; opacity: 0.45; }
-@media (max-width: 560px) { #l-seats { grid-template-columns: 1fr 1fr; } #l-seats li { min-height: 86px; } }
+@media (max-width: 560px) { #n-qr { width: 132px; } .lobby { padding: 18px; } #l-seats { grid-template-columns: 1fr 1fr; } #l-seats li { min-height: 86px; } }
+
+.l-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 14px; background: var(--edge); }
+.l-tabs button { flex: 1; background: none; border: 0; color: var(--muted); }
+.l-tabs button[aria-pressed="true"] { background: var(--well); color: #fff; }
+.lobby .bad { color: #ffb4a3; }
+#n-idle { margin: 14px 0; } #n-idle .solid { width: 100%; font-size: 1.1rem; padding: 12px; margin-bottom: 18px; }
+.n-join { display: flex; gap: 8px; }
+.n-join input { flex: 1; min-width: 0; font: 400 1.5rem/1 var(--display); letter-spacing: 0.12em; text-align: center; color: #fff; background: var(--edge); border: 1px solid var(--rule); border-radius: 12px; padding: 9px; }
+.n-join input::placeholder { color: #62719f; }
+#n-room { display: flex; gap: 18px; align-items: center; margin: 12px 0; }
+#n-qr { flex: none; width: 168px; } #n-qr svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+#n-num { display: block; font: 400 2.3rem/1.1 var(--display); letter-spacing: 0.06em; color: var(--link); margin: 0 0 12px; }
+#l-seats.six { grid-template-columns: repeat(6, 1fr); } #l-seats.six li { min-height: 74px; padding: 8px 4px; gap: 4px; }
+#rivals { display: block; }
+.online .home, .online .box.best, .online .how { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .cover { animation: none; } .meter i { transition: none; } }
+@media (max-width: 560px) { #l-seats.six { grid-template-columns: repeat(3, 1fr); } #l-seats.six li { min-height: 60px; } }
