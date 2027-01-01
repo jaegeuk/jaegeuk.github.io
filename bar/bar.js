@@ -71,7 +71,7 @@
   function picture(d) {
     if (!d.img) return el('div', 'b-pic b-nopic', d[lang].charAt(0));
     var i = el('img', 'b-pic');
-    i.src = 'img/' + d.img; i.alt = ''; i.width = 600; i.height = 800;
+    i.src = 'img/' + d.img + '?v=2'; i.loading = 'lazy'; i.alt = ''; i.width = 600; i.height = 800;
     return i;
   }
   function points(d, key) {

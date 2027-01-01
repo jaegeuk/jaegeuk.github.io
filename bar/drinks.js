@@ -35,7 +35,7 @@ window.OHBAR = {
         ]
       },
       has: ['alcohol'],
-      img: 'old-fashioned.svg',
+      img: 'old-fashioned.jpg',
       steps: [
         { en: 'Put the maple syrup and bitters in a rocks glass.', ko: '온더록스 잔에 메이플 시럽과 비터스를 넣는다.', items: [['Maple syrup', '메이플 시럽', 1 / 4, 'oz'], ['Bitters', '비터스', 2, 'dash']] },
         { en: 'Add the bourbon and stir until the syrup blends in.', ko: '버번을 붓고 시럽이 풀릴 때까지 젓는다.', items: [['Bourbon', '버번 위스키', 60, 'ml']] },
@@ -63,7 +63,7 @@ window.OHBAR = {
         ]
       },
       has: ['alcohol'],
-      img: 'mojito.svg',
+      img: 'mojito.jpg',
       steps: [
         { en: 'Press gently in a tall glass, just until the mint smells. Do not shred the leaves.', ko: '긴 잔에 넣고 민트 향이 올라올 만큼만 살살 누른다. 잎이 찢어지지 않게 한다.', items: [['Mint leaves', '민트 잎', 10, 'leaf'], ['Sugar', '설탕', 2, 'tsp'], ['Lime juice', '라임즙', 20, 'ml']] },
         { en: 'Add the rum and stir until the sugar dissolves.', ko: '럼을 붓고 설탕이 녹을 때까지 젓는다.', items: [['White rum', '화이트 럼', 45, 'ml']] },
@@ -92,7 +92,7 @@ window.OHBAR = {
         ]
       },
       has: ['alcohol'],
-      img: 'ocean-breeze.svg',
+      img: 'ocean-breeze.jpg',
       steps: [
         { en: 'Put ice in the shaker and add everything.', ko: '셰이커에 얼음을 넣고 재료를 모두 붓는다.', items: [['Blue curaçao', '블루 큐라소', 30, 'ml'], ['White rum', '화이트 럼', 30, 'ml'], ['Lemonade', '레모네이드', 120, 'ml']] },
         { en: 'Shake until well chilled. If the lemonade is fizzy, stir in the glass instead.', ko: '충분히 차가워지도록 흔든다. 탄산 레모네이드라면 흔들지 말고 잔에서 젓는다.' },
@@ -120,7 +120,7 @@ window.OHBAR = {
         ]
       },
       has: ['nonalcoholic'],
-      img: 'shirley-temple.svg',
+      img: 'shirley-temple.jpg',
       steps: [
         { en: 'Fill a tall glass with ice.', ko: '긴 잔에 얼음을 가득 채운다.' },
         { en: 'Pour in the grenadine and lime juice.', ko: '그레나딘 시럽과 라임즙을 붓는다.', items: [['Grenadine', '그레나딘 시럽', 1, 'oz'], ['Lime juice', '라임즙', 15, 'ml']] },
@@ -148,7 +148,7 @@ window.OHBAR = {
         ]
       },
       has: ['caffeine'],
-      img: 'green-tea.svg',
+      img: 'green-tea.jpg',
       steps: [
         { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
         { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Green Tea leaves', '녹차 잎', 2, 'g']] },
@@ -177,7 +177,7 @@ window.OHBAR = {
         ]
       },
       has: ['caffeine'],
-      img: 'white-tea.svg',
+      img: 'white-tea.jpg',
       steps: [
         { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
         { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['White Tea leaves', '백차 잎', 3, 'g']] },
@@ -206,7 +206,7 @@ window.OHBAR = {
         ]
       },
       has: ['caffeine'],
-      img: 'oolong-tea.svg',
+      img: 'oolong-tea.jpg',
       steps: [
         { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
         { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Oolong Tea leaves', '우롱차 잎', 3, 'g']] },
@@ -235,7 +235,7 @@ window.OHBAR = {
         ]
       },
       has: ['caffeine'],
-      img: 'black-tea.svg',
+      img: 'black-tea.jpg',
       steps: [
         { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
         { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Black Tea leaves', '홍차 잎', 3, 'g']] },
@@ -264,7 +264,7 @@ window.OHBAR = {
         ]
       },
       has: ['caffeine'],
-      img: 'dark-tea.svg',
+      img: 'dark-tea.jpg',
       steps: [
         { en: 'Warm the pot and cup with hot water, then empty them.', ko: '뜨거운 물로 찻주전자와 잔을 데운 뒤 비운다.' },
         { en: 'Put the tea in the pot.', ko: '찻잎을 넣는다.', items: [['Dark Tea (Pu-erh) leaves', '흑차 (보이차) 잎', 3, 'g']] },
@@ -296,7 +296,7 @@ window.OHBAR = {
         ]
       },
       has: ['dairy', 'caffeine'],
-      img: 'hot-cocoa.svg',
+      img: 'hot-cocoa.jpg',
       steps: [
         { en: 'Mix the cocoa, sugar and salt in a small pan with a splash of the milk until smooth.', ko: '작은 냄비에 코코아 가루, 설탕, 소금을 넣고 우유를 조금만 부어 덩어리 없이 갠다.', items: [['Cocoa powder', '코코아 가루', 1, 'tbsp'], ['Sugar', '설탕', 1, 'tbsp'], ['Salt', '소금', 1, 'pinch']] },
         { en: 'Add the rest of the milk and warm over medium-low heat, stirring. Do not let it boil.', ko: '남은 우유를 붓고 중약불에서 저으며 데운다. 끓이지 않는다.', items: [['Milk of your choice', '우유(원하는 종류)', 240, 'ml']] },
