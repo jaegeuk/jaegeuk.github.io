@@ -18,7 +18,7 @@
   var host = window.OHORDER.host, me = window.OHORDER.guest;
   var move = (/[?&]host=([a-z0-9]{8})\b/.exec(location.search) || [])[1];
   if (move) { host.adopt(move); history.replaceState(null, '', location.pathname + '#orders'); }
-  var cart = {}, sending = false, allOpen = false;
+  var fills = [], cart = {}, sending = false, allOpen = false;
   var glasses = {}, done = {};   /* per drink, for this visit only */
 
   var T = {
@@ -26,7 +26,7 @@
       add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
       hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '인터넷 연결이 막혀 있어요. 와이파이와 데이터를 바꿔 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '바텐더 화면이 꺼져 있어요. 주문하면 화면이 켜질 때 전달돼요.',
-      my: '내 주문', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 취소하려면 바텐더에게 말씀해 주세요. 지울까요?', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
+      my: '내 주문', fav: '자주 마시는 메뉴', favTip: '음료 이름 옆의 ☆를 누르면 자주 마시는 메뉴로 맨 위에 모여요.', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 취소하려면 바텐더에게 말씀해 주세요. 지울까요?', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
       move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
@@ -37,7 +37,7 @@
       add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
       hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not connect. Switch between Wi-Fi and mobile data, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The bartender\'s screen is off. Order anyway and it will arrive when it is back on.',
-      my: 'My orders', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; ask the bartender for that. Remove it?', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
+      my: 'My orders', fav: 'My usuals', favTip: 'Tap ☆ next to a drink to keep it at the top as one of your usuals.', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; ask the bartender for that. Remove it?', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
       move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
@@ -91,16 +91,44 @@
     return full.concat(empty);
   }
 
+  /* ---- usual drinks, kept on this phone ---- */
+  var favs = [];
+  try { favs = JSON.parse(localStorage.getItem('ohbar-favs')) || []; } catch (e) { /* storage off */ }
+  if (!Array.isArray(favs)) favs = [];
+  function star(d) {
+    var on = favs.indexOf(d.id) >= 0, b = button('b-star', on ? '★' : '☆', function () {
+      var top = b.getBoundingClientRect().top;
+      favs = on ? favs.filter(function (i) { return i !== d.id; }) : favs.concat(d.id);
+      try { localStorage.setItem('ohbar-favs', JSON.stringify(favs)); } catch (e) { /* storage off */ }
+      view.dataset.now = ''; draw(false);
+      var again = view.querySelector('.b-star[data-id="' + d.id + '"]');
+      again.focus({ preventScroll: true });
+      window.scrollBy(0, again.getBoundingClientRect().top - top);      /* the list above grew or shrank: stay put */
+    });
+    b.dataset.id = d.id;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', d[lang] + ' ' + t('fav'));
+    return b;
+  }
+  function usual() {
+    var ds = favs.map(drink).filter(Boolean);
+    if (!ds.length) { view.appendChild(el('p', 'b-favtip', t('favTip'))); return; }
+    var ul = el('ul', 'b-usual');
+    ds.forEach(function (d) { ul.appendChild(el('li', '', null, picture(d), el('b', '', d[lang]), ordering() ? counter(d) : null)); });
+    view.appendChild(el('section', '', null, el('h2', '', t('fav')), ul));
+  }
   /* guests who scanned the QR, or the bar's own device while it takes orders */
   function ordering() { return room || (!guest && host.on); }
   function menu() {
     if (!ordering()) view.appendChild(el('p', 'b-hint', t(guest ? 'hintG' : 'hint')));
+    fills = [];
+    usual();
     cats().forEach(function (g) {
       var s = el('section', 'b-cat', null, el('h2', '', g.c[lang]));
       if (!g.ds.length) s.appendChild(el('p', 'b-soon', t('soon')));
       var grid = el('div', 'b-grid');
       g.ds.forEach(function (d) {
-        var a = el('article', 'b-drink', null, picture(d), names(d, 'h3'), el('p', 'b-desc', d.desc[lang]), points(d));
+        var a = el('article', 'b-drink', null, picture(d), el('div', 'b-title', null, names(d, 'h3'), star(d)), el('p', 'b-desc', d.desc[lang]), points(d));
         if (d.has && d.has.length) a.appendChild(el('p', 'b-has', d.has.map(t).join(' · ')));
         if (ordering()) a.appendChild(counter(d));
         grid.appendChild(a);
@@ -221,7 +249,8 @@
     var box = el('div', 'b-add');
     function put(n, focus) {
       if (n > 0) cart[d.id] = Math.min(n, 20); else delete cart[d.id];
-      fill(); bar(); if (after) after();
+      fills.forEach(function (f) { f(); }); if (after) fill();
+      bar(); if (after) after();
       if (focus && box.isConnected) box.lastChild.focus();
     }
     function fill() {
@@ -233,6 +262,7 @@
       box.appendChild(l); box.appendChild(el('output', '', n)); box.appendChild(m);
     }
     fill();
+    if (!after) fills.push(fill);             /* the same drink can show twice on the menu */
     return box;
   }
   var cartbar = document.getElementById('cartbar'), sheet = document.getElementById('sheet');
