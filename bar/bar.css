@@ -292,9 +292,7 @@
 .m-now { align-self: center; flex: 0 0 100%; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
 .m-now button { flex: none; min-height: 40px; padding: 6px 12px; border: 1px solid var(--olive); border-radius: 10px; background: none; color: var(--olive); font-size: 0.9rem; }
 .m-now button[hidden] { display: none; }
-.m-folded { padding: 6px 12px; } .m-folded .m-ui { display: none; }
-body:not(.b-signed) .m-folded .m-screen { position: fixed; z-index: 2; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: 200px; height: 200px; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); }
-body:not(.b-signed):has(.m-box:not([hidden]).m-folded .m-screen:not([hidden])) main { padding-bottom: 240px; }
+.m-folded .m-ui { display: none; }
 .m-now span { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-found { min-width: 0; } .m-found[hidden], .m-key[hidden] { display: none !important; }
 .m-found ul { max-height: min(60vh, 520px); overflow-y: auto; margin-top: 8px; }
@@ -305,3 +303,15 @@ body:not(.b-signed):has(.m-box:not([hidden]).m-folded .m-screen:not([hidden])) m
 .m-txt small { display: block; margin-top: 2px; color: var(--muted); }
 .m-ui .m-key { display: grid; gap: 8px; } .m-key p { margin: 0; } .m-row { display: flex; gap: 8px; } .m-key a { color: var(--olive); }
 .m-ui input[type="password"] { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--muted); border-radius: 8px; padding: 8px 12px; }
+
+/* folded music: a tiny player right after the music button, in the same line */
+body:not(.b-signed) .m-folded { order: 1; flex: 1 1 158px; width: auto; margin: 0; padding: 0; gap: 10px; flex-wrap: nowrap; align-items: center; background: none; }
+body:not(.b-signed) .m-folded .m-screen { order: -1; flex: none; width: 96px; height: 54px; border-radius: 6px; }
+body:not(.b-signed) .m-folded .m-now { flex: 1 1 0; }
+header:has(.m-folded:not([hidden])) .b-tools { order: 2; margin-left: auto; }
+@media (max-width: 1099px) { body:not(.b-signed) .m-folded .m-now span { display: none; } }
+@media (min-width: 430px) and (max-width: 699px) { body:not(.b-signed) .m-folded { flex-basis: 236px; } }
+@media (min-width: 700px) and (max-width: 899px) { header:has(.m-folded:not([hidden])) .b-mode > * { padding-left: 11px; padding-right: 11px; } [data-screen="menu"] header:has(.m-folded:not([hidden])) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; } [data-screen="menu"] header:has(.m-folded:not([hidden])) :is(.b-logo, .tagline) { flex: 0 0 100%; } }
+@media (max-width: 699px) { body:not(.b-signed) .m-folded .m-screen { width: 80px; height: 45px; } [data-screen="menu"] header:has(.m-folded:not([hidden])) .m-box { margin-top: 10px; } }
+@media (max-width: 429px), (min-width: 700px) and (max-width: 899px) { body:not(.b-signed) .m-folded .m-now button:not([aria-expanded]) { display: none; } }
+.b-logo.lit .t { animation: none; }

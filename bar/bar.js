@@ -603,6 +603,8 @@
     if (guest) id = 'menu';
     var isDrink = D.drinks.some(function (d) { return d.id === id; });
     var mode = isDrink || id === 'bartender' ? 'bartender' : id === 'qr' || id === 'orders' ? id : 'menu';
+    /* resized half way through switching on, the sign can lose a letter: then it is simply on */
+    if (document.body.dataset.screen && document.body.dataset.screen !== mode) document.querySelector('.b-logo').classList.add('lit');
     document.documentElement.lang = lang; document.body.dataset.screen = mode;
     document.getElementById('tagline').textContent = t(room && mode === 'menu' ? 'tagG' : { menu: 'tagM', bartender: 'tagB', orders: 'tagO', qr: 'tagQ' }[mode]);
     var lb = document.getElementById('lang'); lb.textContent = t('lang'); lb.lang = lang === 'ko' ? 'en' : 'ko';
@@ -702,5 +704,6 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
 
   draw(true);
+  setTimeout(function () { document.querySelector('.b-logo').classList.add('lit'); }, 2200);
   if (room) me.join(room); else if (!guest) window.OHORDER.resume();
 })();
