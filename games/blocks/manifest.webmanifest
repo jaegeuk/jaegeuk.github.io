@@ -1,0 +1,19 @@
+{
+  "id": "/games/blocks/",
+  "name": "블록 쌓기",
+  "short_name": "블록 쌓기",
+  "description": "항구 크레인에서 내려오는 컨테이너를 쌓는 게임. 혼자 또는 한 화면에서 네 명까지.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3a4a94",
+  "theme_color": "#3a4a94",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-full-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "함께 하기", "url": "./?together" }]
+}

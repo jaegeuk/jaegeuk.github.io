@@ -7,7 +7,7 @@
   /* ---- words ---- */
   var T = {
     ko: {
-      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', sent: '{n}줄 보냄!', together: '함께 하기', quit: '처음으로', back: '뒤로', seat: '회전 버튼으로 참가', kb1: '키보드 화살표', kb2: '키보드 A D W S', pad: '게임패드', win: '{p} 승리!', draw: '무승부', again2: '한 번 더', lead: '참가할 기기에서 회전 버튼을 누르세요. 최대 4명, 빠지려면 내리기 버튼.', devices: '키보드 1: ← → ↑ ↓, 바로 내리기 스페이스   ·   키보드 2: A D W S, 바로 내리기 F\n게임패드는 연결된 수만큼 함께 할 수 있습니다.', rule: '두 줄 이상 한꺼번에 채우면 상대에게 줄을 보냅니다. 마지막까지 남으면 승리.', begin: '일시정지 버튼(엔터)으로 시작', solohint: '혼자: {a}  ·  함께: {b}', overhint: '한 번 더: {a}  ·  처음으로: {b}', level: '단계', pause: '일시정지', resume: '계속하기',
+      title: '블록 쌓기', next: '다음', score: '점수', best: '최고', lines: '실어 보낸 줄', sound: '소리', rows: ['', '', '두 줄!', '세 줄!', '네 줄!', '다섯 줄!'], combo: '연속 {n}', up: '{n}단계', sent: '{n}줄 보냄!', together: '함께 하기', quit: '처음으로', back: '뒤로', seat: '회전 버튼으로 참가', kb1: '키보드 화살표', kb2: '키보드 A D W S', pad: '게임패드', win: '{p} 승리!', draw: '무승부', again2: '한 번 더', lead: '참가할 기기에서 회전 버튼을 누르세요. 최대 4명, 빠지려면 내리기 버튼.', devices: '키보드 1: ← → ↑ ↓, 바로 내리기 스페이스   ·   키보드 2: A D W S, 바로 내리기 F\n게임패드는 연결된 수만큼 함께 할 수 있습니다.', rule: '두 줄 이상 한꺼번에 채우면 상대에게 줄을 보냅니다. 마지막까지 남으면 승리.', install: '앱으로 설치', instIos: 'Safari의 공유 버튼을 누르고\n"홈 화면에 추가"를 고르세요.', instMac: '메뉴 막대에서 파일 →\n"Dock에 추가"를 고르세요.', instAny: '주소창 오른쪽의 설치 아이콘이나\n브라우저 메뉴의 "앱 설치"를 누르세요.\nChrome이나 Edge에서 됩니다.', begin: '일시정지 버튼(엔터)으로 시작', solohint: '혼자: {a}  ·  함께: {b}', overhint: '한 번 더: {a}  ·  처음으로: {b}', level: '단계', pause: '일시정지', resume: '계속하기',
       play: '시작', replay: '다시 하기', over: '끝', paused: '일시정지', newbest: '최고 기록!',
       intro: '한 줄을 빈틈없이 채우면\n배로 실어 보냅니다.', left: '왼쪽', right: '오른쪽', rotate: '회전', drop: '바로 내리기', down: '한 칸 내리기',
       keys: '← → 이동\n↑ 회전\n↓ 한 칸씩 내리기\n스페이스 바로 내리기\nP 일시정지 · M 소리',
@@ -19,7 +19,7 @@
       moveraw: '왼쪽 스틱은 바로 쓸 수 있습니다. 방향 버튼이 없으면 왼쪽·오른쪽은 건너뛰세요.', press: '시작: {b}', button: '버튼', axis: '축', lang: 'EN'
     },
     en: {
-      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', sent: '{n} sent!', together: 'Play together', quit: 'Title', back: 'Back', seat: 'Press rotate to join', kb1: 'Keyboard arrows', kb2: 'Keyboard A D W S', pad: 'Gamepad', win: '{p} wins!', draw: 'Draw', again2: 'Rematch', lead: 'Press rotate on each device that is playing. Up to 4 players; press drop to leave.', devices: 'Keyboard 1: ← → ↑ ↓, drop Space   ·   Keyboard 2: A D W S, drop F\nEvery connected gamepad can join.', rule: 'Clear two or more rows at once to send rows to a rival. The last one standing wins.', begin: 'Press pause (or Enter) to start', solohint: 'Alone: {a}  ·  Together: {b}', overhint: 'Rematch: {a}  ·  Title: {b}', level: 'Level', pause: 'Pause', resume: 'Resume',
+      title: 'Block Stack', next: 'Next', score: 'Score', best: 'Best', lines: 'Rows shipped', sound: 'Sound', rows: ['', '', 'Double!', 'Triple!', 'Four!', 'Five!'], combo: 'Combo {n}', up: 'Level {n}', sent: '{n} sent!', together: 'Play together', quit: 'Title', back: 'Back', seat: 'Press rotate to join', kb1: 'Keyboard arrows', kb2: 'Keyboard A D W S', pad: 'Gamepad', win: '{p} wins!', draw: 'Draw', again2: 'Rematch', lead: 'Press rotate on each device that is playing. Up to 4 players; press drop to leave.', devices: 'Keyboard 1: ← → ↑ ↓, drop Space   ·   Keyboard 2: A D W S, drop F\nEvery connected gamepad can join.', rule: 'Clear two or more rows at once to send rows to a rival. The last one standing wins.', install: 'Install as an app', instIos: 'Tap Share in Safari,\nthen "Add to Home Screen".', instMac: 'In the menu bar choose File →\n"Add to Dock".', instAny: 'Use the install icon in the address bar\nor "Install app" in the browser menu.\nWorks in Chrome and Edge.', begin: 'Press pause (or Enter) to start', solohint: 'Alone: {a}  ·  Together: {b}', overhint: 'Rematch: {a}  ·  Title: {b}', level: 'Level', pause: 'Pause', resume: 'Resume',
       play: 'Start', replay: 'Play again', over: 'Game over', paused: 'Paused', newbest: 'New best!',
       intro: 'Fill a row with no gaps\nto ship it out.', left: 'Left', right: 'Right', rotate: 'Rotate', drop: 'Drop', down: 'Down one',
       keys: '← → move\n↑ rotate\n↓ down one\nSpace drop\nP pause · M sound',
@@ -71,6 +71,7 @@
     boards(1); games[0].attract(); time(true); fit(); paintInfo(); paintCover();
   }
   function solo() {
+    hint = '';
     battle = false; record = false; note = ''; state = 'playing'; boards(1); games[0].start(); time(true); fit(); paintInfo(); paintCover(); Sound.play('start');
   }
   function lobby() { state = 'lobby'; seats = []; $('cover').hidden = true; $('lobby').hidden = false; paintLobby(); }
@@ -271,6 +272,18 @@
     if (s.test) Array.prototype.forEach.call($('s-steps').children, function (li) { li.classList.toggle('hit', !!s.test[li.getAttribute('data-a')]); });
   }
 
+  /* ---- install as an app ---- */
+  var offer = null, hint = '', asApp = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  document.body.classList.toggle('app', asApp);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; hint = ''; paintCover(); });
+  window.addEventListener('appinstalled', function () { asApp = true; offer = null; hint = ''; paintCover(); });
+  click('inst', function () {
+    if (offer) { offer.prompt(); offer = null; return; }           /* a prompt can be shown once; the browser sends a new one if it was declined */
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    hint = hint ? '' : ios ? 'instIos' : /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrom|Edg|Firefox/.test(ua) ? 'instMac' : 'instAny';
+    paintCover();
+  });
+
   /* ---- laying out and painting the page ---- */
   function fit() {
     var st = $('stage'), s = getComputedStyle(st), topbar = battle || matchMedia('(max-width: 700px)').matches, L = $('side-l'), R = $('side-r'), nx = $('next'), n = games.length;
@@ -310,7 +323,8 @@
     else if (!battle) text = t('score') + ' ' + b.score + (record ? '\n' + t('newbest') : '');
     else text = games.map(function (b, i) { return (i + 1) + 'P ' + b.score + ' · ' + b.wins + (lang === 'ko' ? '승' : b.wins === 1 ? ' win' : ' wins'); }).join('\n');
     if (quick && state !== 'paused') text += '\n' + t(state === 'ready' ? 'solohint' : 'overhint').replace('{a}', nameOf(quick, 'rotate')).replace('{b}', nameOf(quick, 'drop'));
-    $('cover-text').textContent = text;
+    $('inst').hidden = state !== 'ready' || asApp;
+    $('cover-text').textContent = state === 'ready' && hint ? t(hint) : text;
     $('go').textContent = state === 'ready' ? t('play') : state === 'over' ? t(battle ? 'again2' : 'replay') : t('resume');
     $('alt').textContent = state === 'ready' ? t('together') : t('quit');
   }
@@ -351,6 +365,7 @@
   window.addEventListener('resize', fit);
   document.addEventListener('pointerdown', Sound.wake);
   title(); words(); paintSound();
+  if (/[?&]together\b/.test(location.search)) lobby();
   if (document.fonts) document.fonts.load('20px "Blocks Display"').then(function () { games.forEach(function (b) { b.redraw(); }); fit(); }, function () {});
   requestAnimationFrame(function (n) { last = n; frame(n); });
 })();

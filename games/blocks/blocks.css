@@ -113,6 +113,8 @@ body.blocks {
 .s-move { margin: 10px 10px 0; font-size: 0.85rem; color: var(--muted); }
 .s-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 .cover .quiet { padding: 8px 22px; }
+.plain { background: none; border: 0; color: #fff; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 4px #10183c; }
+.app .home { display: none; }             /* installed: there is no site to go back to */
 .boards { display: flex; justify-content: center; }
 
 /* ---- match: a bar on top, the boards share the rest ---- */

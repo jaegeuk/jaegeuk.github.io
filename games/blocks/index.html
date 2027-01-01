@@ -7,8 +7,12 @@
   <meta name="description" content="떨어지는 블록을 돌려 쌓고 가로줄을 채워 지우는 게임. 키보드, 터치, 게임패드.">
   <link rel="stylesheet" href="../../style.css">
   <meta name="theme-color" content="#3a4a94">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="블록 쌓기">
   <link rel="preload" href="display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="blocks.css?v=7">
+  <link rel="stylesheet" href="blocks.css?v=8">
 </head>
 <body class="blocks">
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -31,6 +35,7 @@
         <p id="cover-text"></p>
         <button type="button" class="solid" id="go"></button>
         <button type="button" class="quiet" id="alt"></button>
+        <button type="button" class="plain" id="inst" data-t="install" hidden>앱으로 설치</button>
       </div>
     </div>
 
@@ -84,10 +89,11 @@
   </dialog>
 
   <noscript>게임을 하려면 JavaScript를 켜 주세요. JavaScript is needed to play.</noscript>
-  <script src="../pad.js?v=7"></script>
-  <script src="scene.js?v=7"></script>
-  <script src="sound.js?v=7"></script>
-  <script src="board.js?v=7"></script>
-  <script src="blocks.js?v=7"></script>
+  <script src="../pad.js?v=8"></script>
+  <script src="scene.js?v=8"></script>
+  <script src="sound.js?v=8"></script>
+  <script src="board.js?v=8"></script>
+  <script src="blocks.js?v=8"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});</script>
 </body>
 </html>
