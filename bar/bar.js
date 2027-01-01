@@ -26,7 +26,7 @@
       add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
       hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '인터넷 연결이 막혀 있어요. 와이파이와 데이터를 바꿔 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '바텐더 화면이 꺼져 있어요. 주문하면 화면이 켜질 때 전달돼요.',
-      my: '내 주문', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
+      my: '내 주문', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 취소하려면 바텐더에게 말씀해 주세요. 지울까요?', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
       move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
@@ -37,7 +37,7 @@
       add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
       hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not connect. Switch between Wi-Fi and mobile data, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The bartender\'s screen is off. Order anyway and it will arrive when it is back on.',
-      my: 'My orders', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
+      my: 'My orders', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; ask the bartender for that. Remove it?', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
       move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
@@ -293,9 +293,17 @@
     var ul = el('ul', 'b-mine');
     me.orders.slice().reverse().forEach(function (o) {
       var li = el('li', '', null, el('b', '', t('s_' + o.status)), el('span', '', list(o.items)));
-      li.dataset.s = o.status; ul.appendChild(li);
+      li.dataset.s = o.status;
+      var x = button('b-plain', t('forget'), function () {
+        if (o.status !== 'done' && o.status !== 'cancelled' && !window.confirm(t('forgetAsk'))) return;
+        me.forget(o.id);
+      });
+      x.setAttribute('aria-label', list(o.items) + ' ' + t('forget'));
+      li.appendChild(x); ul.appendChild(li);
     });
-    box.appendChild(el('section', '', null, el('h2', '', t('my')), ul));
+    var past = me.orders.filter(function (o) { return o.status === 'done' || o.status === 'cancelled'; }).length;
+    box.appendChild(el('section', '', null, el('h2', '', t('my')), ul,
+      past > 1 ? button('b-plain', t('clear'), function () { me.forget(); }) : null));
   }
 
   /* ---- ordering, bartender side ---- */

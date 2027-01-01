@@ -106,7 +106,8 @@
 .b-sheet form > button { display: block; width: 100%; margin-top: 6px; }
 .b-msg { margin: 12px 0; font-size: 0.92rem; color: #b3261e; }
 @media (prefers-color-scheme: dark) { .b-msg { color: #ff9b90; } }
-.b-mine li { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.b-mine li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.b-mine li > button { grid-column: 2; grid-row: 1 / 3; }
 .b-mine b { color: var(--olive); }
 .b-mine [data-s="done"] b { font-size: 1.25rem; }
 .b-mine [data-s="cancelled"] { color: var(--muted); }

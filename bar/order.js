@@ -268,6 +268,11 @@
     c.on('data', function (m) { c.answered = true; heard(m); });
     c.on('close', function () { if (c === link) { link = null; answered = 0; hello(); gstate(); retry(3000); } });
   }
+  /* only this phone's list; the bar keeps its own. No id: everything finished */
+  me.forget = function (id) {
+    me.orders = me.orders.filter(function (o) { return id ? o.id !== id : o.status !== 'done' && o.status !== 'cancelled'; });
+    save('ohbar-my-orders', me.orders); me.change();
+  };
   me.join = function (code) { to = code; if (!local()) mailbox(); dial(); };
   me.send = function (items, name, note, cb) {
     last = { id: last ? last.id : random(12), items: items, name: name, note: note, at: Date.now() };
