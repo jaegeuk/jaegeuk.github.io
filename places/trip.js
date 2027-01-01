@@ -105,7 +105,8 @@
   }
   function render() {
     $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none';
-    $('chat-form').style.display = guest ? 'none' : ''; $('chat-in').placeholder = cur ? '예: 점심은 라멘, 오후에 온천' : '예: 교토 2박 3일 일정 짜줘';      // always there, also on the list of trips $('chat').parentNode.classList.toggle('solo', !cur || guest);
+    $('chat-form').style.display = guest ? 'none' : ''; $('chat-in').placeholder = cur ? '예: 점심은 라멘, 오후에 온천' : '예: 교토 2박 3일 일정 짜줘';      // always there, also on the list of trips
+    $('chat').parentNode.classList.toggle('solo', !cur || guest);
     layer.clearLayers(); window.TripMap.clear(); renderPast();
     if (cur && !guest) shut(false);
     if (!cur) { inView = []; if (shut() && !$('mine').hidden) return; msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }

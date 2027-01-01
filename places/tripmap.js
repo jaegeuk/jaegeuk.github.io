@@ -59,10 +59,10 @@
       now.mid[i] = arrows(line, px);
     });
     // badges
-    var spots = now.stops.map(function (s) { var c = px([s.lat, s.lng]); s.c = c; s.in = c.x > -20 && c.y > -20 && c.x < size.x + 20 && c.y < size.y + 20; if (s.in) taken.push([c.x - 18, c.y - 18, c.x + 18, c.y + 18]); return s; });
-    // labels: a time for each first, then the name, then the address, wherever there is room
-    var pool = spots.filter(function (s) { return s.in; }), room = size.x * size.y / Math.max(1, pool.length);
-    pool.forEach(function (s) { s.f = forms(s).map(function (h) { return { h: h, wh: measure(h) }; }); s.at = null; });
+    var spots = now.stops.map(function (s) { var c = px([s.lat, s.lng]); s.c = c; s.at = null; s.on = c.x >= 0 && c.y >= 0 && c.x <= size.x && c.y <= size.y; s.in = c.x > -20 && c.y > -20 && c.x < size.x + 20 && c.y < size.y + 20; if (s.in) taken.push([c.x - 18, c.y - 18, c.x + 18, c.y + 18]); return s; });
+    // labels, only for what is in sight now: a time for each first, then the name, then the address, wherever there is room
+    var pool = spots.filter(function (s) { return s.on; }), room = size.x * size.y / Math.max(1, pool.length);
+    pool.forEach(function (s) { s.f = forms(s).map(function (h) { return { h: h, wh: measure(h) }; }); });
     function fit(s, f) {
       var others = taken.concat(pool.filter(function (o) { return o !== s && o.at; }).map(function (o) { return o.at.b; })), w = f.wh[0], h = f.wh[1], x = s.c.x, y = s.c.y;
       var tries = [[x + 21, y - h / 2], [x - 21 - w, y - h / 2], [x - w / 2, y + 21], [x - w / 2, y - 21 - h], [x + 14, y + 14], [x + 14, y - 14 - h], [x - 14 - w, y + 14], [x - 14 - w, y - 14 - h]];
