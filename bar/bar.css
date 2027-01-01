@@ -216,7 +216,7 @@
 /* orders screen: orders on the left, how to make them on the right (one above the other on a phone) */
 @media (min-width: 700px) {
   .b-split { display: grid; grid-template-columns: minmax(min(15rem, 38%), 2fr) minmax(0, 3fr); align-items: start; }
-  .b-left { position: sticky; top: 0; max-height: calc(100dvh / var(--size, 1)); overflow-y: auto; padding: 1rem 2rem 1rem 0; }
+  .b-left { position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; padding: 1rem 2rem 1rem 0; }
   .b-right { min-height: 60vh; padding: 1rem 0 0 2rem; border-left: 1px solid var(--rule); }
   .b-left .b-tickets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
   .b-right .b-many { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
@@ -253,13 +253,6 @@
   [data-screen]:not([data-screen="menu"]) .b-tools { order: 3; }
 }
 
-/* orders screen: text size */
-.b-split { zoom: var(--size, 1); }
-.b-sizer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 14px; color: var(--muted); font-size: 0.92rem; }
-.b-sizer button { width: 48px; height: 44px; border: 1px solid var(--rule); border-radius: 10px; background: none; color: var(--fg); font-size: 0.95rem; }
-.b-sizer .b-bigger { font-size: 1.45rem; }
-.b-sizer button:disabled { opacity: 0.35; cursor: default; }
-.b-sizer output { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .b-split .b-row { flex-wrap: wrap; }
 .b-split .b-count output { min-width: 3em; }
 
