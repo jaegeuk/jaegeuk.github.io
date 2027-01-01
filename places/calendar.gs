@@ -9,6 +9,8 @@
  *     클로드를 쓰려면: https://platform.claude.com 에서 키를 만들어 같은 자리에 속성 CLAUDE_KEY로 넣습니다. 유료(선불)이고, 클로드 앱 구독과 요금이 따로입니다.
  *       클로드가 먼저 답하고, 안 되면 GEMINI_KEY가 있을 때 제미나이가 대신 답합니다. 기본 모델은 가장 싼 Haiku이고,
  *       더 똑똑한 모델은 속성 CLAUDE_MODEL에 claude-sonnet-5-6 을 넣으면 됩니다. 속성만 바꿀 때는 다시 배포하지 않아도 됩니다.
+ *     (선택) 식당을 구글 맵에서 찾으려면: https://console.cloud.google.com 에서 결제가 연결된 프로젝트에 Places API (New)를 켜고,
+ *       API 키를 만들어 (제한: Places API (New)만) 속성 MAPS_KEY로 넣습니다. 한 달 1,000번까지 무료라서 900번에서 스스로 멈춥니다.
  *     키는 이 코드나 홈페이지에 적지 마세요. 스크립트 속성은 나만 볼 수 있습니다.
  *  3. 오른쪽 위 [배포] → [새 배포] → 유형 [웹 앱]
  *       실행 사용자: 나 / 액세스 권한이 있는 사용자: 모든 사용자
@@ -47,7 +49,7 @@ function doGet() {
       if (!all) local_(c.getId(), e, out[out.length - 1], f);
     });
   });
-  return ContentService.createTextOutput(JSON.stringify({ tz: tz, calendars: cals, events: out, ai: !!(key_() || claudeKey_()), who: claudeKey_() ? 'claude' : key_() ? 'gemini' : '' })).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ tz: tz, calendars: cals, events: out, maps: !!mapsKey_(), ai: !!(key_() || claudeKey_()), who: claudeKey_() ? 'claude' : key_() ? 'gemini' : '' })).setMimeType(ContentService.MimeType.JSON);
 }
 
 // with the optional Calendar API service: show each end of a flight in that airport's own time zone
@@ -70,7 +72,7 @@ var MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-
 var DAILY = 200;                                           // most messages a day, in case the URL leaks
 function key_() { return PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'); }
 
-var VERSION = 23;
+var VERSION = 24;
 
 // Run this once from the editor (pick "setup", then Run) if Google has not asked for permission yet.
 function setup() {
@@ -80,7 +82,7 @@ function setup() {
 
 function doPost(e) {
   var out;
-  try { var q = JSON.parse(e.postData.contents); out = Array.isArray(q.sync) ? trySync_(q.sync) : q.gen ? gen_(q.gen) : q.find ? find_(q) : chat_(q); } catch (err) { out = { error: 'bad' }; }
+  try { var q = JSON.parse(e.postData.contents); out = Array.isArray(q.sync) ? trySync_(q.sync) : q.eat ? eat_(q.eat) : q.gen ? gen_(q.gen) : q.find ? find_(q) : chat_(q); } catch (err) { out = { error: 'bad' }; }
   out.v = VERSION;                                         // lets the page tell old code from other trouble
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -148,29 +150,124 @@ function closed_(s) {
   return o;
 }
 function claude_(rules, prompt, schema) {
+  var r = claudeSend_({ system: rules, messages: [{ role: 'user', content: prompt }], output_config: { format: { type: 'json_schema', schema: closed_(schema) } } });
+  return r.error ? r : claudeJson_(r);
+}
+// one request -> { d: answer, model } or { error }
+function claudeSend_(body) {
   var p = PropertiesService.getScriptProperties(), day = new Date().toISOString().slice(0, 10), n = p.getProperty('claudeDay') === day ? +p.getProperty('claudeCount') : 0;
   if (n >= CLAUDE_DAILY) return { error: 'climit' };
   p.setProperties({ claudeDay: day, claudeCount: String(n + 1) });
-  var model = (p.getProperty('CLAUDE_MODEL') || 'claude-haiku-5-5').trim(), code, t;
+  var code, t; body.model = (p.getProperty('CLAUDE_MODEL') || 'claude-haiku-5-5').trim(); body.max_tokens = 8000;
   try {
     var r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-      method: 'post', contentType: 'application/json', headers: { 'x-api-key': claudeKey_(), 'anthropic-version': '2026-10-21' }, muteHttpExceptions: true,
-      payload: JSON.stringify({ model: model, max_tokens: 8000, system: rules, messages: [{ role: 'user', content: prompt }], output_config: { format: { type: 'json_schema', schema: closed_(schema) } } }) });
+      method: 'post', contentType: 'application/json', headers: { 'x-api-key': claudeKey_(), 'anthropic-version': '2026-10-21' }, muteHttpExceptions: true, payload: JSON.stringify(body) });
     code = r.getResponseCode(); t = r.getContentText();
+    if (code === 200) return { d: JSON.parse(t), model: body.model };
   } catch (err) { return { error: 'busy' }; }
-  if (code === 200) {
-    try {
-      var d = JSON.parse(t); if (d.stop_reason !== 'end_turn') throw 0;      // refused, or cut off
-      var a = JSON.parse(d.content.filter(function (x) { return x.type === 'text'; }).map(function (x) { return x.text; }).join(''));
-      if (!a || typeof a !== 'object') throw 0;
-      a.model = model; delete a.error; return a;
-    } catch (err) { return { error: 'busy' }; }
-  }
   Logger.log('Claude ' + code + ' ' + String(t).slice(0, 500));
   if (code === 401 || code === 403) return { error: 'ckey' };
   if (code === 402 || /credit balance|usage limit|spend limit/i.test(t)) return { error: 'credit' };
   if (code === 404) return { error: 'cmodel' };
   return { error: code === 429 ? 'climit' : 'busy' };
+}
+function claudeJson_(r) {
+  try {
+    if (r.d.stop_reason !== 'end_turn') throw 0;           // refused, or cut off
+    var a = JSON.parse(r.d.content.filter(function (x) { return x.type === 'text'; }).map(function (x) { return x.text; }).join(''));
+    if (!a || typeof a !== 'object') throw 0;
+    a.model = r.model; delete a.error; return a;
+  } catch (err) { return { error: 'busy' }; }
+}
+
+/* ---- restaurants: Claude searches Google Maps itself (official Places API, MAPS_KEY) and may search again with other words ---- */
+var MAPS_MONTHLY = 900, MAPS_ROUNDS = 3;                   // Google gives 1,000 of these searches a month free; stop before that
+function mapsKey_() { return (PropertiesService.getScriptProperties().getProperty('MAPS_KEY') || '').trim(); }
+
+// e: { rules, prompt, schema, query, line: encoded road | null, at: [lat, lng], day: 'YYYY-MM-DD' | '', from, to: minutes, avoid: [ids] }
+function eat_(e) {
+  if (!mapsKey_()) return { error: 'nomaps' };
+  var seen = {}, list = [], n = 0, last = '';
+  function search(words) {
+    var r = maps_(String(words || '').slice(0, 200), e); if (r.error) { last = r.error; return r; }
+    return { places: r.places.map(function (x) {
+      if (!seen[x.id]) { n++; seen[x.id] = 'p' + n; x.n = 'p' + n; list.push(x); }
+      return { id: seen[x.id], name: x.name, type: x.type, rating: x.rating, reviews: x.reviews, price: x.price, address: x.addr, kmFromSpot: x.km, open: x.open };
+    }) };
+  }
+  var rules = String(e.rules || '').slice(0, 12000), prompt = String(e.prompt || '').slice(0, 60000), a = null;
+  if (claudeKey_()) {
+    var tools = [{ name: 'search_google_maps', description: 'Search Google Maps for real places around the spot where the family will eat (or along their road). Returns name, type, rating, number of reviews, price, address, distance and whether it is open at the time they eat (open null = hours unknown). Places that are closed then, or were shown before, are already left out.',
+      input_schema: { type: 'object', properties: { query: { type: 'string', description: 'What to look for, as one would type it into Google Maps, in the language that works best there. Example: family friendly mexican restaurant' } }, required: ['query'], additionalProperties: false } }];
+    var msgs = [{ role: 'user', content: prompt }], used = 0;
+    for (var k = 0; k <= MAPS_ROUNDS; k++) {
+      var end = used >= MAPS_ROUNDS || k === MAPS_ROUNDS;
+      var r = claudeSend_({ system: rules, messages: msgs, tools: tools, tool_choice: { type: end ? 'none' : 'auto' }, output_config: { format: { type: 'json_schema', schema: closed_(e.schema) } } });
+      if (r.error) { last = r.error; break; }
+      if (r.d.stop_reason !== 'tool_use') { a = claudeJson_(r); if (a.error) { last = a.error; a = null; } break; }
+      msgs.push({ role: 'assistant', content: r.d.content });
+      msgs.push({ role: 'user', content: r.d.content.filter(function (x) { return x.type === 'tool_use'; }).map(function (x) {
+        var o = used++ < MAPS_ROUNDS ? search(x.input && x.input.query) : { error: 'No more searches. Choose from what you have.' };
+        return { type: 'tool_result', tool_use_id: x.id, content: JSON.stringify(o), is_error: !!o.error };
+      }) });
+    }
+  }
+  if (!a) {                                                // no Claude key, or Claude could not answer: one plain search, best rated first
+    if (!list.length) search(e.query || 'restaurant');
+    if (!list.length) return { error: last && last !== 'busy' ? last : 'none' };
+    list.sort(function (x, y) { return good(y) - good(x); });
+    a = { picks: list.slice(0, 3).map(function (x) { return { id: x.n, why: '' }; }), reply: '', model: '' };
+  }
+  function good(x) { return (x.rating || 0) * Math.min(1, Math.log((x.reviews || 0) + 1) / 6) - (x.km || 0) * 0.02; }
+  var model = a.model; delete a.model;
+  var picks = (Array.isArray(a.picks) ? a.picks : []).map(function (p) { var x = list.filter(function (y) { return y.n === p.id; })[0]; return x ? Object.assign({ why: String(p.why || '').slice(0, 200) }, x) : null; }).filter(Boolean).slice(0, 3);
+  if (!picks.length && last && !list.length) return { error: last };
+  return { out: { reply: String(a.reply || ''), places: picks }, model: model };
+}
+function maps_(words, e) {
+  var p = PropertiesService.getScriptProperties(), month = new Date(Date.now() - 8 * 36e5).toISOString().slice(0, 7), n = p.getProperty('mapsMonth') === month ? +p.getProperty('mapsCount') : 0;
+  if (n >= MAPS_MONTHLY) return { error: 'maplimit' };
+  p.setProperties({ mapsMonth: month, mapsCount: String(n + 1) });
+  var body = { textQuery: words || 'restaurant', pageSize: 20, languageCode: 'en' }, code, t, at = e.at || [0, 0];
+  if (e.line) body.searchAlongRouteParameters = { polyline: { encodedPolyline: String(e.line) } };
+  else body.locationBias = { circle: { center: { latitude: +at[0], longitude: +at[1] }, radius: 4000 } };
+  try {
+    var r = UrlFetchApp.fetch('https://places.googleapis.com/v1/places:searchText', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(body),
+      headers: { 'X-Goog-Api-Key': mapsKey_(), 'X-Goog-FieldMask': ['id', 'displayName', 'formattedAddress', 'location', 'googleMapsUri', 'primaryTypeDisplayName', 'businessStatus', 'rating', 'userRatingCount', 'priceLevel', 'regularOpeningHours', 'currentOpeningHours'].map(function (f) { return 'places.' + f; }).join(',') } });
+    code = r.getResponseCode(); t = r.getContentText();
+  } catch (err) { return { error: 'busy' }; }
+  if (code !== 200) { Logger.log('Maps ' + code + ' ' + String(t).slice(0, 500)); return { error: code === 429 ? 'maplimit' : code === 400 && !/API key/i.test(t) ? 'busy' : code === 400 || code === 401 || code === 403 ? 'mapkey' : 'busy' }; }
+  var skip = {}; (e.avoid || []).forEach(function (x) { skip[x] = 1; });
+  var PRICE = { PRICE_LEVEL_INEXPENSIVE: '$', PRICE_LEVEL_MODERATE: '$$', PRICE_LEVEL_EXPENSIVE: '$$$', PRICE_LEVEL_VERY_EXPENSIVE: '$$$$' };
+  return { places: (JSON.parse(t).places || []).map(function (x) {
+    if (!x.location || skip[x.id] || (x.businessStatus && x.businessStatus !== 'OPERATIONAL')) return null;
+    var la = x.location.latitude, lo = x.location.longitude, name = x.displayName ? x.displayName.text : '', km = Math.sqrt(Math.pow((la - at[0]) * 111, 2) + Math.pow((lo - at[1]) * 111 * Math.cos(la * Math.PI / 180), 2));
+    return { id: x.id, name: name, addr: x.formattedAddress || '', lat: la, lng: lo, link: x.googleMapsUri || '', type: x.primaryTypeDisplayName ? x.primaryTypeDisplayName.text : '', rating: x.rating || null, reviews: x.userRatingCount || 0, price: PRICE[x.priceLevel] || '', km: Math.round(km * 10) / 10, open: openAt_(x, e.day, e.from, e.to) };
+  }).filter(function (x) { return x && x.name && x.open !== false && !skip[x.name]; }) };
+}
+// open from..to (minutes) on that day? null when Google does not know. The coming week has its real dates, holidays included.
+function openAt_(x, day, from, to) {
+  var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day || ''); if (!m || !(from >= 0)) return null;
+  var d = Date.UTC(+m[1], m[2] - 1, +m[3]), now = new Date(), ahead = Math.round((d - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  var cur = x.currentOpeningHours && x.currentOpeningHours.periods, reg = x.regularOpeningHours && x.regularOpeningHours.periods;
+  function min(o) { return o.hour * 60 + (o.minute || 0); }
+  if (cur && ahead >= 0 && ahead < 6 && cur.every(function (q) { return q.open && q.open.date; })) {
+    if (!cur.length) return false;
+    return cur.some(function (q) {
+      var off = function (o) { return Math.round((Date.UTC(o.date.year, o.date.month - 1, o.date.day) - d) / 864e5) * 1440 + min(o); };
+      return off(q.open) <= from && (!q.close || !q.close.date || off(q.close) >= to);
+    });
+  }
+  if (!reg || !reg.length) return null;
+  if (reg.length === 1 && !reg[0].close) return true;       // always open
+  var w = new Date(d).getUTCDay() * 1440;
+  return reg.some(function (q) { if (!q.close) return false; var a = q.open.day * 1440 + min(q.open), b = q.close.day * 1440 + min(q.close); if (b <= a) b += 10080; return [0, 10080].some(function (k) { return w + from + k >= a && w + to + k <= b; }); });
+}
+// Run this in the editor to see whether the Google Maps key works.
+function testMaps() {
+  if (!mapsKey_()) { Logger.log('MAPS_KEY가 없어요. 프로젝트 설정 → 스크립트 속성에 넣어 주세요.'); return; }
+  var r = maps_('restaurant', { at: [38.58, -121.49] });
+  Logger.log(!r.error ? '✅ 구글 맵이 답했어요: ' + r.places.slice(0, 3).map(function (x) { return x.name + ' ★' + x.rating; }).join(', ') : '❌ ' + ({ mapkey: '키가 맞지 않거나, Places API (New)나 결제가 켜져 있지 않아요.', maplimit: '이번 달 검색 한도에 걸렸어요.' }[r.error] || '답하지 못했어요. 위의 오류 내용을 확인해 주세요.'));
 }
 // Run this in the editor to see whether the Claude key works; it costs far less than a cent.
 function testClaude() {

@@ -75,5 +75,13 @@
     else { leave = p.leave; eat = Math.ceil((leave + s1 / 60) / 5) * 5; there = eat + s + s2 / 60; }
     return { leave: leave, eat: eat, stay: s, there: there, late: p.by != null ? Math.max(0, Math.ceil(there - p.by)) : 0, extra: Math.max(0, Math.round((s1 + s2) / 60 - p.drive)) };
   }
-  window.OnWay = { find: find, times: times, clock: clock, open: open, best: best, EARLY: EARLY };
+  // the stretch of road around t as Google's encoded polyline
+  function stretch(line, t, metres) {
+    var f = along(line), half = 25000 / Math.max(1, metres), l = line.filter(function (p, i) { return f[i] >= t - half && f[i] <= t + half; }), step = Math.ceil(l.length / 300), out = '', a = 0, b = 0;
+    if (l.length < 2) return '';
+    function num(v) { v = v < 0 ? ~(v << 1) : v << 1; var s = ''; while (v >= 32) { s += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); }
+    l.filter(function (p, i) { return i % step === 0 || i === l.length - 1; }).forEach(function (p) { var y = Math.round(p[0] * 1e5), x = Math.round(p[1] * 1e5); out += num(y - a) + num(x - b); a = y; b = x; });
+    return out;
+  }
+  window.OnWay = { stretch: stretch, eatAt: eatAt, spot: function (line, t) { return pointAt(line, along(line), t); }, find: find, times: times, clock: clock, open: open, best: best, EARLY: EARLY };
 })();
