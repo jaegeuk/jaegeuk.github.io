@@ -12,6 +12,7 @@ html[data-sun="night"] .papp { --accent: #e58068; --on-accent: #1d1d1b; --danger
 .p-back { font-size: 1.3rem; padding: 4px 10px 4px 0; color: var(--fg); }
 
 /* the page fills the screen: map, a bar to drag, and a list that scrolls by itself */
+html:has(> body.papp) { overflow: hidden; height: 100%; }
 body.papp { display: flex; flex-direction: column; height: 100vh; height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
 .p-top { flex: none; }
 .p-main { max-width: none; width: 100%; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template: minmax(0, var(--map, 42%)) 26px minmax(0, 1fr) auto / minmax(0, 1fr); }
@@ -175,7 +176,7 @@ html[data-sun="night"] .t-done { color: #4fc797; }
 
 /* chat */
 /* trip page: the days on top, never more than half the screen; the talk in a small box of its own below, which scrolls */
-.p-low { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.p-low { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .p-low .p-side { flex: 1000 1 0; max-height: 50vh; max-height: 50dvh; }
 .p-low.solo .p-side { max-height: none; }
 .t-chat { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: max(45%, calc(100% - 50vh)); max-height: max(45%, calc(100% - 50dvh)); margin: 0; padding: 0 16px; }

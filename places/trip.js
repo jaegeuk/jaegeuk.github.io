@@ -103,7 +103,8 @@
     return s.link || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + (s.addr ? ' ' + s.addr : cur.place ? ' ' + cur.place : ''));
   }
   function render() {
-    $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat-form').style.display = $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none'; $('chat').parentNode.classList.toggle('solo', !cur || guest);
+    $('trip').hidden = !cur; $('guest').hidden = !guest; $('chat').style.display = $('chat-split').style.display = cur && !guest ? '' : 'none';
+    $('chat-form').style.display = guest ? 'none' : ''; $('chat-in').placeholder = cur ? '예: 점심은 라멘, 오후에 온천' : '예: 교토 2박 3일 일정 짜줘';      // always there, also on the list of trips $('chat').parentNode.classList.toggle('solo', !cur || guest);
     layer.clearLayers(); window.TripMap.clear(); renderPast();
     if (cur && !guest) shut(false);
     if (!cur) { inView = []; if (shut() && !$('mine').hidden) return; msg(trips.length ? '다가오는 여행이 없어요. + 새 여행을 누르면 캘린더의 예약부터 찾아요.' : '아직 여행이 없어요. + 새 여행을 누르면 캘린더의 비행기, 호텔, 렌트카부터 찾아요.'); return; }
@@ -1599,8 +1600,29 @@
   function modelName(m) { return window.Brain.modelName(m); }
 
   /* the first screen hands over "일정 넣어줘": find the trip it belongs to, or make one, then plan it */
-  function takeOver() {
-    var q = null; try { q = JSON.parse(sessionStorage.getItem('places-plan')); sessionStorage.removeItem('places-plan'); } catch (e) { /* storage off */ }
+  // said on the list of trips: it goes to the trip it is about, or starts a new one
+  function listTalk(text) {
+    if (talking) return;
+    var live = trips.filter(function (t) { return !over(t); }).sort(byStart), named = trips.filter(function (t) { return t.place.length > 1 && flat(text).indexOf(flat(t.place)) >= 0; })[0];
+    function open(t) { showTrip(t); talk(text); }
+    if (named) return open(named);
+    if (live.length && !window.Wish.plan(text)) return open(live[0]);
+    function rule() {
+      if (live.length && !window.Wish.trip(text).rest) return open(live[0]);
+      if (window.Wish.isTrip(text)) return takeOver({ text: text });
+      msg('먼저 여행을 고르거나 "교토 2박 3일 일정 짜줘"처럼 어디로 가는지 써 주세요.');
+    }
+    if (!window.Brain.on()) return rule();
+    msg('생각하는 중…'); talking = true; window.Brain.trip = null;
+    window.Brain.find(text, { town: '', nearby: [], saved: [] }, []).then(function (a) {
+      talking = false; if (cur) return; msg('');
+      if (live.length && !(a.action === 'plan' && a.place)) return open(live[0]);
+      if (a.action === 'plan' || a.action === 'route' || a.action === 'add') return takeOver({ text: text, ai: a });
+      msg((str(a.reply, 300) ? str(a.reply, 300) + '\n' : '') + '여행을 고르거나 어디로 가는지 써 주시면 일정에 넣을게요.');
+    }, function () { talking = false; if (!cur) rule(); });
+  }
+  function takeOver(given) {
+    var q = given || null; if (!q) try { q = JSON.parse(sessionStorage.getItem('places-plan')); sessionStorage.removeItem('places-plan'); } catch (e) { /* storage off */ }
     history.replaceState(null, '', location.pathname);
     if (!q || !q.text) return false;
     var w = window.Wish.trip(q.text), picks = (Array.isArray(q.picks) ? q.picks : []).map(function (x) { var s = cleanStop(x); return s && s.lat != null ? s : null; }).filter(Boolean), here = K.okPos((q.here || [])[0], (q.here || [])[1]);
@@ -1611,7 +1633,7 @@
     var where = way ? locate(way.to, here, way.venue).then(function (f) { return f ? K.nameAt(f.p).catch(function () { return ''; }).then(function (n) { return { name: n || '가는 길', p: f.p }; }) : null; }) : w.rest && w.rest.length < 25 && !window.Wish.hard(w.rest) && !single ? K.lookup(w.rest).then(function (r) { r = r.filter(function (y) { return /^(place|boundary)$/.test(y.category || ''); }); var p = r.length && K.okPos(r[0].lat, r[0].lon); return p ? { name: w.rest, p: p } : null; }).catch(function () { return null; }) : Promise.resolve(null);
     var guess1 = '';
     where.then(function (x) {
-      if (x || way) return x;
+      if (x || way || (given && w.rest && !single)) return x;
       var p = picks.length ? at(picks[0]) : here; if (!p) return null;
       return K.nameAt(p).catch(function () { return ''; }).then(function (n) { return { name: n || '내 주변', p: p }; });
     }).then(function (x) {
@@ -1621,6 +1643,8 @@
         iso = z.getFullYear() + '-' + ('0' + (z.getMonth() + 1)).slice(-2) + '-' + ('0' + z.getDate()).slice(-2); guess1 = '날짜를 안 쓰셔서 ' + (z.getMonth() + 1) + '월 ' + z.getDate() + '일로 넣었어요. 다르면 여행 수정에서 시작하는 날을 바꿔 주세요.';
       }
       if (way && !x) { render(); return msg('도착하는 곳을 못 찾았어요. 주소를 번지부터 써 주세요.'); }
+      // a town was named but not found: never put it into some other trip
+      if (!x && !way && !single && !picks.length && w.rest && !window.Wish.hard(w.rest)) { render(); return msg('"' + w.rest + '"이(가) 어디인지 못 찾았어요. 도시 이름을 그 나라 말이나 영어로 써 보세요. 예: "Kyoto 2박 3일 일정 짜줘"'); }
       if (single && live.length) x = null;                 // one place goes to the trip that is on
       var t = live.filter(function (t) {
         if (x && (t.lat == null || map.distance(x.p, [t.lat, t.lng]) > 6e4)) return false;
@@ -1665,8 +1689,8 @@
     bar.addEventListener('keydown', function (e) { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') set(now() + (e.key === 'ArrowUp' ? 5 : -5)); else if (e.key === 'Enter') { v = null; show(); } else return; keep(); e.preventDefault(); });
     show();
   })();
-  $('chat-in').addEventListener('focus', settle);
-  $('chat-form').addEventListener('submit', function (e) { e.preventDefault(); if (talking) return; var t = $('chat-in').value.trim(); $('chat-in').value = ''; talk(t); });
+  $('chat-in').addEventListener('focus', function () { if (cur) settle(); });
+  $('chat-form').addEventListener('submit', function (e) { e.preventDefault(); if (talking) return; var t = $('chat-in').value.trim(); if (!t) return; $('chat-in').value = ''; if (cur) talk(t); else listTalk(t); });
   ['일정 넣어줘', '점심은 라멘', '오후에 카페', '야경 보고 싶어', '6시에 호텔로 복귀', '저녁 빼줘'].forEach(function (t) { $('chat-ex').appendChild(btn('', t, function () { talk(t); })); });
   $('forget').addEventListener('click', function () {
     if (talking || !confirm('모든 여행과 첫 화면의 대화를 지울까요? 일정은 그대로 남아요. AI도 다 잊어요.')) return;
