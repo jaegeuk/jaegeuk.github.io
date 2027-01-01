@@ -6,7 +6,7 @@
   <title>Oh Bar</title>
   <meta name="description" content="Oh Bar 홈바: 손님용 칵테일·차·보바 메뉴와 바텐더용 레시피.">
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="bar.css?v=34">
+  <link rel="stylesheet" href="bar.css?v=38">
   <script>
     /* Guests get their own app that opens the menu. An iPhone gets no guest manifest: it then
        bookmarks this very address, which keeps the bar code (its app cannot read Safari's storage). */
@@ -25,7 +25,7 @@
 </head>
 <body class="bar">
   <main>
-    <div class="b-top">
+    <div class="b-top" id="top">
       <button type="button" id="lang"></button>
     </div>
     <header>
@@ -42,9 +42,11 @@
         <button type="button" data-mode="bartender"></button>
         <button type="button" data-mode="orders"></button>
         <button type="button" data-mode="qr"></button>
+        <a href="led.html" id="led"></a>
       </div>
-      <p class="b-install b-led"><a href="led.html" id="led"></a></p>
-      <p class="b-install" id="install" hidden><button type="button"></button><span hidden></span></p>
+      <div class="b-tools" id="tools">
+        <p class="b-install" id="install" hidden><button type="button"></button><span hidden></span></p>
+      </div>
     </header>
     <p class="b-live" id="live" role="status"></p>
     <div id="mine"></div>
@@ -58,6 +60,6 @@
   <script src="drinks.js?v=21"></script>
   <script src="relay.js?v=15"></script>
   <script src="order.js?v=31"></script>
-  <script src="bar.js?v=34"></script>
+  <script src="bar.js?v=38"></script>
 </body>
 </html>

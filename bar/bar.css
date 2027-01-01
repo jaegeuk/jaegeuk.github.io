@@ -9,12 +9,13 @@
 
 .b-top { display: flex; justify-content: flex-end; align-items: center; font-size: 0.9rem; }
 .b-top a { color: var(--muted); padding: 10px 0; }
-.b-top button { background: none; border: 0; color: var(--muted); padding: 10px 0 10px 16px; }
+.b-top button, .b-tools > button { background: none; border: 0; color: var(--muted); padding: 10px 0 10px 16px; }
 .bar header { margin: 28px 0 36px; }
 .bar h1 { color: var(--olive); font-size: clamp(3.2rem, 15vw, 5.5rem); font-weight: 700; font-style: italic; letter-spacing: -0.04em; line-height: 1; }
 .bar .tagline { margin: 12px 0 22px; }
 .b-mode { display: inline-flex; border: 1px solid var(--olive); border-radius: 10px; overflow: hidden; }
-.b-mode button { background: none; border: 0; padding: 10px 20px; min-height: 44px; }
+.b-mode > * { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; background: none; border: 0; color: var(--fg); padding: 10px 20px; min-height: 44px; }
+.b-mode a { border-left: 1px solid var(--olive); color: var(--olive); font-weight: 600; text-decoration: none; }
 .b-mode button[aria-pressed="true"] { background: var(--olive); color: var(--bg); font-weight: 600; }
 
 /* guest menu */
@@ -73,7 +74,7 @@
 .b-code svg { display: block; width: 100%; height: auto; }
 .b-scan { font-weight: 600; font-size: 1.1rem; }
 .b-scan2, .b-qr a, .b-qr > span { color: #6b6b66; font-size: 0.9rem; }
-@media (max-width: 430px) { .b-mode { display: flex; } .b-mode button { flex: 1 1 auto; padding: 10px 6px; font-size: 0.92rem; } }
+@media (max-width: 430px) { .b-mode { display: flex; } .b-mode > * { flex: 1 1 auto; padding: 10px 5px; font-size: 0.92rem; } }
 /* ordering */
 .b-solid { background: var(--olive); color: var(--bg) !important; border: 0; border-radius: 10px; padding: 12px 20px; min-height: 48px; font-weight: 600 !important; }
 .b-solid:disabled { opacity: 0.6; }
@@ -182,10 +183,6 @@
 @media (prefers-reduced-motion: reduce) { .b-logo .t { animation: none; } }
 .bar header { margin-top: 12px; }
 .b-qrname img { display: block; height: 1.25em; width: auto; max-width: 100%; margin: 0 auto 0.1em; }
-.guest .b-led { display: none; }
-.b-led { margin-top: 14px; }
-.b-led a { display: inline-block; padding: 8px 0; color: var(--olive); text-decoration: underline; text-underline-offset: 3px; }
-.b-led + .b-install { margin-top: 0; }
 
 /* ---- wide screens: use the whole width, and grow with it ---- */
 @media (min-width: 900px) {
@@ -197,7 +194,7 @@
   .b-logo { flex: 0 0 100%; }
   .bar .tagline { flex: 0 0 100%; max-width: none; margin: 1.2rem 0; }
   .bar header .b-install { margin: 0; }
-  .b-mode button { padding: 0.7rem 1.6rem; }
+  .b-mode > * { padding: 0.7rem 1.6rem; }
 
   /* menu: small groups share a row instead of leaving it half empty */
   #view[data-now^="menu"] { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
@@ -228,7 +225,6 @@
   [data-screen="orders"] .b-logo svg { width: min(60%, 46vh); }
   [data-screen="orders"] .tagline { display: none; }
   [data-screen="orders"] header { margin-bottom: 1rem; }
-  [data-screen="orders"] .b-mode { margin-top: 1rem; }
 }
 .b-white { max-width: 320px; margin: 12px auto; background: #fff; border-radius: 8px; }
 .b-codeword { text-align: center; font-weight: 600; letter-spacing: 0.04em; }
@@ -236,12 +232,26 @@
 .b-sign { position: fixed; z-index: 4; inset: 0; width: 100%; height: 100%; border: 0; background: #0b0908; }
 .b-signed { overflow: hidden; }
 
-/* the bar's own screens: a small sign in the top corner, the room goes to the work. The guest menu keeps the big one */
-[data-screen]:not([data-screen="menu"]) .b-top { position: relative; z-index: 1; }
-[data-screen]:not([data-screen="menu"]) header { margin-top: -46px; margin-bottom: 1.5rem; }
-[data-screen]:not([data-screen="menu"]) .b-logo { flex: none; width: fit-content; margin: 0 100% 0 0; padding: 9px 16px; border-radius: 10px; }
-[data-screen]:not([data-screen="menu"]) .b-logo svg { width: clamp(104px, 7.5rem, 200px); margin: 0; }
-[data-screen]:not([data-screen="menu"]) .tagline { margin: 1rem 0; }
+/* the bar's own screens: a small sign with the tabs to its right, the room goes to the work.
+   The guest menu keeps the big one */
+[data-screen]:not([data-screen="menu"]) .b-top { display: none; }
+[data-screen]:not([data-screen="menu"]) header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 1.25rem; }
+[data-screen]:not([data-screen="menu"]) .b-logo { flex: none; width: fit-content; margin: 0; padding: 7px 10px; border-radius: 10px; }
+[data-screen]:not([data-screen="menu"]) .b-logo svg { width: clamp(70px, 7rem, 200px); margin: 0; }
+[data-screen]:not([data-screen="menu"]) .b-mode { order: 1; min-width: 0; }
+[data-screen]:not([data-screen="menu"]) .tagline { order: 3; flex: 1 1 14rem; margin: 0; font-size: 0.92rem; }
+[data-screen]:not([data-screen="menu"]) .b-tools { order: 2; margin-left: auto; display: flex; align-items: center; gap: 4px 14px; font-size: 0.9rem; }
+[data-screen]:not([data-screen="menu"]) .b-install { margin: 0; font-size: 0.9rem; }
+@media (max-width: 699px) {
+  [data-screen]:not([data-screen="menu"]) header { gap: 8px; }
+  [data-screen]:not([data-screen="menu"]) .b-logo { padding: 8px 6px; }
+  [data-screen]:not([data-screen="menu"]) .b-logo svg { width: 74px; }
+  [data-screen]:not([data-screen="menu"]) .b-mode { flex: 1 0 calc(100% - 94px); max-width: calc(100% - 94px); }
+  [data-screen="orders"] .tagline { display: none; }
+  [data-screen]:not([data-screen="menu"]) .b-mode > * { flex: 1 1 auto; padding: 10px 3px; font-size: 0.82rem; letter-spacing: -0.02em; }
+  [data-screen]:not([data-screen="menu"]) .tagline { order: 2; flex: 1 1 10rem; }
+  [data-screen]:not([data-screen="menu"]) .b-tools { order: 3; }
+}
 
 /* orders screen: text size */
 .b-split { zoom: var(--size, 1); }
@@ -252,3 +262,7 @@
 .b-sizer output { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .b-split .b-row { flex-wrap: wrap; }
 .b-split .b-count output { min-width: 3em; }
+
+/* notices must not cover the tabs on the bar's screens; over the sign they stay on top */
+[data-screen]:not([data-screen="menu"]):not(.b-signed) .b-toast { inset: auto 12px max(12px, env(safe-area-inset-bottom)); }
+@media (max-width: 385px) { :lang(en) [data-screen]:not([data-screen="menu"]) .b-mode > * { font-size: 0.7rem; padding: 10px 1px; } }
