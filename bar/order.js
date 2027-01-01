@@ -26,6 +26,36 @@
     document.head.appendChild(s);
   }
 
+  /* ---- recommendations: each phone leaves one stored note with the drinks it recommends, and
+     everyone with the bar's code reads all of them. The bar keeps copies and puts back any that
+     a broker has forgotten ---- */
+  var gid = load('ohbar-gid', null);
+  if (!gid) { gid = random(12); save('ohbar-gid', gid); }
+  var recs = { change: function () {} }, notes = {}, noteKey = '', seenNotes = {}, box = null;
+  function useNotes(code, b) { box = b; if (noteKey !== 'ohbar-recs-' + code) { noteKey = 'ohbar-recs-' + code; notes = load(noteKey, {}); recs.change(); } }
+  function note(name, m) {
+    var id = name.slice(2);
+    if (!/^[a-z0-9]{6,20}$/.test(id) || !Array.isArray(m.ids) || typeof m.at !== 'number') return;
+    seenNotes[id] = 1;
+    if (notes[id] ? notes[id].at >= m.at : Object.keys(notes).length > 300) return;
+    notes[id] = { at: m.at, name: text(m.name, 30), ids: m.ids.filter(function (d, i) { return known.hasOwnProperty(d) && m.ids.indexOf(d) === i; }) };
+    save(noteKey, notes); recs.change();
+  }
+  function putBack(all) {
+    Object.keys(notes).forEach(function (id) { if (box && (id === gid || (all && !seenNotes[id]))) box.put('r/' + id, notes[id], true); });
+  }
+  function myName() { try { return (localStorage.getItem('ohbar-name') || '').trim().slice(0, 30); } catch (e) { return ''; } }
+  recs.on = function () { return !!noteKey; };
+  recs.mine = function (d) { return !!notes[gid] && notes[gid].ids.indexOf(d) >= 0; };
+  recs.names = function (d) { return Object.keys(notes).filter(function (id) { return id !== gid && notes[id].ids.indexOf(d) >= 0; }).sort(function (a, b) { return notes[b].at - notes[a].at; }).map(function (id) { return notes[id].name; }); };
+  recs.toggle = function (d) {
+    var ids = notes[gid] ? notes[gid].ids : [];
+    notes[gid] = { at: Math.max(Date.now(), notes[gid] ? notes[gid].at + 1 : 0), name: myName(), ids: recs.mine(d) ? ids.filter(function (x) { return x !== d; }) : ids.concat(d) };
+    save(noteKey, notes); putBack(); recs.change();
+  };
+  /* the name was typed in after recommending */
+  recs.rename = function () { if (notes[gid] && notes[gid].ids.length && notes[gid].name !== myName()) { notes[gid].name = myName(); notes[gid].at = Math.max(Date.now(), notes[gid].at + 1); save(noteKey, notes); putBack(); recs.change(); } };
+
   /* ---- bartender side ---- */
   var host = {
     on: load('ohbar-host-on', false), active: false, why: '', state: 'off',   /* off | wait | ready | busy */
@@ -71,9 +101,10 @@
   function hstate(s) { if (s) peerState = s; var was = host.state; host.state = !host.on ? 'off' : mail && mail.ok() ? 'ready' : peerState; if (was !== host.state || said !== host.why) { said = host.why; host.change(); } }
   function listen() {
     if (mail || !window.OHBOX || !window.crypto || !crypto.subtle) return;
-    mail = window.OHBOX(host.code(), ['o/+', 'h', 'b'], {
-      up: function () { if (own && !yielding) setTimeout(function () { if (mail && !yielding) mail.put('b', { dev: dev, at: own }, true); }, 800); }, stored: function () {}, change: function () { hstate(); },
+    mail = window.OHBOX(host.code(), ['o/+', 'h', 'b', 'r/+'], {
+      up: function () { setTimeout(function () { putBack(true); }, 5000); if (own && !yielding) setTimeout(function () { if (mail && !yielding) mail.put('b', { dev: dev, at: own }, true); }, 800); }, stored: function () {}, change: function () { hstate(); },
       got: function (name, m) {
+        if (name.indexOf('r/') === 0) { note(name, m); return; }
         if (name === 'b') { owner(m); return; }
         if (yielding) return;
         if (name === 'h') { receive({ send: function () {} }, { t: 'hello', gid: m.gid }); tell(text(m.gid, 20), true); return; }
@@ -84,6 +115,7 @@
         tell(text(m.gid, 20), true);
       }
     });
+    useNotes(host.code(), mail);
   }
   function mine(gid) {
     return { t: 'state', v: Date.now(), orders: host.orders.filter(function (o) { return o.gid === gid; }).map(function (o) { return { id: o.id, status: o.status }; }).concat(gone.filter(function (o) { return o.gid === gid; }).map(function (o) { return { id: o.id, status: o.status }; })) };
@@ -223,8 +255,7 @@
   /* ---- guest side ---- */
   var me = { state: 'wait', why: '', change: function () {}, done: function () {},    /* wait | ready | closed | blocked */
     orders: load('ohbar-my-orders', []).filter(function (o) { return Date.now() - o.at < 12 * 3600e3; }) };
-  var gp = null, link = null, to = '', gt = 0, gid = load('ohbar-gid', null), pending = null;
-  if (!gid) { gid = random(12); save('ohbar-gid', gid); }
+  var gp = null, link = null, to = '', gt = 0, pending = null;
   /* ready: the bar answered lately. closed: no answer, but the mailbox takes orders. blocked: no way out */
   var post = null, asked = 0, answered = 0, began = Date.now(), version = 0, peerWhy = '';
   function gstate() {
@@ -245,16 +276,17 @@
   }
   function mailbox() {
     if (post || !window.OHBOX || !window.crypto || !crypto.subtle) return;
-    post = window.OHBOX(to, ['s/' + gid], {
-      up: function () { hello(); resend(); gstate(); },
+    post = window.OHBOX(to, ['s/' + gid, 'r/+'], {
+      up: function () { setTimeout(putBack, 2500); hello(); resend(); gstate(); },
       change: function () { gstate(); },
       stored: function (name) {               /* a broker has it: safe to leave, even if the bar is asleep */
         if (!last || !pending || name !== 'o/' + last.id) return;
         var mineNow = last;
         setTimeout(function () { if (last === mineNow) { file('sent'); finish(true); } }, 5000);
       },
-      got: function (name, m, old) { heard(m, old); }
+      got: function (name, m, old) { if (name.indexOf('r/') === 0) note(name, m); else heard(m, old); }
     });
+    useNotes(to, post);
     setInterval(function () { if (document.visibilityState === 'visible') { gstate(); } }, 2000);
     setInterval(function () { if (document.visibilityState === 'visible') hello(); }, 30000);
   }
@@ -377,5 +409,5 @@
     host.change();
     if (to) sync();
   });
-  window.OHORDER = { host: host, guest: me, resume: function () { if (host.on) { host.active = true; awake(); listen(); open(); } } };
+  window.OHORDER = { recs: recs, host: host, guest: me, resume: function () { if (host.on) { host.active = true; awake(); listen(); open(); } } };
 })();

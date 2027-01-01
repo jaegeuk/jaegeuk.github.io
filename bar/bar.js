@@ -28,7 +28,7 @@
       add: '마실까 말까?', addA: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
       hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '인터넷 연결이 막혀 있어요. 와이파이와 데이터를 바꿔 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '바텐더 화면이 꺼져 있어요. 주문하면 화면이 켜질 때 전달돼요.',
-      my: '내 주문', fav: '자주 마시는 메뉴', favTip: '음료 이름 옆의 ☆를 누르면 자주 마시는 메뉴로 맨 위에 모여요.', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 이미 만들기 시작한 주문은 바텐더에게 말씀해 주세요. 지울까요?', bell: '화면이 꺼져 있어도 완성 알림 받기', cancelIt: '주문 취소', cancelAsk: '이 주문을 취소할까요?', s_asking: '취소 요청 중…', late: '이미 만들기 시작해서 취소하지 못했어요.', newOrder: '새 주문', p_guest: '손님이 취소함', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
+      my: '내 주문', rec: '추천', recMe: '나', recTold: '추천했어요. 다른 손님 메뉴에도 보여요. 주문할 때 적은 이름이 있으면 이름도 같이 보여요.', fav: '자주 마시는 메뉴', favTip: '음료 이름 옆의 ♡를 누르면 자주 마시는 메뉴로 맨 위에 모여요.', forget: '지우기', forgetAsk: '이 목록에서만 지워지고 주문은 취소되지 않아요. 이미 만들기 시작한 주문은 바텐더에게 말씀해 주세요. 지울까요?', bell: '화면이 꺼져 있어도 완성 알림 받기', cancelIt: '주문 취소', cancelAsk: '이 주문을 취소할까요?', s_asking: '취소 요청 중…', late: '이미 만들기 시작해서 취소하지 못했어요.', newOrder: '새 주문', p_guest: '손님이 취소함', s_sent: '보냈어요 · 바텐더 확인 전', s_new: '접수됨', s_making: '만드는 중', s_done: '완성! 가져가세요', s_cancelled: '취소됨',
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
       elsewhere: '주문은 다른 기기에서 받고 있어요. 이 기기의 "메뉴"에서 주문하면 그쪽으로 가요.', takeBack: '이 기기에서 받기', take: '코드로 이어받기', takeHow: '지금 주문을 받는 기기의 "다른 기기에서 받기"에 나오는 바 코드를 적으세요.', codeWord: '바 코드', codeBad: '바 코드는 영어 소문자와 숫자 8자예요.', moveHow: '주문을 받을 기기(태블릿)의 카메라로 찍으세요. 그러면 그 기기에서만 주문을 받고, 인쇄한 주문 QR은 그대로 쓸 수 있어요.', sendLink: '링크로 보내기', move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
@@ -39,7 +39,7 @@
       add: 'Add', addA: '', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
       hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not connect. Switch between Wi-Fi and mobile data, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The bartender\'s screen is off. Order anyway and it will arrive when it is back on.',
-      my: 'My orders', fav: 'My usuals', favTip: 'Tap ☆ next to a drink to keep it at the top as one of your usuals.', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; once it is being made, ask the bartender. Remove it?', bell: 'Notify me when it is ready, even with the screen off', cancelIt: 'Cancel order', cancelAsk: 'Cancel this order?', s_asking: 'Asking to cancel…', late: 'Too late to cancel: it is already being made.', newOrder: 'New order', p_guest: 'Cancelled by guest', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
+      my: 'My orders', rec: 'Recommend', recMe: 'me', recTold: 'Recommended. Other guests see it on their menus, with your name if you gave one when ordering.', fav: 'My usuals', favTip: 'Tap ♡ next to a drink to keep it at the top as one of your usuals.', forget: 'Remove', forgetAsk: 'This only removes it from your list. The order is not cancelled; once it is being made, ask the bartender. Remove it?', bell: 'Notify me when it is ready, even with the screen off', cancelIt: 'Cancel order', cancelAsk: 'Cancel this order?', s_asking: 'Asking to cancel…', late: 'Too late to cancel: it is already being made.', newOrder: 'New order', p_guest: 'Cancelled by guest', s_sent: 'Sent, waiting for the bartender', s_new: 'Received', s_making: 'Being made', s_done: 'Ready! Come and get it', s_cancelled: 'Cancelled',
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
       elsewhere: 'Another device is taking the orders. What you order under "Menu" here goes there.', takeBack: 'Take orders here', take: 'Take over with a code', takeHow: 'Type the bar code shown under "Take orders on another device" on the device taking orders now.', codeWord: 'Bar code', codeBad: 'The bar code is 8 lowercase letters and digits.', moveHow: 'Scan this with the camera of the device that should take orders (the tablet). Only that one will receive, and printed order QRs keep working.', sendLink: 'Send as a link', move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
@@ -98,7 +98,7 @@
   try { favs = JSON.parse(localStorage.getItem('ohbar-favs')) || []; } catch (e) { /* storage off */ }
   if (!Array.isArray(favs)) favs = [];
   function star(d) {
-    var on = favs.indexOf(d.id) >= 0, b = button('b-star', on ? '★' : '☆', function () {
+    var on = favs.indexOf(d.id) >= 0, b = button('b-star', on ? '♥' : '♡', function () {
       var top = b.getBoundingClientRect().top;
       favs = on ? favs.filter(function (i) { return i !== d.id; }) : favs.concat(d.id);
       try { localStorage.setItem('ohbar-favs', JSON.stringify(favs)); } catch (e) { /* storage off */ }
@@ -112,6 +112,29 @@
     b.setAttribute('aria-label', d[lang] + ' ' + t('fav'));
     return b;
   }
+  /* recommendations, seen by everyone who has the menu open */
+  var recs = window.OHORDER.recs, recFills = [], told = false;
+  function recommend(d) {
+    var row = el('div', 'b-rec'), b = button('', '', function () {
+      recs.toggle(d.id);
+      if (!recs.mine(d.id) || told) return;
+      told = true;
+      toast.textContent = t('recTold'); toast.className = 'b-toast b-good'; toast.hidden = false; clearTimeout(toastOff);
+      toastOff = setTimeout(function () { toast.hidden = true; }, 5000);
+    }), who = el('span');
+    row.appendChild(b); row.appendChild(who);
+    function fill() {
+      var on = recs.mine(d.id), others = recs.names(d.id), n = others.length + (on ? 1 : 0);
+      row.hidden = !recs.on();
+      b.textContent = (on ? '★ ' : '☆ ') + t('rec') + (n ? ' ' + n : '');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', d[lang] + ' ' + t('rec') + (n ? ' ' + n : ''));
+      var named = others.filter(Boolean), show = (on ? [t('recMe')] : []).concat(named.slice(0, 3)), rest = n - show.length;
+      who.textContent = !show.length ? '' : show.join(', ') + (rest > 0 ? (lang === 'ko' ? ' 외 ' + rest + '명' : ' +' + rest) : '');
+    }
+    fill(); recFills.push(fill);
+    return row;
+  }
+  recs.change = function () { recFills.forEach(function (f) { f(); }); };
   function usual() {
     var ds = favs.map(drink).filter(Boolean);
     if (!ds.length) { view.appendChild(el('p', 'b-favtip', t('favTip'))); return; }
@@ -123,7 +146,7 @@
   function ordering() { return room || (!guest && host.on); }
   function menu() {
     if (!ordering()) view.appendChild(el('p', 'b-hint', t(guest ? 'hintG' : 'hint')));
-    fills = [];
+    fills = []; recFills = [];
     usual();
     cats().forEach(function (g) {
       var s = el('section', 'b-cat', null, el('h2', '', g.c[lang]));
@@ -133,6 +156,7 @@
       g.ds.forEach(function (d) {
         var a = el('article', 'b-drink', null, picture(d), el('div', 'b-title', null, names(d, 'h3'), star(d)), el('p', 'b-desc', d.desc[lang]), points(d));
         if (d.has && d.has.length) a.appendChild(el('p', 'b-has', d.has.map(t).join(' · ')));
+        a.appendChild(recommend(d));
         if (ordering()) a.appendChild(counter(d));
         grid.appendChild(a);
       });
@@ -323,7 +347,7 @@
       me.send(items, name.value.trim(), note.value.trim(), function (ok) {
         sending = false; form.inert = false; go.disabled = false; go.textContent = t('send');
         if (!ok) { msg.textContent = t('failed'); return; }
-        cart = {}; sheet.close(); bar();
+        cart = {}; recs.rename(); sheet.close(); bar();
         if (!room) { location.hash = 'orders'; return; }
         view.dataset.now = ''; draw(false); window.scrollTo(0, 0);
       });
