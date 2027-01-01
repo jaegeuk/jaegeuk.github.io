@@ -61,10 +61,10 @@
       return (f == null ? Math.round(n * 100) / 100 : (w || !f ? w : '') + f) + ' oz';
     }
     if (unit === 'ml' || unit === 'g') return n + ' ' + unit;
-    if (lang === 'ko') return n + ({ scoop: '스쿱', shot: '샷', cube: '개', dash: '대시', tsp: '작은술', piece: '조각', leaf: '장', count: '개' }[unit] || ' ' + unit);
+    if (lang === 'ko') return n + ({ scoop: '스쿱', shot: '샷', cube: '개', dash: '대시', tsp: '작은술', tbsp: '큰술', pinch: '꼬집', piece: '조각', leaf: '장', count: '개' }[unit] || ' ' + unit);
     if (unit === 'count') return String(n);
     if (unit === 'leaf') return n + (n > 1 ? ' leaves' : ' leaf');
-    return n + ' ' + unit + (n > 1 && unit !== 'tsp' ? (unit === 'dash' ? 'es' : 's') : '');
+    return n + ' ' + unit + (n > 1 && unit !== 'tsp' && unit !== 'tbsp' ? (unit === 'dash' || unit === 'pinch' ? 'es' : 's') : '');
   }
   function picture(d) {
     if (!d.img) return el('div', 'b-pic b-nopic', d[lang].charAt(0));

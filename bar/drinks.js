@@ -5,12 +5,12 @@
 //   points: short tasting notes shown in the guest menu and the recipe
 //   story : background to tell guests, shown to the bartender only
 //   steps : { en, ko, items: [[en, ko, amount for one glass, unit]] }
-//           units: ml, oz (syrups and purees; 4 / 3 shows as 1⅓), g, scoop, shot, cube, dash, tsp, piece, leaf, count, top (= fill the glass)
+//           units: ml, oz (syrups and purees; 4 / 3 shows as 1⅓), g, scoop, shot, cube, dash, tsp, tbsp, pinch, piece, leaf, count, top (= fill the glass)
 window.OHBAR = {
   cats: [
     { id: 'cocktail', en: 'Cocktails', ko: '칵테일' },
     { id: 'mocktail', en: 'Mocktails', ko: '무알콜 칵테일' },
-    { id: 'leaf', en: 'Hot tea', ko: '따뜻한 차' },
+    { id: 'leaf', en: 'Hot drinks', ko: '따뜻한 음료' },
     { id: 'tea', en: 'Iced tea & latte', ko: '아이스티 · 라떼' },
     { id: 'boba', en: 'Boba & milk tea', ko: '보바 · 밀크티' }
   ],
@@ -272,6 +272,36 @@ window.OHBAR = {
         { en: 'Use water at a full boil (100°C / 212°F).', ko: '팔팔 끓인 물(100°C)을 쓴다.', items: [['Water', '물', 200, 'ml']] },
         { en: 'Pour and steep for 3 minutes.', ko: '물을 붓고 3분 우린다.' },
         { en: 'Strain into the cup. The same leaves can be steeped again.', ko: '걸러서 잔에 따른다. 같은 잎으로 더 우려도 된다.' }
+      ]
+    },
+    {
+      id: 'hot-cocoa', cat: 'leaf', en: 'Hot Cocoa', ko: '핫코코아',
+      desc: { en: 'Cocoa and melted dark chocolate in hot milk, with marshmallows.', ko: '따뜻한 우유에 코코아와 다크 초콜릿을 녹이고 마시멜로를 올린 음료.' },
+      points: { en: ['Rich, chocolatey and creamy', 'Only a little caffeine, good for kids too', 'Sweetness can be adjusted'],
+        ko: ['진한 초콜릿에 우유의 부드러움', '카페인이 적어 아이들도 좋아요', '단맛은 설탕으로 조절할 수 있어요'] },
+      story: {
+        en: [
+          'The Maya and Aztecs drank cacao long ago, but bitter and often spiced with chili.',
+          'Spain brought it to Europe in the 1500s, where sugar was added and it became the sweet drink we know.',
+          'In 1828 a Dutch press that squeezed the fat out of cacao made cocoa powder possible.',
+          'Strictly, cocoa is made from powder and hot chocolate from melted chocolate. Ours uses both.',
+          'A pinch of salt does not make it salty. It brings out the chocolate.'
+        ],
+        ko: [
+          '마야와 아즈텍 사람들은 오래전부터 카카오를 마셨는데, 달지 않고 쓴 음료에 고추를 넣기도 했어요.',
+          '1500년대에 스페인을 거쳐 유럽에 전해졌고, 설탕을 넣으면서 지금처럼 달콤해졌어요.',
+          '1828년 네덜란드에서 카카오의 지방을 짜내는 압착기가 나오면서 코코아 가루를 만들 수 있게 됐어요.',
+          '엄밀히는 가루로 만들면 코코아, 초콜릿을 녹이면 핫초콜릿이에요. 우리 집은 둘 다 넣어요.',
+          '소금을 아주 조금 넣으면 짜지 않고 초콜릿 맛이 더 진해져요.'
+        ]
+      },
+      has: ['dairy', 'caffeine'],
+      img: 'hot-cocoa.svg',
+      steps: [
+        { en: 'Mix the cocoa, sugar and salt in a small pan with a splash of the milk until smooth.', ko: '작은 냄비에 코코아 가루, 설탕, 소금을 넣고 우유를 조금만 부어 덩어리 없이 갠다.', items: [['Cocoa powder', '코코아 가루', 1, 'tbsp'], ['Sugar', '설탕', 1, 'tbsp'], ['Salt', '소금', 1, 'pinch']] },
+        { en: 'Add the rest of the milk and warm over medium-low heat, stirring. Do not let it boil.', ko: '남은 우유를 붓고 중약불에서 저으며 데운다. 끓이지 않는다.', items: [['Milk of your choice', '우유(원하는 종류)', 240, 'ml']] },
+        { en: 'Take it off the heat and whisk in the chocolate until it melts.', ko: '불을 끄고 다크 초콜릿을 넣어 다 녹을 때까지 거품기로 젓는다.', items: [['Dark chocolate', '다크 초콜릿', 20, 'g']] },
+        { en: 'Pour into a mug and top with marshmallows.', ko: '머그잔에 따르고 마시멜로를 올린다.', items: [['Marshmallows', '마시멜로', 3, 'count']] }
       ]
     },
     {
