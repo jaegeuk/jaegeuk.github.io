@@ -30,7 +30,7 @@
       start: '주문 받기 시작', stop: '주문 그만 받기', off: '지금은 주문을 받지 않아요.', wait: '연결하는 중…', ready: '주문을 받고 있어요. 이 화면을 켜 두세요.', busy: '다른 화면에서 이미 주문을 받고 있어요. 그쪽을 닫으면 여기로 연결돼요.',
       none: '아직 들어온 주문이 없어요.', make: '만들기 시작', finish: '완성', cancel: '취소', past: '지난 주문', clear: '지난 주문 지우기', someone: '이름 없음', p_done: '완성', p_cancelled: '취소됨',
       move: '다른 기기에서 받기', moved: '링크를 복사했어요. 주문을 받을 기기에서 여세요.',
-      menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍고 주문하세요', print: '인쇄하기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
+      menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍고 주문하세요', print: '인쇄하기', scanW: '카메라로 찍으면 와이파이에 연결돼요', wifi: '우리 집 와이파이', wifiAdd: '와이파이 QR 추가', wifiEdit: '와이파이 바꾸기', wifiName: '와이파이 이름', wifiPass: '비밀번호 (없으면 비워 두세요)', wifiNote: '이 기기에만 저장되고 인터넷에는 올라가지 않아요. 대문자와 소문자를 그대로 적어 주세요.', wifiShort: '와이파이 비밀번호는 8자 이상이에요.', wifiDrop: '와이파이 QR 지우기', save: '저장', close: '닫기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
       soon: '준비 중이에요.', alcohol: '알코올', nonalcoholic: '무알콜', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
     en: { orders: 'Orders', story: 'Stories to tell guests', install: 'Install as an app', iosG: 'Tap Share in Safari, then "Add to Home Screen".', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
@@ -41,7 +41,7 @@
       start: 'Start taking orders', stop: 'Stop taking orders', off: 'Not taking orders.', wait: 'Connecting…', ready: 'Taking orders. Keep this screen open.', busy: 'Another screen is already taking orders. Close it and this one will connect.',
       none: 'No orders yet.', make: 'Start making', finish: 'Done', cancel: 'Cancel', past: 'Past orders', clear: 'Clear past orders', someone: 'No name', p_done: 'Done', p_cancelled: 'Cancelled',
       move: 'Take orders on another device', moved: 'Link copied. Open it on the device that will take orders.',
-      menu: 'Menu', bartender: 'Bartender', qr: 'Guest QR', tagQ: 'Show this screen to guests, or print it for the bar.', scan: 'Scan with your camera to order', print: 'Print', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
+      menu: 'Menu', bartender: 'Bartender', qr: 'Guest QR', tagQ: 'Show this screen to guests, or print it for the bar.', scan: 'Scan with your camera to order', print: 'Print', scanW: 'Scan with your camera to join the Wi-Fi', wifi: 'Home Wi-Fi', wifiAdd: 'Add Wi-Fi QR', wifiEdit: 'Change Wi-Fi', wifiName: 'Network name', wifiPass: 'Password (leave empty if none)', wifiNote: 'Saved on this device only, never uploaded. Upper and lower case matter.', wifiShort: 'Wi-Fi passwords have at least 8 characters.', wifiDrop: 'Remove Wi-Fi QR', save: 'Save', close: 'Close', tagM: 'Drinks at home. Pick one and tell your host.', tagB: 'Gather the ingredients, then tap each step as you finish it.',
       soon: 'Coming soon.', alcohol: 'Alcohol', nonalcoholic: 'Alcohol-free', caffeine: 'Caffeine', dairy: 'Dairy', prep: 'Ingredients', glass: 'glass', less: 'One glass fewer', more: 'One glass more',
       steps: 'Steps (one glass at a time)', reset: 'Start over', card: 'Photo of the recipe card', lang: '한국어' }
   };
@@ -456,17 +456,57 @@
     if (!host.on) setTimeout(function () { if (!host.on) host.start(); }, 0);
     view.appendChild(hostLine());
     var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?guest=' + host.code();
-    var code = el('div', 'b-code');
-    window.TVQR.renderSvg(code, url, { ecc: 'M', margin: 4 });
-    var svg = code.querySelector('svg');
-    if (svg) svg.setAttribute('aria-label', t('scan'));
     var link = el('a', '', url.replace(/^https?:\/\//, '').replace(/\?.*/, '')); link.href = url;
-    var print = el('button', 'b-print', t('print'));
-    print.type = 'button';
-    print.onclick = function () { window.print(); };
-    view.appendChild(el('div', 'b-qr', null, el('p', 'b-qrname', 'Oh Bar'), code,
-      el('p', 'b-scan', T.ko.scan), el('p', 'b-scan2', T.en.scan), link));
-    view.appendChild(print);
+    var wifi = getWifi(), cards = el('div', 'b-qrs', null, qrCard('Oh Bar', url, 'scan', link));
+    if (wifi) cards.appendChild(qrCard('Wi-Fi', wifiText(wifi), 'scanW', el('span', '', wifi.name)));
+    view.appendChild(cards);
+    view.appendChild(el('div', 'b-acts b-print', null, button('b-solid', t('print'), function () { window.print(); }),
+      button('b-plain', t(wifi ? 'wifiEdit' : 'wifiAdd'), wifiSheet)));
+  }
+  function qrCard(title, text, say, foot) {
+    var code = el('div', 'b-code');
+    window.TVQR.renderSvg(code, text, { ecc: 'M', margin: 4 });
+    var svg = code.querySelector('svg');
+    if (svg) svg.setAttribute('aria-label', t(say));
+    return el('div', 'b-qr', null, el('p', 'b-qrname', title), code, el('p', 'b-scan', T.ko[say]), el('p', 'b-scan2', T.en[say]), foot);
+  }
+
+  /* The home Wi-Fi is typed in on the bar's device and stays there: this site is public,
+     so the password must never be written into these files. */
+  function getWifi() {
+    try { var w = JSON.parse(localStorage.getItem('ohbar-wifi')); return w && w.name ? w : null; } catch (e) { return null; }
+  }
+  function wifiText(w) {
+    function q(v) { return v.replace(/([\\;,:"])/g, '\\$1'); }
+    return 'WIFI:T:' + (w.pass ? 'WPA;S:' + q(w.name) + ';P:' + q(w.pass) : 'nopass;S:' + q(w.name)) + ';;';
+  }
+  function wifiSheet() {
+    var w = getWifi() || { name: '', pass: '' }, form = el('form');
+    function field(key, value, max) {
+      var i = el('input'); i.type = 'text'; i.id = 'w-' + key; i.value = value; i.maxLength = max;
+      i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('autocapitalize', 'none'); i.setAttribute('autocorrect', 'off');
+      var l = el('label', '', t(key)); l.htmlFor = i.id;
+      form.appendChild(l); form.appendChild(i);
+      return i;
+    }
+    function store(v) {
+      try { if (v) localStorage.setItem('ohbar-wifi', JSON.stringify(v)); else localStorage.removeItem('ohbar-wifi'); } catch (e) { /* storage off */ }
+      sheet.close(); view.dataset.now = ''; draw(false);
+    }
+    form.appendChild(el('h2', '', t('wifi')));
+    form.appendChild(el('p', 'b-alt', t('wifiNote')));
+    var name = field('wifiName', w.name, 32), pass = field('wifiPass', w.pass, 63), msg = el('p', 'b-msg');
+    name.required = true; msg.setAttribute('role', 'alert'); form.appendChild(msg);
+    var go = el('button', 'b-solid', t('save')); go.type = 'submit'; form.appendChild(go);
+    if (w.name) form.appendChild(button('b-plain', t('wifiDrop'), function () { store(null); }));
+    form.appendChild(button('b-plain', t('close'), function () { sheet.close(); }));
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (!name.value) return;
+      if (pass.value && pass.value.length < 8) { msg.textContent = t('wifiShort'); return; }
+      store({ name: name.value, pass: pass.value });
+    };
+    sheet.textContent = ''; sheet.appendChild(form); sheet.showModal();
   }
 
   function draw(scroll) {
