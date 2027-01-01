@@ -22,7 +22,7 @@
   var glasses = {}, done = {};   /* per drink, for this visit only */
 
   var T = {
-    ko: { orders: '주문', story: '손님에게 들려줄 이야기', led: 'LED 간판 켜기', install: '앱으로 설치', iosG: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요.', ios: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요. 설치한 뒤에는 앱에서 주문 받기를 시작하고, 손님 QR도 앱에서 새로 띄우세요.', other: '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르세요.', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
+    ko: { orders: '주문', story: '손님에게 들려줄 이야기', led: 'LED 간판 켜기', install: '앱으로 설치', iosG: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요.', ios: 'Safari의 공유 버튼을 누르고 "홈 화면에 추가"를 고르세요. 설치한 뒤에는 앱에서 주문 받기를 시작하고, 손님 QR도 앱에서 새로 띄우세요.', other: '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르세요.', splitNone: '주문이 들어오면 만드는 법이 여기에 나와요.', todo: '지금 만들 음료', all: '전체 레시피', madeit: '완성', tagO: '이 화면을 켜 두면 손님 주문이 들어와요.', tagG: '마시고 싶은 걸 담아서 주문해 주세요.',
       add: '담기', view: '주문 보기', yours: '주문할 음료', name: '이름', note: '요청 사항 (선택)', notePh: '예: 덜 달게', send: '주문하기', sending: '보내는 중…', back: '더 고르기',
       sent: '주문이 들어갔어요.', failed: '바텐더에게 전달되지 않았어요. 다시 누르거나 직접 말씀해 주세요.',
       hint: '주문하려면 바에 있는 QR 코드를 찍어 주세요. 바텐더라면 위의 "주문"에서 주문 받기를 켜세요.', hintG: '주문하려면 바에 있는 QR 코드를 다시 찍어 주세요.', gblocked: '인터넷 연결이 막혀 있어요. 와이파이와 데이터를 바꿔 보거나 직접 말씀해 주세요.', gwait: '바에 연결하는 중…', gready: '지금 주문을 받고 있어요.', gclosed: '바텐더 화면이 꺼져 있어요. 주문하면 화면이 켜질 때 전달돼요.',
@@ -33,7 +33,7 @@
       menu: '손님 메뉴', bartender: '바텐더', qr: '손님 QR', tagQ: '손님에게 이 화면을 보여 주거나 인쇄해서 바에 두세요.', scan: '카메라로 찍고 주문하세요', print: '인쇄하기', scanW: '카메라로 찍으면 와이파이에 연결돼요', wifi: '우리 집 와이파이', wifiAdd: '와이파이 QR 추가', wifiEdit: '와이파이 바꾸기', wifiName: '와이파이 이름', wifiPass: '비밀번호 (없으면 비워 두세요)', wifiNote: '이 기기에만 저장되고 인터넷에는 올라가지 않아요. 대문자와 소문자를 그대로 적어 주세요.', wifiShort: '와이파이 비밀번호는 8자 이상이에요.', wifiDrop: '와이파이 QR 지우기', save: '저장', close: '닫기', tagM: '집에서 즐기는 한 잔. 골라서 말씀해 주세요.', tagB: '재료를 준비하고, 끝낸 단계는 눌러서 표시하세요.',
       soon: '준비 중이에요.', alcohol: '알코올', nonalcoholic: '무알콜', caffeine: '카페인', dairy: '유제품', prep: '재료', glass: '잔', less: '한 잔 줄이기', more: '한 잔 늘리기',
       steps: '만드는 순서 (한 잔씩)', reset: '처음부터', card: '레시피 카드 사진', lang: 'EN' },
-    en: { orders: 'Orders', story: 'Stories to tell guests', led: 'Turn on the LED sign', install: 'Install as an app', iosG: 'Tap Share in Safari, then "Add to Home Screen".', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
+    en: { orders: 'Orders', story: 'Stories to tell guests', led: 'Turn on the LED sign', install: 'Install as an app', iosG: 'Tap Share in Safari, then "Add to Home Screen".', ios: 'Tap Share in Safari, then "Add to Home Screen". After that, start taking orders in the app and show the guest QR from the app too.', other: 'Open the browser menu and choose "Install app" or "Add to Home screen".', splitNone: 'When an order comes in, how to make it shows here.', todo: 'To make now', all: 'All recipes', madeit: 'ready', tagO: 'Keep this screen open and guest orders arrive here.', tagG: 'Add what you would like and send your order.',
       add: 'Add', view: 'View order', yours: 'Your order', name: 'Name', note: 'Requests (optional)', notePh: 'e.g. less sweet', send: 'Send order', sending: 'Sending…', back: 'Keep browsing',
       sent: 'Your order is in.', failed: 'The bartender did not get it. Try again, or just tell your host.',
       hint: 'To order, scan the QR code at the bar. If you are the bartender, start taking orders under "Orders" above.', hintG: 'To order, scan the QR code at the bar again.', gblocked: 'Could not connect. Switch between Wi-Fi and mobile data, or tell your host.', gwait: 'Connecting to the bar…', gready: 'Taking orders now.', gclosed: 'The bartender\'s screen is off. Order anyway and it will arrive when it is back on.',
@@ -202,29 +202,33 @@
     return a;
   }
 
+  function todoList(box, q) {
+    box.appendChild(el('h2', 'b-now', t('todo') + ' · ' + glassesText(q.reduce(function (n, x) { return n + x.n; }, 0))));
+    var todo = el('div', 'b-many');
+    box.appendChild(todo);
+    q.forEach(function (x) {
+      var d = drink(x.id); if (!d) return;
+      glasses[d.id] = x.n;
+      var a = recipe(d), who = el('ul', 'b-who');
+      x.who.forEach(function (w) {
+        who.appendChild(el('li', '', null, el('b', '', (w.o.name || t('someone')) + ' · ' + glassesText(w.n)), w.o.note ? el('span', '', w.o.note) : null));
+      });
+      a.insertBefore(who, a.children[1]);
+      a.appendChild(button('b-solid', d[lang] + ' ' + glassesText(x.n) + ' ' + t('madeit'), function () {
+        delete glasses[d.id]; delete done[d.id];
+        host.made(d.id, x.who.map(function (w) { return w.o.id; }));
+      }));
+      todo.appendChild(a);
+    });
+  }
+
   function bartender() {
     var nav = el('nav', 'b-jump');
     nav.setAttribute('aria-label', t('bartender'));
     var q = host.queue(), queued = {}, all = view;
     q.forEach(function (x) { queued[x.id] = 1; });
     if (q.length) {                        /* ordered drinks first, already scaled */
-      view.appendChild(el('h2', 'b-now', t('todo') + ' · ' + glassesText(q.reduce(function (n, x) { return n + x.n; }, 0))));
-      var todo = el('div', 'b-many');
-      view.appendChild(todo);
-      q.forEach(function (x) {
-        var d = drink(x.id); if (!d) return;
-        glasses[d.id] = x.n;
-        var a = recipe(d), who = el('ul', 'b-who');
-        x.who.forEach(function (w) {
-          who.appendChild(el('li', '', null, el('b', '', (w.o.name || t('someone')) + ' · ' + glassesText(w.n)), w.o.note ? el('span', '', w.o.note) : null));
-        });
-        a.insertBefore(who, a.children[1]);
-        a.appendChild(button('b-solid', d[lang] + ' ' + glassesText(x.n) + ' ' + t('madeit'), function () {
-          delete glasses[d.id]; delete done[d.id];
-          host.made(d.id, x.who.map(function (w) { return w.o.id; }));
-        }));
-        todo.appendChild(a);
-      });
+      todoList(view, q);
       all = el('details', 'b-all', null, el('summary', '', t('all')));
       all.open = allOpen;
       all.addEventListener('toggle', function () { allOpen = all.open; });
@@ -403,6 +407,10 @@
     o.items.forEach(function (i) {
       var d = drink(i[0]); if (!d) return;
       var l = el('a', '', d[lang]); l.href = '#' + d.id;
+      l.onclick = function (e) {              /* its recipe is on this same screen */
+        var there = document.getElementById(d.id);
+        if (there) { e.preventDefault(); there.scrollIntoView({ behavior: 'smooth' }); }
+      };
       ul.appendChild(el('li', o.made && o.made[d.id] ? 'b-made' : '', null, l, el('b', '', glassesText(i[1]))));
     });
     a.appendChild(ul);
@@ -418,18 +426,20 @@
     return s;
   }
   function orders() {
-    view.appendChild(hostLine());
-    if (!host.on) view.appendChild(button('b-solid', t('start'), function () { host.start(); wakeAudio(); }));
+    var left = el('div', 'b-left'), right = el('div', 'b-right'), q = host.queue();
+    view.appendChild(el('div', 'b-split', null, left, right));
+    left.appendChild(hostLine());
+    if (!host.on) left.appendChild(button('b-solid', t('start'), function () { host.start(); wakeAudio(); }));
     var open = host.orders.filter(function (o) { return o.status === 'new' || o.status === 'making'; });
     var past = host.orders.filter(function (o) { return o.status === 'done' || o.status === 'cancelled'; }).reverse();
-    if (host.on && !open.length) view.appendChild(el('p', 'b-soon', t('none')));
+    if (host.on && !open.length) left.appendChild(el('p', 'b-soon', t('none')));
     var grid = el('div', 'b-tickets');
     open.forEach(function (o) { grid.appendChild(ticket(o)); });
-    view.appendChild(grid);
+    left.appendChild(grid);
     if (past.length) {
       var ul = el('ul', 'b-past');
       past.forEach(function (o) { ul.appendChild(el('li', '', (o.name || t('someone')) + ' · ' + list(o.items) + ' · ' + t(o.byGuest ? 'p_guest' : 'p_' + o.status))); });
-      view.appendChild(el('section', '', null, el('h2', '', t('past')), ul, button('b-plain', t('clear'), function () { host.clear(); })));
+      left.appendChild(el('section', '', null, el('h2', '', t('past')), ul, button('b-plain', t('clear'), function () { host.clear(); })));
     }
     var foot = el('div', 'b-acts');
     if (host.on) foot.appendChild(button('b-plain', t('stop'), function () { host.stop(); }));
@@ -439,7 +449,9 @@
       else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { b.textContent = t('moved'); }, function () { window.prompt('', url); });
       else window.prompt('', url);
     }));
-    view.appendChild(foot);
+    left.appendChild(foot);
+    if (q.length) todoList(right, q);
+    else right.appendChild(el('p', 'b-soon', t('splitNone')));
   }
   function badge() {
     var n = guest ? 0 : host.waiting(), b = document.querySelector('[data-mode="orders"]');
@@ -451,8 +463,9 @@
     if (guest) return;
     badge();
     if (!/^(orders|bartender|qr)/.test(view.dataset.now)) return;
-    var y = window.scrollY;
+    var y = window.scrollY, pane = view.querySelector('.b-left'), py = pane ? pane.scrollTop : 0;
     view.dataset.now = ''; draw(false); window.scrollTo(0, y);
+    pane = view.querySelector('.b-left'); if (pane) pane.scrollTop = py;
   };
   me.change = function () { if (room) guestStatus(); };
 
@@ -521,7 +534,7 @@
     if (guest) id = 'menu';
     var isDrink = D.drinks.some(function (d) { return d.id === id; });
     var mode = isDrink || id === 'bartender' ? 'bartender' : id === 'qr' || id === 'orders' ? id : 'menu';
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang; document.body.dataset.screen = mode;
     document.getElementById('tagline').textContent = t(room ? 'tagG' : { menu: 'tagM', bartender: 'tagB', orders: 'tagO', qr: 'tagQ' }[mode]);
     var lb = document.getElementById('lang'); lb.textContent = t('lang'); lb.lang = lang === 'ko' ? 'en' : 'ko';
     document.querySelectorAll('#mode button').forEach(function (b) {

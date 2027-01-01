@@ -215,3 +215,18 @@
   .b-acts.b-print { justify-content: center; }
   .b-bar button { max-width: 32rem; }
 }
+
+/* orders screen: orders on the left, how to make them on the right (one above the other on a phone) */
+@media (min-width: 700px) {
+  .b-split { display: grid; grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr); align-items: start; }
+  .b-left { position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; padding: 1rem 2rem 1rem 0; }
+  .b-right { min-height: 60vh; padding: 1rem 0 0 2rem; border-left: 1px solid var(--rule); }
+  .b-left .b-tickets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  .b-right .b-many { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
+  /* a smaller sign leaves the room to the work */
+  [data-screen="orders"] .b-logo { padding: 2vh 4vw; }
+  [data-screen="orders"] .b-logo svg { width: min(60%, 46vh); }
+  [data-screen="orders"] .tagline { display: none; }
+  [data-screen="orders"] header { margin-bottom: 1rem; }
+  [data-screen="orders"] .b-mode { margin-top: 1rem; }
+}
