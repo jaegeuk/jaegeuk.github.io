@@ -28,7 +28,7 @@
       var c = code(q), hit = L.filter(function (x) { return x[0] === c; }); if (hit.length) return hit.map(out);
       var w = words(q); if (!w.length) return [];
       var far = function (x) { return near ? Math.hypot(x[1] - near[0], (x[2] - near[1]) * 0.8) : 0; };
-      return L.filter(function (x) { var all = ' ' + low(x[0] + ' ' + x[3] + ' ' + x[4]).replace(/[^\p{L}]+/gu, ' ') + ' '; return w.every(function (k) { return all.indexOf(' ' + k + ' ') >= 0 || (/[^\x00-\x7f]/.test(k) && all.indexOf(k) >= 0); }); }).sort(function (a, b) { return far(a) - far(b); }).map(out);
+      return L.filter(function (x) { var all = ' ' + low(x[0] + ' ' + x[3] + ' ' + x[4]).replace(/[^\p{L}]+/gu, ' ') + ' '; return (w.join('').length > 4 && all.replace(/ /g, '').indexOf(w.join('')) >= 0) || w.every(function (k) { return all.indexOf(' ' + k + ' ') >= 0 || (/[^\x00-\x7f]/.test(k) && all.indexOf(k) >= 0); }); }).sort(function (a, b) { return far(a) - far(b); }).map(out);
     }
   };
 })();

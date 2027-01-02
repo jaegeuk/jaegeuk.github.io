@@ -119,11 +119,21 @@
   function homey(s) { return /^(집|귀가)( |$)/.test(s.name || '') || (s.lat != null && atHome(at(s))); }
   // the airport of that day on the side of home: where they land coming back, or leave from going out
   function homePort(list, back) { var h = list.filter(homey)[0] || home(); return h && h.lat != null ? list.filter(function (s) { return s.lat != null && s.time && (back ? landing(s) : takeoff(s)) && map.distance(at(s), at(h)) < 150000; }).sort(byTime)[back ? 'pop' : 'shift']() || null : null; }
+  // airports are put where they are, by name: one without a place would be skipped, and hotel and home joined across it
+  function ground(trip) {
+    var n = 0, h = home(), c = trip.lat != null ? [trip.lat, trip.lng] : null;
+    trip.days.forEach(function (d) { d.forEach(function (s) {
+      if (!port(s) || s.pin === 'user') return; var b = origin(s), own = b && (/:a$/.test(s.of) ? b.from : b.to), l = window.Airports.find(s.name.replace(ENDING, ''), c); if (!l.length && own) l = window.Airports.find(own, c);
+      var x = l.length === 1 ? l[0] : l.filter(function (y) { return (c && map.distance(y.p, c) < 150000) || (h && map.distance(y.p, at(h)) < 150000); })[0]; if (!x) return;
+      if (s.lat == null || (l.length === 1 && map.distance(at(s), x.p) > 6000)) { s.lat = x.p[0]; s.lng = x.p[1]; s.pin = 'ok'; s.near = ''; n++; }
+    }); });
+    return n;
+  }
   /* what an earlier version put in by road on the day of the flight: home before the plane has landed, or leaving the hotel after it left */
   function mend(trip) {
     var n = 0; trip.days.forEach(function (d, i) {
       var z = homePort(d, true), up = d.filter(function (s) { return takeoff(s) && s.time; }).sort(byTime)[0];
-      if (z) d.forEach(function (s) { if (s.want === '도착' && !s.book && homey(s) && s.time && s.time < z.time) { s.time = up5(mins(z.time) + 30 + map.distance(at(z), at(s)) / 800); s.memo = ''; n++; } });
+      if (z) d.forEach(function (s) { if ((s.want === '도착' || (!s.want && !/출발/.test(s.name) && !homePort(d, false))) && !s.book && homey(s) && s.time && s.time < z.time) { s.time = up5(mins(z.time) + 30 + map.distance(at(z), at(s)) / 800); s.memo = ''; n++; } });
       if (z && up) trip.days[i] = d.filter(function (s) { var go = s.want === '출발' && !s.book && !port(s) && !homey(s) && s.time > up.time && s.time < z.time; if (go) n++; return !go; });
     });
     return n;
@@ -176,7 +186,7 @@
       b.setAttribute('aria-pressed', String(i === day)); box.appendChild(b);
     });
 
-    if (!guest) { if (weave(cur) + mend(cur)) save(); lean(cur); }
+    if (!guest) { if (weave(cur) + ground(cur) + mend(cur)) save(); lean(cur); }
     renderInfo();
     var list = cur.days[day].sort(byTime), ol = $('stops'), prev = null, n = 0, evs = events(day), drawn = [], legRows = [];
     function before(time) { while (evs.length && (time == null || evs[0].time <= time)) ol.appendChild(evRow(evs.shift())); }
@@ -187,7 +197,7 @@
       var on = s.lat != null;
       if (on) {
         n++;
-        if (prev) { var leg = el('li', 't-leg'), txt = el('span', '', '↓ ' + (flies(prev, s) ? '✈️ 비행기로 이동' : '직선거리 ' + K.far(map.distance(at(prev), at(s))))); leg.appendChild(txt); ol.appendChild(leg); legRows.push({ txt: txt, a: prev, b: s }); }
+        if (prev) { var leg = el('li', 't-leg'), txt = el('span', '', sky[s.id] ? '' : '↓ ' + (flies(prev, s) ? '✈️ 비행기로 이동' : '직선거리 ' + K.far(map.distance(at(prev), at(s))))); leg.appendChild(txt); if (!sky[s.id]) ol.appendChild(leg); legRows.push({ txt: txt, a: prev, b: s }); }
         drawn.push({ name: s.name, time: s.time, where: s.addr || s.near, kind: s.kind, lat: s.lat, lng: s.lng, n: n, icon: face(s, true), book: s.book, map: gmap(s), show: function () { $('s-' + s.id).scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
         prev = s;
       }
@@ -196,6 +206,9 @@
     before(null);
     var known1 = list.filter(function (s) { return s.lat != null; }), pts = known1.map(at), am = hotel(day - 1), pm = hotel(day), last1 = known1[known1.length - 1];
     if (pm && last1 && takeoff(last1) && map.distance(at(last1), at(pm)) < 150000) pm = null;      // they have flown: no way back to the hotel
+    // on a trip by plane the night's hotel is not drawn to or from home
+    if (pm && last1 && byAir() && (homey(last1) || landing(last1)) && map.distance(at(last1), at(pm)) > 100000) pm = null;
+    if (am && known1[0] && byAir() && (homey(known1[0]) || sky[known1[0].id]) && map.distance(at(known1[0]), at(am)) > 100000) am = null;
     var near1 = placed(list), flown = known1.some(function (s, i) { return i && flies(known1[i - 1], s); });
     if (flown && cur.lat != null) near1 = near1.filter(function (s) { return map.distance(at(s), [cur.lat, cur.lng]) < 400000; });
     var view = (near1.length ? near1 : known1).map(at);      // the far airport is drawn, but not what the map shows first
@@ -220,7 +233,7 @@
       ride1[t.a.id + t.b.id] = Math.round(x.s / 60);
       var gap = t.a.time && t.b.time ? mins(t.b.time) - mins(t.a.time) : null, short = gap != null && x.s / 60 > gap + 2;
       t.txt.textContent = '↓ ' + window.TripMap.legText(x) + (short ? ' ⚠️ 시간이 ' + Math.ceil(x.s / 60 - gap) + '분 모자라요' : ''); t.txt.classList.toggle('t-short', short);
-    }); }, road.map(function (s, i) { return i < road.length - 1 && flies(s, road[i + 1]); }));
+    }); }, road.map(function (s, i) { var b = road[i + 1]; return !!b && flies(s, b) && (sky[b.id] ? 'none' : true); }));
     addresses(list);
     $('dir').style.display = way.length > 1 ? '' : 'none';
     if (way.length > 1) $('dir').href = directions(way);

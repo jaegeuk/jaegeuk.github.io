@@ -28,7 +28,7 @@
   // air: which legs are flown; the rest is asked in pieces between the flights
   function legs(pts, air, tell) {
     if (!air || !air.some(Boolean)) return roads(pts, tell);
-    var all = pts.slice(1).map(function (p, i) { return air[i] ? { mode: 'air', line: [] } : null; }), from = 0;
+    var all = pts.slice(1).map(function (p, i) { return air[i] ? { mode: 'air', gone: air[i] === 'none', line: [] } : null; }), from = 0;
     for (var i = 0; i < pts.length; i++) if (i === pts.length - 1 || air[i]) { piece(from, pts.slice(from, i + 1)); from = i + 1; }
     function piece(at0, part) { roads(part, function (l) { l.forEach(function (x, k) { all[at0 + k] = x; }); tell(all.slice()); }); }
   }
@@ -60,6 +60,7 @@
     var size = map.getSize(), px = function (p) { return map.latLngToContainerPoint(p); }, taken = [[0, 0, 60, 100], [size.x - 108, 0, size.x, 60], [size.x - 124, size.y - 82, size.x, size.y]];
     // the way
     now.pts.slice(1).forEach(function (p, i) {
+      if (now.legs[i] && now.legs[i].gone) return;         // what lies between is not known: no line across it
       var l = now.legs[i], line = l && l.line.length > 1 ? [now.pts[i]].concat(l.line, [p]) : [now.pts[i], p], o = { lineCap: 'round', lineJoin: 'round', interactive: false };
       L.polyline(line, Object.assign({ color: '#fff', weight: 9, opacity: 0.95 }, o)).addTo(layer);
       L.polyline(line, Object.assign({ color: l && l.mode === 'air' ? '#7d8794' : l && l.mode === 'car' ? '#3b6fd1' : '#ef6a4a', weight: l && l.mode === 'air' ? 3 : 5, dashArray: l && l.mode !== 'air' ? (l.mode === 'walk' ? '1 9' : null) : '7 9' }, o)).addTo(layer);
@@ -156,7 +157,7 @@
     clear: function () { job++; now = null; if (layer) layer.clearLayers(); },
     // stops: { name, (icon, open: a tap does this instead of a small card) time, where, kind, lat, lng, n, book, map, show }; pts: the way in order; told(legs) when streets are known
     draw: function (stops, pts, told, air) {
-      var my = ++job; now = { stops: stops, pts: pts, legs: (air || []).map(function (x) { return x ? { mode: 'air', line: [] } : null; }), mid: [] }; paint();
+      var my = ++job; now = { stops: stops, pts: pts, legs: (air || []).map(function (x) { return x ? { mode: 'air', gone: x === 'none', line: [] } : null; }), mid: [] }; paint();
       legs(pts, air, function (l) { if (my !== job) return; now.legs = l; paint(); told(l); });
     },
     // an address for a spot that has none
