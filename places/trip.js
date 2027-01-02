@@ -112,7 +112,21 @@
   function skies(list) { var up = false; list.forEach(function (s) { if (s.lat == null) { if (port(s)) up = true; return; } if (up) sky[s.id] = 1; else delete sky[s.id]; up = false; }); }
   function flies(a, b) {
     var d = map.distance(at(a), at(b)), p = port(a), q = port(b);
-    return d > 5000 && ((p && q) || takeoff(a) || landing(b) || (!!sky[b.id] && d > 100000) || ((p || q) && d > 300000));
+    return d > 5000 && ((p && q) || takeoff(a) || landing(b) || (!!sky[b.id] && d > 100000) || ((p || q) && d > 300000) || (d > 300000 && byAir()) || (d > 100000 && homey(a) !== homey(b) && cur.days[day].some(port)));
+  }
+  // a trip with a flight in it: hotel and home are not joined by road
+  function byAir() { return !!cur && (cur.info.some(function (b) { return b.type === 'air'; }) || cur.days.some(function (d) { return d.some(port); })); }
+  function homey(s) { return /^(집|귀가)( |$)/.test(s.name || '') || (s.lat != null && atHome(at(s))); }
+  // the airport of that day on the side of home: where they land coming back, or leave from going out
+  function homePort(list, back) { var h = list.filter(homey)[0] || home(); return h && h.lat != null ? list.filter(function (s) { return s.lat != null && s.time && (back ? landing(s) : takeoff(s)) && map.distance(at(s), at(h)) < 150000; }).sort(byTime)[back ? 'pop' : 'shift']() || null : null; }
+  /* what an earlier version put in by road on the day of the flight: home before the plane has landed, or leaving the hotel after it left */
+  function mend(trip) {
+    var n = 0; trip.days.forEach(function (d, i) {
+      var z = homePort(d, true), up = d.filter(function (s) { return takeoff(s) && s.time; }).sort(byTime)[0];
+      if (z) d.forEach(function (s) { if (s.want === '도착' && !s.book && homey(s) && s.time && s.time < z.time) { s.time = up5(mins(z.time) + 30 + map.distance(at(z), at(s)) / 800); s.memo = ''; n++; } });
+      if (z && up) trip.days[i] = d.filter(function (s) { var go = s.want === '출발' && !s.book && !port(s) && !homey(s) && s.time > up.time && s.time < z.time; if (go) n++; return !go; });
+    });
+    return n;
   }
   function atHome(p) { var h = home(); return !!h && map.distance(p, [h.lat, h.lng]) < 200; }
   function priv(s) { return /^(출발|도착)$/.test(s.want) && /^(집|귀가|지금 위치)( |$)/.test(s.name) || (s.lat != null && s.id[0] !== 'c' && atHome(at(s))); }      // home and the present spot stay out of shared links
@@ -162,7 +176,7 @@
       b.setAttribute('aria-pressed', String(i === day)); box.appendChild(b);
     });
 
-    if (!guest) { if (weave(cur)) save(); lean(cur); }
+    if (!guest) { if (weave(cur) + mend(cur)) save(); lean(cur); }
     renderInfo();
     var list = cur.days[day].sort(byTime), ol = $('stops'), prev = null, n = 0, evs = events(day), drawn = [], legRows = [];
     function before(time) { while (evs.length && (time == null || evs[0].time <= time)) ol.appendChild(evRow(evs.shift())); }
@@ -290,7 +304,7 @@
      come from there) and the stop leads to it. Each end is put in once: taken out by hand, it stays out. */
   var ENDING = / (출발|도착|체크인|체크아웃|차 빌리기|차 돌려주기)$/;
   function origin(s) { var id = s.of && s.of.slice(0, -2); return id && cur ? cur.info.filter(function (b) { return b.id === id; })[0] || null : null; }
-  function face(s, only) { var b = origin(s); return b ? INFO[b.type].e : s.kind === 'move' && port(s) ? '✈️' : only ? '' : kind(s.kind)[2]; }
+  function face(s, only) { var b = origin(s); return b ? INFO[b.type].e : s.want && homey(s) ? '🏠' : s.kind === 'move' && port(s) ? '✈️' : only ? '' : kind(s.kind)[2]; }
   function thereSide(trip, b, p) {                         // is this end of the flight at the destination, not at home?
     var l = trip.info.filter(function (x) { return x.type === 'air' && x.start; }).map(function (x) { return utc(x.start); }).sort(), t = utc(b.start), mid = Date.parse(trip.start + 'T00:00Z') + trip.days.length * DAY / 2;
     return (t <= mid || (l.length > 1 && t === l[0])) === (p === 'z');
@@ -1574,6 +1588,21 @@
         if ((toAir && fromAir && gap1 > 5000) || ((toAir || fromAir) && (gap1 > 300000 || (gap1 > 100000 && /비행기|항공|flight/i.test(text))))) {
           var in1 = [].concat.apply([], trip.days).filter(function (s) { return s.of && port(s); }).length;
           li.textContent = a.name + '에서 ' + b.name + '까지는 비행기로 가는 구간이라 길찾기를 하지 않았어요.' + (in1 ? ' 비행기 예약은 이미 일정에 들어 있어요.' : ' 비행기 예약을 캘린더에서 가져오거나 일정 아래 "비행기 · 호텔 · 렌트카"에 넣으면 공항 출발과 도착이 일정에 들어가요.'); remember(trip, text, li.textContent); return;
+        }
+        var fromHome = w.from === 'home' || atHome(a.p);
+        if (toHome !== fromHome && byAir() && gap1 > 100000) {
+          // they fly: only the road between home and the airport goes in, at the time the plane gives
+          var hp = homePort(trip.days[i], toHome), hm = toHome ? b.p : a.p, other = -1; trip.days.forEach(function (d, k) { if (other < 0 && homePort(d, toHome)) other = k; });
+          if (!hp) { li.textContent = (toHome ? '집에 돌아올 때는' : '갈 때는') + ' 비행기를 타는 여행이라 차로 가는 길은 넣지 않았어요.' + (other >= 0 ? ' 비행기는 ' + dayName(other) + '에 있어요. 그날을 고르고 다시 말해 주세요.' : ' 비행기 예약이 그날 일정에 있고 공항 위치가 지도에 있으면, 공항과 집 사이 길을 넣어 드려요.'); remember(trip, text, li.textContent); return; }
+          return window.TripMap.ride(toHome ? at(hp) : hm, toHome ? hm : at(hp)).then(function (c) {
+            if (cur !== trip) return;
+            var go = c ? c.s / 60 : map.distance(at(hp), hm) / 800, t = toHome ? up5(mins(hp.time) + 30 + go) : back(hp.time, go + 120);
+            trip.days[i] = trip.days[i].filter(function (s) { return !(/^(출발|도착)$/.test(s.want) && !s.book && (homey(s) || s.name === str(a.name + ' 출발', 100))); });
+            trip.days[i].push(cleanStop({ name: toHome ? '집 도착' : '집 출발', kind: toHome ? 'do' : 'move', time: t, lat: hm[0], lng: hm[1], want: toHome ? '도착' : '출발', memo: toHome ? '비행기에서 나오는 데 30분으로 잡았어요.' : '공항에 2시간 전에 도착하도록 잡았어요.' }));
+            day = i; save(); render();
+            li.textContent = dayName(i) + '\n' + (toHome ? '비행기로 돌아오니까 공항에서 집까지만 넣었어요.\n' + hp.time + ' ' + hp.name + ' → ' + t + ' 집 도착' : '비행기로 가니까 집에서 공항까지만 넣었어요.\n' + t + ' 집 출발 → ' + hp.time + ' ' + hp.name) + (c ? '\n차로 ' + window.TripMap.mins(c.s) + ', ' + K.far(c.m) + '. 막히는 시간은 빠져 있어요.' : '\n걸리는 시간을 못 가져와서 어림한 시간이에요.');
+            remember(trip, text, li.textContent); undoable(li, trip, was); return true;
+          });
         }
         return window.TripMap.ride(a.p, b.p).then(function (c) {
           if (cur !== trip) return;
