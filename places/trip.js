@@ -104,8 +104,16 @@
   function placed(list) { return list.filter(function (s) { return s.lat != null && !away(s); }); }
   function at(s) { return [s.lat, s.lng]; }
   // from one airport to another they fly: no streets, no driving time. Nor is a long way to or from an airport driven when the other end is not on file
-  function port(s) { var b = origin(s); return b ? b.type === 'air' : /(공항|空港|airport)( 출발| 도착)?$/i.test(s.name); }
-  function flies(a, b) { var d = map.distance(at(a), at(b)), p = port(a), q = port(b); return (p && q && d > 5000) || ((p || q) && d > 300000); }
+  function port(s) { var b = origin(s); return b ? b.type === 'air' : /(공항|空港|airport)\s*(\([A-Z]{3}\))?(\s*(제?\s*\d?\s*(여객)?터미널|terminal)\s*\w{0,2})?( 출발| 도착)?$/i.test(s.name || ''); }
+  // a plane leaves from here / lands here: a booking, or a stop that says so. "출발" with want is where a drive starts, after landing
+  function takeoff(s) { return port(s) && (s.of ? /:a$/.test(s.of) : !s.want && / 출발$/.test(s.name)); }
+  function landing(s) { return port(s) && (s.of ? /:z$/.test(s.of) : / 도착$/.test(s.name)); }
+  var sky = {};                                            // stops reached by air because an airport without a place on the map lies before them
+  function skies(list) { var up = false; list.forEach(function (s) { if (s.lat == null) { if (port(s)) up = true; return; } if (up) sky[s.id] = 1; else delete sky[s.id]; up = false; }); }
+  function flies(a, b) {
+    var d = map.distance(at(a), at(b)), p = port(a), q = port(b);
+    return d > 5000 && ((p && q) || takeoff(a) || landing(b) || (!!sky[b.id] && d > 100000) || ((p || q) && d > 300000));
+  }
   function atHome(p) { var h = home(); return !!h && map.distance(p, [h.lat, h.lng]) < 200; }
   function priv(s) { return /^(출발|도착)$/.test(s.want) && /^(집|귀가|지금 위치)( |$)/.test(s.name) || (s.lat != null && s.id[0] !== 'c' && atHome(at(s))); }      // home and the present spot stay out of shared links
   function gmap(s) {
@@ -158,7 +166,7 @@
     renderInfo();
     var list = cur.days[day].sort(byTime), ol = $('stops'), prev = null, n = 0, evs = events(day), drawn = [], legRows = [];
     function before(time) { while (evs.length && (time == null || evs[0].time <= time)) ol.appendChild(evRow(evs.shift())); }
-    ol.textContent = '';
+    ol.textContent = ''; skies(list);
     if (!list.length && !evs.length) ol.appendChild(el('li', 't-leg', '')).appendChild(el('span', '', guest ? '일정이 없어요.' : '비어 있어요. 하루 추천을 누르거나 장소를 추가하세요.'));
     list.forEach(function (s) {
       before(s.time || null);
@@ -172,7 +180,9 @@
       ol.appendChild(row(s, on ? n : 0));
     });
     before(null);
-    var known1 = list.filter(function (s) { return s.lat != null; }), pts = known1.map(at), am = hotel(day - 1), pm = hotel(day), near1 = placed(list), flown = known1.some(function (s, i) { return i && flies(known1[i - 1], s); });
+    var known1 = list.filter(function (s) { return s.lat != null; }), pts = known1.map(at), am = hotel(day - 1), pm = hotel(day), last1 = known1[known1.length - 1];
+    if (pm && last1 && takeoff(last1) && map.distance(at(last1), at(pm)) < 150000) pm = null;      // they have flown: no way back to the hotel
+    var near1 = placed(list), flown = known1.some(function (s, i) { return i && flies(known1[i - 1], s); });
     if (flown && cur.lat != null) near1 = near1.filter(function (s) { return map.distance(at(s), [cur.lat, cur.lng]) < 400000; });
     var view = (near1.length ? near1 : known1).map(at);      // the far airport is drawn, but not what the map shows first
     [am, pm].forEach(function (h, i) {
@@ -1560,7 +1570,8 @@
           li.textContent = locate.down ? '지도 검색이 지금 응답하지 않아요. 잠시 뒤 다시 말해 주세요.' : '말은 알아들었는데, 지도에서 이 주소를 못 찾았어요: ' + w.to + '\n건물 이름이나 가까운 큰길로 다시 써 보세요.';
           var g0 = link('구글 맵에서 길 보기', 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(w.to) + '&travelmode=driving'); g0.className = 't-go'; li.appendChild(g0); return;
         }
-        if (toAir && AIRPORT.test(w.from) && map.distance(a.p, b.p) > 5000) {
+        var gap1 = map.distance(a.p, b.p), fromAir = AIRPORT.test(w.from);
+        if ((toAir && fromAir && gap1 > 5000) || ((toAir || fromAir) && (gap1 > 300000 || (gap1 > 100000 && /비행기|항공|flight/i.test(text))))) {
           var in1 = [].concat.apply([], trip.days).filter(function (s) { return s.of && port(s); }).length;
           li.textContent = a.name + '에서 ' + b.name + '까지는 비행기로 가는 구간이라 길찾기를 하지 않았어요.' + (in1 ? ' 비행기 예약은 이미 일정에 들어 있어요.' : ' 비행기 예약을 캘린더에서 가져오거나 일정 아래 "비행기 · 호텔 · 렌트카"에 넣으면 공항 출발과 도착이 일정에 들어가요.'); remember(trip, text, li.textContent); return;
         }
